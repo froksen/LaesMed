@@ -129,13 +129,13 @@ Der er tre måder. Ingen af dem kræver **administrator**, og alle installerer k
 bruger, der er logget ind (i `%LOCALAPPDATA%\Programs\LaesMed`).
 
 **1. Installationsprogrammet:** hent **LaesMed-<version>-Setup.exe** under
-[Releases](https://github.com/froksen/OrdHjaelp/releases), og dobbeltklik på den. Der kommer en
+[Releases](https://github.com/froksen/LaesMed/releases), og dobbeltklik på den. Der kommer en
 genvej i startmenuen, og LæsMed kan fjernes under *Indstillinger → Apps*.
 
 **2. PowerShell:** åbn PowerShell, og kopiér denne linje ind:
 
 ```powershell
-irm https://github.com/froksen/OrdHjaelp/releases/latest/download/install.ps1 | iex
+irm https://github.com/froksen/LaesMed/releases/latest/download/install.ps1 | iex
 ```
 
 Scriptet henter LæsMed, lægger en genvej i startmenuen, slår autostart til og starter
@@ -144,7 +144,7 @@ Scriptet kan også hentes og læses igennem først:
 [`packaging/windows/install.ps1`](packaging/windows/install.ps1). Valg (fx uden autostart):
 
 ```powershell
-& ([scriptblock]::Create((irm https://github.com/froksen/OrdHjaelp/releases/latest/download/install.ps1))) -IngenAutostart -Skrivebord
+& ([scriptblock]::Create((irm https://github.com/froksen/LaesMed/releases/latest/download/install.ps1))) -IngenAutostart -Skrivebord
 ```
 
 **3. winget** (på vej, venter på godkendelse hos Microsoft):
@@ -167,7 +167,7 @@ køres på mange computere på én gang.
 ### Fedora KDE
 
 Hent `laesmed-<version>-1.fc<NN>.x86_64.rpm` under
-[Releases](https://github.com/froksen/OrdHjaelp/releases), og installér den:
+[Releases](https://github.com/froksen/LaesMed/releases), og installér den:
 
 ```bash
 sudo dnf install ./laesmed-*.x86_64.rpm
@@ -312,7 +312,7 @@ Kør fra kildekoden på Fedora KDE:
 ```bash
 sudo dnf install wl-clipboard portaudio tesseract tesseract-langpack-dan hunspell-da ibus at-spi2-core xdotool
 pip install --user uv
-git clone https://github.com/froksen/OrdHjaelp.git laesmed && cd laesmed
+git clone https://github.com/froksen/LaesMed.git laesmed && cd laesmed
 uv sync
 uv run laesmed installer --autostart   # menupunkt + start ved login
 uv run laesmed start
@@ -323,7 +323,7 @@ Eller på Windows:
 ```powershell
 winget install astral-sh.uv
 winget install UB-Mannheim.TesseractOCR   # til "læs fra skærmen" (vælg den danske sprogpakke)
-git clone https://github.com/froksen/OrdHjaelp.git laesmed; cd laesmed
+git clone https://github.com/froksen/LaesMed.git laesmed; cd laesmed
 uv sync
 uv run laesmed installer --autostart    # start ved login
 uv run laesmed start

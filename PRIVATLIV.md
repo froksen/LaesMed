@@ -37,7 +37,7 @@ oplysninger, gælder det samme for børn som for voksne.
 ## Kontakt
 
 Spørgsmål om privatliv kan stilles på
-[github.com/froksen/OrdHjaelp/issues](https://github.com/froksen/OrdHjaelp/issues).
+[github.com/froksen/LaesMed/issues](https://github.com/froksen/LaesMed/issues).
 
 ---
 
@@ -61,4 +61,4 @@ no tracking.
   from [Hugging Face](https://huggingface.co), the first time or when the user asks.
   No information about the user is sent.
 
-Questions: [github.com/froksen/OrdHjaelp/issues](https://github.com/froksen/OrdHjaelp/issues).
+Questions: [github.com/froksen/LaesMed/issues](https://github.com/froksen/LaesMed/issues).
