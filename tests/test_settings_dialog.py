@@ -65,6 +65,44 @@ def test_save_applies_live_without_restart(app, hooks) -> None:
     assert saved.read_sentence_on_period and not saved.read_word_on_space
 
 
+class BrokenAutostart:
+    """Windows kan ikke spørges (fx blokeret af Smart App Control)."""
+
+    def is_enabled(self):
+        raise OSError("LæsMed kan ikke ændre start ved login lige nu.\nSlå det til i Windows.")
+
+    def set_enabled(self, enabled):
+        raise AssertionError("må ikke kaldes, når fluebenet er gråt")
+
+
+def test_autostart_that_fails_is_explained_not_silent(app, hooks) -> None:
+    h, _, _ = hooks
+    h.autostart = BrokenAutostart()
+    d = SettingsDialog(h)
+    assert not d.autostart.isEnabled()
+    assert not d.autostart_note.isHidden()
+    assert "Slå det til i Windows" in d.autostart_note.text()
+    d.accept()  # gemmer uden at prøve igen
+
+
+def test_autostart_error_on_save_is_shown(app, hooks, monkeypatch) -> None:
+    from laesmed.ui import settings as settings_mod
+
+    class RefusingAutostart(FakeAutostart):
+        def set_enabled(self, enabled):
+            raise OSError("Start ved login er slået fra af skolens administrator.")
+
+    shown = []
+    monkeypatch.setattr(settings_mod.QMessageBox, "warning", lambda *a: shown.append(a[2]))
+    h, _, _ = hooks
+    h.autostart = RefusingAutostart()
+    d = SettingsDialog(h)
+    assert d.autostart_note.isHidden()
+    d.autostart.setChecked(True)
+    d.accept()
+    assert shown == ["Start ved login er slået fra af skolens administrator."]
+
+
 def test_changing_model_restarts(app, hooks) -> None:
     h, calls, _ = hooks
     d = SettingsDialog(h)
