@@ -6,6 +6,10 @@ ordforslagene) uden at vise dem på skærmen og gemmer dem i docs/billeder/.
 Brug (fra repoets rod):
   uv run --with pillow python scripts/readme_billeder.py
 
+Skærmbilleder til Microsoft Store (packaging/windows/store/skaermbilleder/). Kør dem
+på Windows, så skrifttypen er den samme, som eleven ser (Segoe UI):
+  uv run python scripts/readme_billeder.py --store
+
 Pillow skal kun bruges til at samle demoen til en GIF. Billederne bruger brugerens
 rigtige indstillinger: de skrives i en midlertidig mappe.
 """
@@ -17,13 +21,15 @@ import tempfile
 from collections.abc import Callable
 from pathlib import Path
 
-from PySide6.QtCore import QPoint, QPointF, QRect, QRectF, Qt
+from PySide6.QtCore import QPoint, QPointF, QRect, QRectF, QSize, Qt
 from PySide6.QtGui import QColor, QFont, QImage, QPainter, QPainterPath, QPen, QPolygonF
-from PySide6.QtWidgets import QApplication, QWidget
+from PySide6.QtWidgets import QApplication, QTabWidget, QWidget
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "docs" / "billeder"
 SCALE = 2  # skarpe skærmbilleder (devicePixelRatio)
+STORE_OUT = ROOT / "packaging" / "windows" / "store" / "skaermbilleder"
+STORE_SCALE = 2  # demoens 860x480 bliver 1720x960
 
 # Demoen
 W, H = 860, 480
@@ -96,6 +102,11 @@ def make_tray():
     return tray
 
 
+def _size(image: QImage) -> QSize:
+    """Billedets størrelse i punkter (uden devicePixelRatio)."""
+    return image.deviceIndependentSize().toSize()
+
+
 def grab(widget: QWidget, scale: float = SCALE) -> QImage:
     """Tegn et vindue, uden at det vises på skærmen."""
     widget.ensurePolished()
@@ -156,16 +167,19 @@ def _pointer(p: QPainter, at: QPoint) -> None:
 class Demo:
     """Bygger demoens billeder ét ad gangen. Hvert billede vises i et antal millisekunder."""
 
-    def __init__(self, tray) -> None:
+    def __init__(self, tray, scale: float = 1) -> None:
         self.tray = tray
+        self.scale = scale  # 1 til README-demoen, 2 til Microsoft Store
         self.frames: list[tuple[QImage, int]] = []
+        self.marks: dict[str, int] = {}  # billeder, der også bruges i Store
         from laesmed.ui.suggestions import SuggestionPopup
 
         self.popup = SuggestionPopup(lambda: None, lambda: (0, 0))
 
     # Byggeklodser
     def _canvas(self, caption: str, step: str = "") -> tuple[QImage, QPainter]:
-        image = QImage(W, H, QImage.Format_RGB32)
+        image = QImage(int(W * self.scale), int(H * self.scale), QImage.Format_RGB32)
+        image.setDevicePixelRatio(self.scale)
         image.fill(QColor("#e9edf3"))
         p = QPainter(image)
         p.setRenderHint(QPainter.RenderHint.Antialiasing)
@@ -227,10 +241,11 @@ class Demo:
         return end
 
     def _toolbar(self, p: QPainter) -> QRect:
-        bar = grab(self.tray.toolbar, 1)
-        place = QPoint(W - bar.width() - 30, H - bar.height() - 22)
+        bar = grab(self.tray.toolbar, self.scale)
+        size = _size(bar)
+        place = QPoint(W - size.width() - 30, H - size.height() - 22)
         p.drawImage(place, bar)
-        return QRect(place, bar.size())
+        return QRect(place, size)
 
     def _button(self, bar: QRect, index: int) -> QPoint:
         """Midten af knap nr. index (0 = læs op) i knaplinjen."""
@@ -252,6 +267,10 @@ class Demo:
         p.end()
         self.frames.append((image, ms))
 
+    def mark(self, name: str) -> None:
+        """Det sidste billede bruges også som skærmbillede i Microsoft Store."""
+        self.marks[name] = len(self.frames) - 1
+
     # Scenerne
     def title(self) -> None:
         image, p = self._canvas("")
@@ -265,8 +284,8 @@ class Demo:
             Qt.AlignmentFlag.AlignCenter,
             "Gratis læse- og skrivehjælp til danske elever",
         )
-        bar = grab(self.tray.toolbar, 1)
-        p.drawImage(QPoint((W - bar.width()) // 2, 280), bar)
+        bar = grab(self.tray.toolbar, self.scale)
+        p.drawImage(QPoint((W - _size(bar).width()) // 2, 280), bar)
         self.add(image, p, 2200)
 
     def read_aloud(self) -> None:
@@ -283,6 +302,7 @@ class Demo:
         bar = self._toolbar(p)
         self._bubble(p, "Læser op …", self._button(bar, 0), BLUE)
         self.add(image, p, 2400)
+        self.mark("1-laes-op")
         self.tray._set_speaking(False)
 
     def dictation(self) -> None:
@@ -309,6 +329,7 @@ class Demo:
             self._document(p, TEXT + " " + " ".join(words[:n]), caret=True)
             self._toolbar(p)
             self.add(image, p, 2000 if n == len(words) else 250)
+        self.mark("2-diktering")
 
     def suggestions(self) -> None:
         step = "3 / 4  Ordforslag"
@@ -325,8 +346,9 @@ class Demo:
                     ["skole", "skolen", "skoler", "skov"][: 2 + n // 2], 0 if n == 5 else -1
                 )
                 self.popup.hide()
-                p.drawImage(QPoint(end.x() - 20, end.y() + 14), grab(self.popup, 1))
+                p.drawImage(QPoint(end.x() - 20, end.y() + 14), grab(self.popup, self.scale))
             self.add(image, p, 1800 if n == len(typed) else 300)
+        self.mark("3-ordforslag")
 
         image, p = self._canvas("Tryk Tab, så står der det rigtige ord", step)
         self._document(p, base + "skole", caret=True)
@@ -377,6 +399,20 @@ class Demo:
         for f in (0.3, 0.6, 0.9, 1.0):
             scene("Træk en firkant om teksten", f, 300 if f < 1 else 1200)
         scene("LæsMed finder teksten og læser den op", 1.0, 2200, bubble=True)
+        self.mark("4-laes-fra-skaermen")
+
+    def window(self, name: str, caption: str, window: QImage) -> None:
+        """Et af LæsMeds vinduer midt på billedet (til Microsoft Store)."""
+        image, p = self._canvas(caption)
+        room = QRect(30, 70, W - 60, H - 86)
+        size = _size(window).scaled(room.size(), Qt.AspectRatioMode.KeepAspectRatio)
+        size = size.boundedTo(_size(window))  # aldrig større end vinduet selv
+        target = QRect(QPoint(0, 0), size)
+        target.moveCenter(room.center())
+        p.setRenderHint(QPainter.RenderHint.SmoothPixmapTransform)
+        p.drawImage(target, window)
+        self.add(image, p, 0)
+        self.mark(name)
 
     def end(self) -> None:
         image, p = self._canvas("")
@@ -393,6 +429,31 @@ class Demo:
         for i, line in enumerate(lines):
             p.drawText(QRect(0, 215 + i * 34, W, 30), Qt.AlignmentFlag.AlignCenter, line)
         self.add(image, p, 3500)
+
+
+def store_screenshots(tray) -> None:
+    """Skærmbilleder til Microsoft Store: 1720x960 (Store kræver mindst 1366x768)."""
+    from laesmed.config import Config
+    from laesmed.ui.settings import SettingsDialog
+    from laesmed.ui.welcome import FirstRunDialog
+
+    demo = Demo(tray, scale=STORE_SCALE)
+    demo.read_aloud()
+    demo.dictation()
+    demo.suggestions()
+    demo.screen_read()
+
+    wizard = FirstRunDialog(_FakeStore(), Config(), _FakeAutostart())
+    wizard.resize(wizard.sizeHint().expandedTo(wizard.minimumSizeHint()))
+    demo.window("5-velkomst", "Vælg selv, hvad LæsMed skal hjælpe med", grab(wizard, STORE_SCALE))
+    dialog = SettingsDialog(_hooks())
+    dialog.findChild(QTabWidget).setCurrentIndex(1)  # "Læs op": stemme og tempo
+    dialog.resize(dialog.sizeHint())
+    demo.window("6-indstillinger", "Tilpas stemme, tempo og knapper", grab(dialog, STORE_SCALE))
+
+    STORE_OUT.mkdir(parents=True, exist_ok=True)
+    for name, index in demo.marks.items():
+        demo.frames[index][0].save(str(STORE_OUT / f"{name}.png"))
 
 
 def save_gif(frames: list[tuple[QImage, int]], path: Path) -> None:
@@ -420,11 +481,18 @@ def save_gif(frames: list[tuple[QImage, int]], path: Path) -> None:
 
 
 def main() -> int:
+    store = "--store" in sys.argv
     app = QApplication.instance() or QApplication(sys.argv)
     OUT.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory() as tmp:
         _isolate(Path(tmp))
         tray = make_tray()
+        if store:
+            store_screenshots(tray)
+            tray.tray.hide()
+            for f in sorted(STORE_OUT.iterdir()):
+                print(f"{f.relative_to(ROOT)}  {f.stat().st_size // 1024} kB")
+            return 0
         screenshots(tray)
         demo = Demo(tray)
         demo.title()

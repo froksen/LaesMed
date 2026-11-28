@@ -44,8 +44,19 @@ testcertifikat, installerer den, kører `laesmed --help` og tjekker, at
 5. **Opret indsendelsen**: upload `.msix`-filen. Udfyld:
    - **Privatlivspolitik:** link til `PRIVATLIV.md` på GitHub.
    - **Aldersvurdering:** spørgeskemaet (ingen køb, ingen chat, intet indhold fra andre).
-   - **Skærmbilleder:** knaplinjen, velkomstguiden og indstillingerne.
+   - **Skærmbilleder:** de seks billeder i `skaermbilleder/` (1720x960, Store kræver
+     mindst 1366x768). Lav dem igen med `uv run python scripts/readme_billeder.py --store`
+     på Windows, når brugerfladen ændres.
    - **Begrundelse for `runFullTrust`** og **noter til kontrollanterne**: se nedenfor.
+   - **Synlighed** (under *Priser og tilgængelighed*): vælg den første gang, at appen
+     **ikke kan findes ved søgning**, men kun med et direkte link. Så kan Store-udgaven
+     afprøves, før andre finder den.
+6. **Afprøv Store-udgaven**, når Microsoft har godkendt den: installér den fra det
+   direkte link på en pc med *Smart App Control* slået til, og afprøv læs op, diktering,
+   ordforslag, læs fra skærmen og start ved login. Se i Windows Sikkerhed, om noget
+   blev blokeret (afsnittet om Smart App Control nedenfor). Fjern testcertifikater og
+   testudgaven først, så det er Store-udgaven, der afprøves.
+7. **Gør appen synlig**, når alt virker: ret synligheden, og send en ny indsendelse.
 
 ## Begrundelse for runFullTrust (engelsk, til Partner Center)
 
@@ -105,22 +116,30 @@ Testudgaven fra CI (v0.4.1.0) på en pc med *Smart App Control* slået til:
 - Diktering: Windows spørger om lov til mikrofonen, og teksten skrives ind.
 - Indstillinger, ordlister og sprogmodeller gemmes i pakkens egen mappe
   (`%LOCALAPPDATA%\Packages\LaesMedTest_…\LocalCache\Local\laesmed`). Har computeren
-  haft Ordhjælp, kopieres indstillingerne derfra, og de gamle filer bliver liggende.
+  haft Ordhjælp, flyttes de gamle filer til LæsMeds navn i den rigtige AppData-mappe
+  (`%LOCALAPPDATA%\laesmed`), og pakken læser dem derfra.
+- Afinstallation sletter pakkens mappe, også sprogmodellerne.
+- Velkomstguiden fra en ny installation virker og slår start ved login til.
 - `laesmed afinstaller` siger, at Windows klarer det.
 - **Start ved login virkede ikke.** Smart App Control blokerede `_winrt.pyd` fra pywinrt,
   fordi filen ikke er signeret. Start ved login kalder nu Windows direkte gennem
   `combase.dll` (Microsofts egen, signerede fil), og pywinrt er fjernet fra pakken.
+  Med den nye kode virker det: Windows viser start ved login som slået til.
   Kan LæsMed alligevel ikke spørge Windows, er fluebenet gråt med en forklaring.
+- **Ordforslag og læs fra skærmen er ramt af Smart App Control.** `hunspell.exe` blev
+  blokeret (ordlisten filtreres ikke), og Tesseract blev blokeret (via `liblz4.dll`), så
+  tekstgenkendelse fra skærmen fejlede. Begge kommer fra MSYS2 og er ikke signeret.
 
 **Smart App Control:** testcertifikatet kender Windows ikke, så hver fil i pakken
-vurderes for sig. Usignerede filer, som Windows ikke kender i forvejen, blokeres. Med
-Microsoft Stores signatur er det sandsynligvis anderledes, men det er ikke afprøvet. Gør
-appen *skjult* i Partner Center først, og afprøv Store-udgaven på en pc med Smart App
-Control, før den bliver offentlig.
+vurderes for sig. Usignerede filer, som Windows ikke kender i forvejen, blokeres. Det
+gælder i alt 113 filer i pakken (LaesMed.exe, Hunspell, Tesseract og en del Python-filer);
+de fleste kender Windows og lader køre. Med Microsoft Stores signatur er det
+sandsynligvis anderledes, men det er ikke afprøvet. Gør appen *skjult* i Partner Center
+først, og afprøv Store-udgaven på en pc med Smart App Control, før den bliver offentlig.
+Bliver Hunspell og Tesseract stadig blokeret, skal de signeres eller erstattes.
 
 ## Ikke afprøvet endnu
 
-- Start ved login med den nye kode inde fra pakken, og at LæsMed starter efter log ind.
-- At sprogmodellerne slettes ved afinstallation.
+- At LæsMed starter, når man logger ud og ind igen.
 - At genstart (når indstillingerne ændres) starter pakken igen korrekt.
-- Velkomstguiden fra en helt ny installation (uden gamle Ordhjælp-indstillinger).
+- Alt med Microsoft Stores egen signatur.
