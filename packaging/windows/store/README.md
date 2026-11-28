@@ -107,22 +107,30 @@ Testudgaven fra CI (v0.4.1.0) på en pc med *Smart App Control* slået til:
 - Diktering: Windows spørger om lov til mikrofonen, og teksten skrives ind.
 - Indstillinger, ordlister og sprogmodeller gemmes i pakkens egen mappe
   (`%LOCALAPPDATA%\Packages\LaesMedTest_…\LocalCache\Local\laesmed`). Har computeren
-  haft Ordhjælp, kopieres indstillingerne derfra, og de gamle filer bliver liggende.
+  haft Ordhjælp, flyttes de gamle filer til LæsMeds navn i den rigtige AppData-mappe
+  (`%LOCALAPPDATA%\laesmed`), og pakken læser dem derfra.
+- Afinstallation sletter pakkens mappe, også sprogmodellerne.
+- Velkomstguiden fra en ny installation virker og slår start ved login til.
 - `laesmed afinstaller` siger, at Windows klarer det.
 - **Start ved login virkede ikke.** Smart App Control blokerede `_winrt.pyd` fra pywinrt,
   fordi filen ikke er signeret. Start ved login kalder nu Windows direkte gennem
   `combase.dll` (Microsofts egen, signerede fil), og pywinrt er fjernet fra pakken.
+  Med den nye kode virker det: Windows viser start ved login som slået til.
   Kan LæsMed alligevel ikke spørge Windows, er fluebenet gråt med en forklaring.
+- **Ordforslag og læs fra skærmen er ramt af Smart App Control.** `hunspell.exe` blev
+  blokeret (ordlisten filtreres ikke), og Tesseract blev blokeret (via `liblz4.dll`), så
+  tekstgenkendelse fra skærmen fejlede. Begge kommer fra MSYS2 og er ikke signeret.
 
 **Smart App Control:** testcertifikatet kender Windows ikke, så hver fil i pakken
-vurderes for sig. Usignerede filer, som Windows ikke kender i forvejen, blokeres. Med
-Microsoft Stores signatur er det sandsynligvis anderledes, men det er ikke afprøvet. Gør
-appen *skjult* i Partner Center først, og afprøv Store-udgaven på en pc med Smart App
-Control, før den bliver offentlig.
+vurderes for sig. Usignerede filer, som Windows ikke kender i forvejen, blokeres. Det
+gælder i alt 113 filer i pakken (LaesMed.exe, Hunspell, Tesseract og en del Python-filer);
+de fleste kender Windows og lader køre. Med Microsoft Stores signatur er det
+sandsynligvis anderledes, men det er ikke afprøvet. Gør appen *skjult* i Partner Center
+først, og afprøv Store-udgaven på en pc med Smart App Control, før den bliver offentlig.
+Bliver Hunspell og Tesseract stadig blokeret, skal de signeres eller erstattes.
 
 ## Ikke afprøvet endnu
 
-- Start ved login med den nye kode inde fra pakken, og at LæsMed starter efter log ind.
-- At sprogmodellerne slettes ved afinstallation.
+- At LæsMed starter, når man logger ud og ind igen.
 - At genstart (når indstillingerne ændres) starter pakken igen korrekt.
-- Velkomstguiden fra en helt ny installation (uden gamle Ordhjælp-indstillinger).
+- Alt med Microsoft Stores egen signatur.
