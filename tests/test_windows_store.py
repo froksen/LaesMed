@@ -5,6 +5,7 @@ Det meste kan afprøves på Linux. Selve pakken bygges og installeres i CI på W
 
 import importlib.util
 import os
+import sys
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
@@ -196,11 +197,38 @@ def test_store_autostart_respects_policy() -> None:
 
 
 def test_startup_task_errors_become_oserror() -> None:
-    async def fails():
+    def fails():
         raise RuntimeError("WinRT mangler")
 
     with pytest.raises(OSError, match="WinRT mangler"):
         store._run(fails)
+
+
+class BrokenTasks(FakeTasks):
+    def state(self):
+        raise OSError("StartupTask.GetAsync fejlede (HRESULT 0x80070490)")
+
+
+def test_store_autostart_explains_when_windows_cannot_be_asked(caplog) -> None:
+    # Fx når Smart App Control blokerer noget: eleven får en forklaring, loggen årsagen
+    with pytest.raises(OSError, match="Apps → Start") as info:
+        StoreAutostart(BrokenTasks()).is_enabled()
+    assert "HRESULT" not in str(info.value)
+    assert "0x80070490" in caplog.text
+
+
+def test_no_pywinrt_in_the_package() -> None:
+    # pywinrt har en usigneret DLL, som Smart App Control blokerer. StartupTask kaldes
+    # i stedet gennem combase.dll (platform/windows/store.py).
+    for path in (ROOT / "pyproject.toml", ROOT / "packaging" / "windows" / "laesmed.spec"):
+        assert "winrt" not in path.read_text(encoding="utf-8").lower(), path
+
+
+@pytest.mark.skipif(sys.platform != "win32", reason="kun Windows")
+def test_startup_task_outside_a_package_fails_cleanly() -> None:
+    # combase.dll og vtabellerne virker: uden pakke svarer Windows "findes ikke"
+    with pytest.raises(OSError, match="StartupTask.GetAsync"):
+        store.WinRTStartupTask().state()
 
 
 # -- installer/afinstaller og ordforslag i Store-udgaven ------------------------------

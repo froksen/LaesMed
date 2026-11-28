@@ -100,9 +100,29 @@ signtool sign /fd SHA256 /f test.pfx /p test dist\LaesMed-<version>.msix
 Add-AppxPackage dist\LaesMed-<version>.msix
 ```
 
+## Afprøvet på en rigtig computer (Windows 11, november 2026)
+
+Testudgaven fra CI (v0.4.1.0) på en pc med *Smart App Control* slået til:
+
+- Diktering: Windows spørger om lov til mikrofonen, og teksten skrives ind.
+- Indstillinger, ordlister og sprogmodeller gemmes i pakkens egen mappe
+  (`%LOCALAPPDATA%\Packages\LaesMedTest_…\LocalCache\Local\laesmed`). Har computeren
+  haft Ordhjælp, kopieres indstillingerne derfra, og de gamle filer bliver liggende.
+- `laesmed afinstaller` siger, at Windows klarer det.
+- **Start ved login virkede ikke.** Smart App Control blokerede `_winrt.pyd` fra pywinrt,
+  fordi filen ikke er signeret. Start ved login kalder nu Windows direkte gennem
+  `combase.dll` (Microsofts egen, signerede fil), og pywinrt er fjernet fra pakken.
+  Kan LæsMed alligevel ikke spørge Windows, er fluebenet gråt med en forklaring.
+
+**Smart App Control:** testcertifikatet kender Windows ikke, så hver fil i pakken
+vurderes for sig. Usignerede filer, som Windows ikke kender i forvejen, blokeres. Med
+Microsoft Stores signatur er det sandsynligvis anderledes, men det er ikke afprøvet. Gør
+appen *skjult* i Partner Center først, og afprøv Store-udgaven på en pc med Smart App
+Control, før den bliver offentlig.
+
 ## Ikke afprøvet endnu
 
-- Start ved login gennem StartupTask (WinRT) på en rigtig Windows-computer.
-- At diktering beder om lov til mikrofonen og virker inde fra pakken.
-- At sprogmodellerne hentes til pakkens egen mappe og slettes ved afinstallation.
+- Start ved login med den nye kode inde fra pakken, og at LæsMed starter efter log ind.
+- At sprogmodellerne slettes ved afinstallation.
 - At genstart (når indstillingerne ændres) starter pakken igen korrekt.
+- Velkomstguiden fra en helt ny installation (uden gamle Ordhjælp-indstillinger).
