@@ -59,6 +59,11 @@ cp -a %{stage}/. %{buildroot}/
 /usr/bin/gtk-update-icon-cache -q %{_datadir}/icons/hicolor &>/dev/null || :
 
 %changelog
+* Sat Nov 28 2026 Ole Frandsen - 0.4.1.0-1
+- Programmet hedder nu LæsMed (før Ordhjælp). Indstillinger og autostart flyttes med
+- Repoet hedder nu LaesMed (links og installationsscript)
+- Send en fejl eller et ønske fra menuen og "Om LæsMed"
+
 * Sun Nov 22 2026 Ole Frandsen - 0.4.0.1-1
 - Om Ordhjælp: forfattere og de frie projekter, Ordhjælp bygger på
 - Repoet hedder nu OrdHjaelp (links og installationsscript)
