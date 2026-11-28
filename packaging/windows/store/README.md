@@ -48,6 +48,15 @@ testcertifikat, installerer den, kører `laesmed --help` og tjekker, at
      mindst 1366x768). Lav dem igen med `uv run python scripts/readme_billeder.py --store`
      på Windows, når brugerfladen ændres.
    - **Begrundelse for `runFullTrust`** og **noter til kontrollanterne**: se nedenfor.
+   - **Synlighed** (under *Priser og tilgængelighed*): vælg den første gang, at appen
+     **ikke kan findes ved søgning**, men kun med et direkte link. Så kan Store-udgaven
+     afprøves, før andre finder den.
+6. **Afprøv Store-udgaven**, når Microsoft har godkendt den: installér den fra det
+   direkte link på en pc med *Smart App Control* slået til, og afprøv læs op, diktering,
+   ordforslag, læs fra skærmen og start ved login. Se i Windows Sikkerhed, om noget
+   blev blokeret (afsnittet om Smart App Control nedenfor). Fjern testcertifikater og
+   testudgaven først, så det er Store-udgaven, der afprøves.
+7. **Gør appen synlig**, når alt virker: ret synligheden, og send en ny indsendelse.
 
 ## Begrundelse for runFullTrust (engelsk, til Partner Center)
 
