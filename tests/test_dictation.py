@@ -2,7 +2,7 @@ import threading
 
 import numpy as np
 
-from ordhjaelp.services.dictation import (
+from laesmed.services.dictation import (
     MSG_ERROR,
     MSG_NOTHING_HEARD,
     DictationService,

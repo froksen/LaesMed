@@ -8,10 +8,10 @@ from PySide6.QtCore import QPoint, QRect, QSize, Qt  # noqa: E402
 from PySide6.QtGui import QIcon  # noqa: E402
 from PySide6.QtWidgets import QApplication  # noqa: E402
 
-from ordhjaelp.config import VIEW_TOOLBAR, VIEW_TRAY, Config  # noqa: E402
-from ordhjaelp.services.dictation import DictationState  # noqa: E402
-from ordhjaelp.ui.settings import SettingsHooks  # noqa: E402
-from ordhjaelp.ui.toolbar import load_state, place_on_screen  # noqa: E402
+from laesmed.config import VIEW_TOOLBAR, VIEW_TRAY, Config  # noqa: E402
+from laesmed.services.dictation import DictationState  # noqa: E402
+from laesmed.ui.settings import SettingsHooks  # noqa: E402
+from laesmed.ui.toolbar import load_state, place_on_screen  # noqa: E402
 
 
 @pytest.fixture(scope="module")
@@ -22,7 +22,7 @@ def app():
 @pytest.fixture(autouse=True)
 def own_config_dir(tmp_path, monkeypatch):
     """Knaplinjen husker sin placering: aldrig i brugerens rigtige mappe."""
-    from ordhjaelp import config as config_mod
+    from laesmed import config as config_mod
 
     monkeypatch.setattr(config_mod, "config_dir", lambda: tmp_path)
     return tmp_path
@@ -47,7 +47,7 @@ class FakeScreen:
 
 
 def make_tray(view=VIEW_TOOLBAR, icons=None, usage="alt", ui_actions=None):
-    from ordhjaelp.ui.tray import TrayApp
+    from laesmed.ui.tray import TrayApp
 
     cfg = Config(usage=usage)
     cfg.view = view
@@ -71,7 +71,7 @@ def make_tray(view=VIEW_TOOLBAR, icons=None, usage="alt", ui_actions=None):
 def test_menu_has_about_before_quit(app) -> None:
     tray, *_ = make_tray()
     texts = [a.text() for a in tray._menu.actions()]
-    assert texts[-2:] == ["Om Ordhjælp …", "Luk Ordhjælp"]
+    assert texts[-2:] == ["Om LæsMed …", "Luk LæsMed"]
     tray._act_about.trigger()
     dialog = tray._about_dialog
     assert dialog is not None and dialog.isVisible()
@@ -154,7 +154,7 @@ def test_hidden_button_stays_hidden_after_unfold(app) -> None:
 
 
 def test_settings_dialog_switches_view(app, tmp_path) -> None:
-    from ordhjaelp.ui.settings import SettingsDialog
+    from laesmed.ui.settings import SettingsDialog
 
     tray, _, _, hooks = make_tray(VIEW_TOOLBAR)
     dialog = SettingsDialog(hooks)
@@ -212,7 +212,7 @@ def test_toolbar_remembers_place_and_fold(app, own_config_dir) -> None:
 
 
 def _bar_with_placer(answers):
-    from ordhjaelp.ui.toolbar import Toolbar
+    from laesmed.ui.toolbar import Toolbar
 
     calls = []
 
@@ -225,7 +225,7 @@ def _bar_with_placer(answers):
 
 def test_wayland_asks_desktop_to_place_bar_in_corner(app, monkeypatch) -> None:
     """Wayland ignorerer move(): skrivebordet bedes flytte linjen. Prøver igen én gang."""
-    from ordhjaelp.ui import toolbar as toolbar_mod
+    from laesmed.ui import toolbar as toolbar_mod
 
     monkeypatch.setattr(toolbar_mod, "_is_wayland", lambda: True)
     monkeypatch.setattr(toolbar_mod, "WAYLAND_PLACE_DELAYS", (0, 0))
@@ -234,11 +234,11 @@ def test_wayland_asks_desktop_to_place_bar_in_corner(app, monkeypatch) -> None:
     deadline = time.monotonic() + 3
     while len(calls) < 2 and time.monotonic() < deadline:
         time.sleep(0.01)
-    assert calls == [("Ordhjælp", toolbar_mod.MARGIN)] * 2
+    assert calls == [("LæsMed", toolbar_mod.MARGIN)] * 2
 
 
 def test_without_wayland_qt_places_bar_itself(app, monkeypatch) -> None:
-    from ordhjaelp.ui import toolbar as toolbar_mod
+    from laesmed.ui import toolbar as toolbar_mod
 
     monkeypatch.setattr(toolbar_mod, "_is_wayland", lambda: False)
     bar, calls = _bar_with_placer([True])
@@ -250,7 +250,7 @@ def test_without_wayland_qt_places_bar_itself(app, monkeypatch) -> None:
 def test_pdf_button_is_shown_by_default_and_opens_pdf_ocr(app, monkeypatch) -> None:
     """Knappen til at gøre en scannet PDF søgbar (OCR) er der fra start."""
     assert Config().show_icons["pdf"] is True
-    from ordhjaelp.ui import pdf_ocr
+    from laesmed.ui import pdf_ocr
 
     tray, *_ = make_tray()
     opened = []

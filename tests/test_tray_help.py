@@ -8,9 +8,9 @@ import pytest
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 from PySide6.QtWidgets import QApplication, QPushButton  # noqa: E402
 
-from ordhjaelp import config as config_mod  # noqa: E402
-from ordhjaelp.config import VIEW_TRAY, Config  # noqa: E402
-from ordhjaelp.ui import tray_help  # noqa: E402
+from laesmed import config as config_mod  # noqa: E402
+from laesmed.config import VIEW_TRAY, Config  # noqa: E402
+from laesmed.ui import tray_help  # noqa: E402
 
 
 @pytest.fixture(scope="module")
@@ -50,7 +50,7 @@ def test_dialog_explains_when_settings_cannot_open(app) -> None:
 
 
 def test_settings_button_only_on_windows(app, tmp_path, monkeypatch) -> None:
-    from ordhjaelp.ui.settings import SettingsDialog, SettingsHooks
+    from laesmed.ui.settings import SettingsDialog, SettingsHooks
 
     monkeypatch.setattr(config_mod, "config_dir", lambda: tmp_path)
     cfg = Config()

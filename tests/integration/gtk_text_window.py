@@ -11,7 +11,7 @@ PARAGRAPHS = [
     "Og det sidste afsnit.",
 ]
 
-window = Gtk.Window(title="Ordhjælp testvindue")
+window = Gtk.Window(title="LæsMed testvindue")
 window.move(0, 0)
 window.set_default_size(800, 300)
 box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)

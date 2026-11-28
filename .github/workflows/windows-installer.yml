@@ -1,6 +1,6 @@
 name: Windows-installer
 
-# Bygger dist/Ordhjaelp-<version>-Setup.exe og dist/Ordhjaelp-<version>-Windows.zip.
+# Bygger dist/LaesMed-<version>-Setup.exe og dist/LaesMed-<version>-Windows.zip.
 # - Ved en tag som v0.3.0 lægges begge på GitHub-udgivelsen.
 # - Ellers kan den hentes under "Artifacts" på workflow-kørslen.
 on:
@@ -9,7 +9,7 @@ on:
   pull_request:
     paths:
       - "packaging/windows/**"
-      - "src/ordhjaelp/platform/windows/store.py"
+      - "src/laesmed/platform/windows/store.py"
       - ".github/workflows/windows-installer.yml"
       - "pyproject.toml"
       - "uv.lock"
@@ -41,43 +41,43 @@ jobs:
       - name: Afprøv installeren (stille installation uden administrator)
         shell: pwsh
         run: |
-          $setup = Get-ChildItem dist\Ordhjaelp-*-Setup.exe | Select-Object -First 1
+          $setup = Get-ChildItem dist\LaesMed-*-Setup.exe | Select-Object -First 1
           $proc = Start-Process $setup.FullName -ArgumentList "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/TASKS=" -PassThru -Wait
           if ($proc.ExitCode -ne 0) { throw "Installationen fejlede ($($proc.ExitCode))" }
-          $exe = "$env:LOCALAPPDATA\Programs\Ordhjaelp\Ordhjaelp.exe"
-          if (-not (Test-Path $exe)) { throw "Ordhjaelp.exe blev ikke installeret i brugerens mappe" }
+          $exe = "$env:LOCALAPPDATA\Programs\LaesMed\LaesMed.exe"
+          if (-not (Test-Path $exe)) { throw "LaesMed.exe blev ikke installeret i brugerens mappe" }
           foreach ($tool in "hunspell\hunspell.exe", "tesseract\tesseract.exe") {
-            if (-not (Test-Path "$env:LOCALAPPDATA\Programs\Ordhjaelp\tools\$tool")) { throw "$tool mangler" }
+            if (-not (Test-Path "$env:LOCALAPPDATA\Programs\LaesMed\tools\$tool")) { throw "$tool mangler" }
           }
           $proc = Start-Process $exe -ArgumentList "--help" -PassThru -Wait
-          if ($proc.ExitCode -ne 0) { throw "Ordhjaelp.exe --help fejlede" }
-          $uninstall = "$env:LOCALAPPDATA\Programs\Ordhjaelp\unins000.exe"
+          if ($proc.ExitCode -ne 0) { throw "LaesMed.exe --help fejlede" }
+          $uninstall = "$env:LOCALAPPDATA\Programs\LaesMed\unins000.exe"
           Start-Process $uninstall -ArgumentList "/VERYSILENT", "/SUPPRESSMSGBOXES" -Wait
       - name: Afprøv zip-filen (pak ud og kør)
         shell: pwsh
         run: |
-          $zip = Get-ChildItem dist\Ordhjaelp-*-Windows.zip | Select-Object -First 1
+          $zip = Get-ChildItem dist\LaesMed-*-Windows.zip | Select-Object -First 1
           $dest = Join-Path $env:RUNNER_TEMP "zip-test"
           Expand-Archive $zip.FullName -DestinationPath $dest
-          $exe = Join-Path $dest "Ordhjaelp\Ordhjaelp.exe"
-          foreach ($file in "Ordhjaelp.exe", "tools\hunspell\hunspell.exe", "tools\tesseract\tesseract.exe") {
-            if (-not (Test-Path (Join-Path $dest "Ordhjaelp\$file"))) { throw "$file mangler i zip-filen" }
+          $exe = Join-Path $dest "LaesMed\LaesMed.exe"
+          foreach ($file in "LaesMed.exe", "tools\hunspell\hunspell.exe", "tools\tesseract\tesseract.exe") {
+            if (-not (Test-Path (Join-Path $dest "LaesMed\$file"))) { throw "$file mangler i zip-filen" }
           }
           $proc = Start-Process $exe -ArgumentList "--help" -PassThru -Wait
-          if ($proc.ExitCode -ne 0) { throw "Ordhjaelp.exe fra zip-filen fejlede" }
+          if ($proc.ExitCode -ne 0) { throw "LaesMed.exe fra zip-filen fejlede" }
       - name: Afprøv install.ps1 (installér og afinstallér uden administrator)
         shell: pwsh
         run: |
-          $zip = (Get-ChildItem dist\Ordhjaelp-*-Windows.zip | Select-Object -First 1).FullName
-          $dest = Join-Path $env:RUNNER_TEMP "ps-install\Ordhjaelp"
+          $zip = (Get-ChildItem dist\LaesMed-*-Windows.zip | Select-Object -First 1).FullName
+          $dest = Join-Path $env:RUNNER_TEMP "ps-install\LaesMed"
           # Windows PowerShell 5.1, ligesom på elevernes pc'er
           powershell -NoProfile -ExecutionPolicy Bypass -File packaging\windows\install.ps1 -Zip $zip -Mappe $dest -IkkeStart
           if ($LASTEXITCODE) { throw "install.ps1 fejlede" }
-          foreach ($file in "Ordhjaelp.exe", "install.ps1", "tools\hunspell\hunspell.exe") {
+          foreach ($file in "LaesMed.exe", "install.ps1", "tools\hunspell\hunspell.exe") {
             if (-not (Test-Path (Join-Path $dest $file))) { throw "$file blev ikke installeret" }
           }
-          $run = (Get-ItemProperty "HKCU:\Software\Microsoft\Windows\CurrentVersion\Run").Ordhjaelp
-          if ($run -notlike "*Ordhjaelp.exe*start*") { throw "Autostart blev ikke slået til: $run" }
+          $run = (Get-ItemProperty "HKCU:\Software\Microsoft\Windows\CurrentVersion\Run").LaesMed
+          if ($run -notlike "*LaesMed.exe*start*") { throw "Autostart blev ikke slået til: $run" }
           powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $dest "install.ps1") -Afinstaller -Mappe $dest
           if (Test-Path $dest) { throw "Afinstallationen fjernede ikke mappen" }
       - name: Byg MSIX-pakken (Microsoft Store)
@@ -86,7 +86,7 @@ jobs:
       - name: Afprøv MSIX-pakken (signeret med et testcertifikat)
         shell: pwsh
         run: |
-          $msix = (Get-ChildItem dist\Ordhjaelp-*.msix | Select-Object -First 1).FullName
+          $msix = (Get-ChildItem dist\LaesMed-*.msix | Select-Object -First 1).FullName
           $kits = "${env:ProgramFiles(x86)}\Windows Kits\10\bin"
           $signtool = (Get-ChildItem "$kits\*\x64\signtool.exe" | Sort-Object FullName -Descending | Select-Object -First 1).FullName
           $publisher = uv run --group windows-build python packaging\windows\store\make_msix.py --vis udgiver
@@ -100,7 +100,7 @@ jobs:
           Export-Certificate -Cert $cert -FilePath $cer | Out-Null
           Import-Certificate -FilePath $cer -CertStoreLocation Cert:\LocalMachine\TrustedPeople | Out-Null
           Export-PfxCertificate -Cert $cert -FilePath $pfx -Password (ConvertTo-SecureString test -AsPlainText -Force) | Out-Null
-          $test = Join-Path $env:RUNNER_TEMP "Ordhjaelp-test.msix"
+          $test = Join-Path $env:RUNNER_TEMP "LaesMed-test.msix"
           Copy-Item $msix $test
           & $signtool sign /fd SHA256 /f $pfx /p test $test
           if ($LASTEXITCODE) { throw "signtool fejlede" }
@@ -108,42 +108,42 @@ jobs:
           $pkg = Get-AppxPackage -Name $name
           if (-not $pkg) { throw "Pakken $name blev ikke installeret" }
           Write-Host "Installeret: $($pkg.PackageFullName) i $($pkg.InstallLocation)"
-          # Kommandoen "ordhjaelp" (AppExecutionAlias) starter programmet inde i pakken
-          $alias = Join-Path $env:LOCALAPPDATA "Microsoft\WindowsApps\ordhjaelp.exe"
-          if (-not (Test-Path $alias)) { throw "Kommandoen ordhjaelp.exe blev ikke oprettet" }
+          # Kommandoen "laesmed" (AppExecutionAlias) starter programmet inde i pakken
+          $alias = Join-Path $env:LOCALAPPDATA "Microsoft\WindowsApps\laesmed.exe"
+          if (-not (Test-Path $alias)) { throw "Kommandoen laesmed.exe blev ikke oprettet" }
           $proc = Start-Process $alias -ArgumentList "--help" -PassThru -Wait
-          if ($proc.ExitCode -ne 0) { throw "ordhjaelp --help fejlede i pakken ($($proc.ExitCode))" }
-          # Inde i pakken ved Ordhjælp, at Windows installerer og afinstallerer (svarer 1)
+          if ($proc.ExitCode -ne 0) { throw "laesmed --help fejlede i pakken ($($proc.ExitCode))" }
+          # Inde i pakken ved LæsMed, at Windows installerer og afinstallerer (svarer 1)
           $proc = Start-Process $alias -ArgumentList "afinstaller" -PassThru -Wait
-          if ($proc.ExitCode -ne 1) { throw "Ordhjælp opdagede ikke, at den kører fra pakken ($($proc.ExitCode))" }
+          if ($proc.ExitCode -ne 1) { throw "LæsMed opdagede ikke, at den kører fra pakken ($($proc.ExitCode))" }
           Remove-AppxPackage -Package $pkg.PackageFullName
           # Testudgaven til afprøvning på en anden computer: den signerede pakke, certifikatet
           # (uden den private nøgle) og en vejledning
           $out = New-Item -ItemType Directory -Force -Path dist\msix-test
-          Copy-Item $test (Join-Path $out "Ordhjaelp-test.msix")
-          Copy-Item $cer (Join-Path $out "Ordhjaelp-test.cer")
+          Copy-Item $test (Join-Path $out "LaesMed-test.msix")
+          Copy-Item $cer (Join-Path $out "LaesMed-test.cer")
           Copy-Item packaging\windows\store\LAES-MIG-test.txt (Join-Path $out "LAES-MIG.txt")
       - uses: actions/upload-artifact@v4
         with:
-          name: Ordhjaelp-MSIX
-          path: dist/Ordhjaelp-*.msix
+          name: LaesMed-MSIX
+          path: dist/LaesMed-*.msix
           if-no-files-found: error
           compression-level: 0
       - uses: actions/upload-artifact@v4
         with:
-          name: Ordhjaelp-MSIX-test
+          name: LaesMed-MSIX-test
           path: dist/msix-test/
           if-no-files-found: error
           compression-level: 0
       - uses: actions/upload-artifact@v4
         with:
-          name: Ordhjaelp-Setup
-          path: dist/Ordhjaelp-*-Setup.exe
+          name: LaesMed-Setup
+          path: dist/LaesMed-*-Setup.exe
           if-no-files-found: error
       - uses: actions/upload-artifact@v4
         with:
-          name: Ordhjaelp-Windows-zip
-          path: dist/Ordhjaelp-*-Windows.zip
+          name: LaesMed-Windows-zip
+          path: dist/LaesMed-*-Windows.zip
           if-no-files-found: error
           compression-level: 0 # er allerede pakket
       - name: Læg installeren, zip-filen og install.ps1 på udgivelsen
@@ -152,15 +152,15 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          $files = (Get-ChildItem dist\Ordhjaelp-*-Setup.exe, dist\Ordhjaelp-*-Windows.zip, packaging\windows\install.ps1).FullName
+          $files = (Get-ChildItem dist\LaesMed-*-Setup.exe, dist\LaesMed-*-Windows.zip, packaging\windows\install.ps1).FullName
           gh release view $env:GITHUB_REF_NAME 2>$null
           if ($LASTEXITCODE) {
             # RPM-workflowen kan nå at oprette den samme udgivelse først
-            gh release create $env:GITHUB_REF_NAME --title "Ordhjælp $env:GITHUB_REF_NAME" --generate-notes
+            gh release create $env:GITHUB_REF_NAME --title "LæsMed $env:GITHUB_REF_NAME" --generate-notes
             $global:LASTEXITCODE = 0
           }
           gh release upload $env:GITHUB_REF_NAME @files --clobber
-      - name: Opdatér Ordhjælp i winget
+      - name: Opdatér LæsMed i winget
         if: startsWith(github.ref, 'refs/tags/v')
         shell: pwsh
         env:
@@ -172,7 +172,7 @@ jobs:
             exit 0
           }
           $version = $env:GITHUB_REF_NAME.TrimStart("v")
-          $url = "https://github.com/$env:GITHUB_REPOSITORY/releases/download/$env:GITHUB_REF_NAME/Ordhjaelp-$version-Setup.exe"
+          $url = "https://github.com/$env:GITHUB_REPOSITORY/releases/download/$env:GITHUB_REF_NAME/LaesMed-$version-Setup.exe"
           Invoke-WebRequest https://aka.ms/wingetcreate/latest -OutFile wingetcreate.exe
-          .\wingetcreate.exe update OleFrandsen.Ordhjaelp --version $version --urls $url --submit --token $env:WINGET_TOKEN
+          .\wingetcreate.exe update OleFrandsen.LaesMed --version $version --urls $url --submit --token $env:WINGET_TOKEN
           if ($LASTEXITCODE) { throw "wingetcreate fejlede ($LASTEXITCODE)" }

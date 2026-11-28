@@ -2,7 +2,7 @@ import sys
 
 import pytest
 
-from ordhjaelp import ipc
+from laesmed import ipc
 
 
 @pytest.fixture

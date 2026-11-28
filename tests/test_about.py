@@ -1,4 +1,4 @@
-"""Om Ordhjælp: forfattere og de frie projekter, Ordhjælp bygger på."""
+"""Om LæsMed: forfattere og de frie projekter, LæsMed bygger på."""
 
 import os
 
@@ -7,7 +7,7 @@ import pytest
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 from PySide6.QtWidgets import QApplication  # noqa: E402
 
-from ordhjaelp.ui import about  # noqa: E402
+from laesmed.ui import about  # noqa: E402
 
 
 @pytest.fixture(scope="module")
@@ -42,7 +42,7 @@ def test_dialog_shows_authors_projects_and_license(app) -> None:
 
 
 def test_version_is_shown(app) -> None:
-    assert about.app_version() != "ukendt"  # uv sync installerer ordhjaelp
+    assert about.app_version() != "ukendt"  # uv sync installerer laesmed
     dialog = about.AboutDialog()
     labels = " ".join(label.text() for label in dialog.findChildren(about.QLabel))
     assert about.app_version() in labels

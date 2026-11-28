@@ -294,6 +294,55 @@ wheels = [
 ]
 
 [[package]]
+name = "laesmed"
+version = "0.4.0.1"
+source = { editable = "." }
+dependencies = [
+    { name = "dbus-fast", marker = "sys_platform == 'linux'" },
+    { name = "faster-whisper" },
+    { name = "numpy" },
+    { name = "piper-tts" },
+    { name = "platformdirs" },
+    { name = "pypdfium2" },
+    { name = "pyside6-essentials" },
+    { name = "rapidfuzz" },
+    { name = "sounddevice" },
+    { name = "winrt-windows-applicationmodel", marker = "sys_platform == 'win32'" },
+    { name = "wordfreq" },
+]
+
+[package.dev-dependencies]
+dev = [
+    { name = "pytest" },
+    { name = "ruff" },
+]
+windows-build = [
+    { name = "pyinstaller", marker = "sys_platform == 'win32'" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "dbus-fast", marker = "sys_platform == 'linux'", specifier = ">=5.2.0" },
+    { name = "faster-whisper", specifier = ">=1.2.1" },
+    { name = "numpy", specifier = ">=2.5.5" },
+    { name = "piper-tts", specifier = ">=1.8.0" },
+    { name = "platformdirs", specifier = ">=4.14.8" },
+    { name = "pypdfium2", specifier = ">=5.15.2" },
+    { name = "pyside6-essentials", specifier = ">=6.12.0" },
+    { name = "rapidfuzz", specifier = ">=3.14.6" },
+    { name = "sounddevice", specifier = ">=0.5.6" },
+    { name = "winrt-windows-applicationmodel", marker = "sys_platform == 'win32'", specifier = ">=4!10.0.26100" },
+    { name = "wordfreq", specifier = ">=3.1.1" },
+]
+
+[package.metadata.requires-dev]
+dev = [
+    { name = "pytest", specifier = ">=9.2.0" },
+    { name = "ruff", specifier = ">=0.17.6" },
+]
+windows-build = [{ name = "pyinstaller", marker = "sys_platform == 'win32'", specifier = ">=6.16" }]
+
+[[package]]
 name = "langcodes"
 version = "3.5.1"
 source = { registry = "https://pypi.org/simple" }
@@ -396,55 +445,6 @@ wheels = [
     { url = "https://files.pythonhosted.org/packages/08/3b/28be6dee643e29086c86b0b778e43d73e9c910aa044e8ac67856a9452131/onnxruntime-1.32.0-cp313-cp313t-manylinux_2_28_aarch64.whl", hash = "sha256:b01314ab8aa8176919818b19b899cd1cd72b5e4fc33e1127396f043206b6ceed", size = 23205671, upload-time = "2026-11-13T11:06:45.93Z" },
     { url = "https://files.pythonhosted.org/packages/4a/b0/8cc346bc2113c51d185d5f6ecbf8962c28ae2dfbc5461d9d36b79a267c6e/onnxruntime-1.32.0-cp313-cp313t-manylinux_2_28_x86_64.whl", hash = "sha256:926b6a87ffdcef56805b213807c28b97ae53763a630795baee1dfb420c2a5b68", size = 27797958, upload-time = "2026-11-13T11:06:48.981Z" },
 ]
-
-[[package]]
-name = "ordhjaelp"
-version = "0.4.0.1"
-source = { editable = "." }
-dependencies = [
-    { name = "dbus-fast", marker = "sys_platform == 'linux'" },
-    { name = "faster-whisper" },
-    { name = "numpy" },
-    { name = "piper-tts" },
-    { name = "platformdirs" },
-    { name = "pypdfium2" },
-    { name = "pyside6-essentials" },
-    { name = "rapidfuzz" },
-    { name = "sounddevice" },
-    { name = "winrt-windows-applicationmodel", marker = "sys_platform == 'win32'" },
-    { name = "wordfreq" },
-]
-
-[package.dev-dependencies]
-dev = [
-    { name = "pytest" },
-    { name = "ruff" },
-]
-windows-build = [
-    { name = "pyinstaller", marker = "sys_platform == 'win32'" },
-]
-
-[package.metadata]
-requires-dist = [
-    { name = "dbus-fast", marker = "sys_platform == 'linux'", specifier = ">=5.2.0" },
-    { name = "faster-whisper", specifier = ">=1.2.1" },
-    { name = "numpy", specifier = ">=2.5.5" },
-    { name = "piper-tts", specifier = ">=1.8.0" },
-    { name = "platformdirs", specifier = ">=4.14.8" },
-    { name = "pypdfium2", specifier = ">=5.15.2" },
-    { name = "pyside6-essentials", specifier = ">=6.12.0" },
-    { name = "rapidfuzz", specifier = ">=3.14.6" },
-    { name = "sounddevice", specifier = ">=0.5.6" },
-    { name = "winrt-windows-applicationmodel", marker = "sys_platform == 'win32'", specifier = ">=4!10.0.26100" },
-    { name = "wordfreq", specifier = ">=3.1.1" },
-]
-
-[package.metadata.requires-dev]
-dev = [
-    { name = "pytest", specifier = ">=9.2.0" },
-    { name = "ruff", specifier = ">=0.17.6" },
-]
-windows-build = [{ name = "pyinstaller", marker = "sys_platform == 'win32'", specifier = ">=6.16" }]
 
 [[package]]
 name = "packaging"

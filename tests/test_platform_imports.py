@@ -9,7 +9,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-SRC = Path(__file__).resolve().parents[1] / "src" / "ordhjaelp"
+SRC = Path(__file__).resolve().parents[1] / "src" / "laesmed"
 
 SCRIPT = """
 import importlib, sys
@@ -34,7 +34,7 @@ def _modules() -> list[str]:
 
 def test_everything_outside_linux_imports_without_dbus() -> None:
     modules = _modules()
-    assert "ordhjaelp.platform.windows.selection" in modules
+    assert "laesmed.platform.windows.selection" in modules
     result = subprocess.run(
         [sys.executable, "-c", SCRIPT, *modules], capture_output=True, text=True, timeout=120
     )

@@ -1,6 +1,6 @@
 import pytest
 
-from ordhjaelp.textutil import normalize_for_speech
+from laesmed.textutil import normalize_for_speech
 
 
 @pytest.mark.parametrize(

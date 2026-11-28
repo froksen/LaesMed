@@ -13,7 +13,7 @@ QT_QPA_PLATFORM=offscreen uv run pytest -q
 
 if command -v Xvfb >/dev/null && command -v xdotool >/dev/null; then
   echo "== læs under musen mod rigtig AT-SPI"
-  ORDHJAELP_ATSPI_TEST=1 uv run pytest -q tests/integration/test_atspi.py
+  LAESMED_ATSPI_TEST=1 uv run pytest -q tests/integration/test_atspi.py
 else
   echo "== AT-SPI-testen springes over (Xvfb eller xdotool mangler)"
 fi

@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=LæsMed
+GenericName=Læse- og skrivehjælp
+Comment=Læser markeret tekst højt med dansk stemme
+Exec=@EXEC@ start
+Icon=dk.laesmed.LaesMed
+Terminal=false
+Categories=Utility;Accessibility;
+Keywords=oplæsning;ordblind;LST;tale;
+X-KDE-StartupNotify=false

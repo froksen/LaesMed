@@ -1,4 +1,4 @@
-"""Lav ordhjaelp.ico ud fra programmets SVG-ikon (til Ordhjaelp.exe og installeren).
+"""Lav laesmed.ico ud fra programmets SVG-ikon (til LaesMed.exe og installeren).
 
 Brug: python make_icon.py <svg> <ico>
 """

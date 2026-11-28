@@ -1,4 +1,4 @@
-from ordhjaelp.daemon import _make_read_on_select
+from laesmed.daemon import _make_read_on_select
 
 
 class FakeSelection:

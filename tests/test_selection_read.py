@@ -1,6 +1,6 @@
 import threading
 
-from ordhjaelp.services.selection_read import SelectionAutoReader
+from laesmed.services.selection_read import SelectionAutoReader
 
 
 class Recorder:

@@ -1,16 +1,16 @@
-"""Det, Windows-installeren (det pakkede Ordhjaelp.exe) afhænger af."""
+"""Det, Windows-installeren (det pakkede LaesMed.exe) afhænger af."""
 
 import sys
 
-from ordhjaelp import bundled
-from ordhjaelp.daemon import restart_command
-from ordhjaelp.ocr import tesseract
-from ordhjaelp.ordmotor import lexicon
-from ordhjaelp.platform.windows.install import start_command
+from laesmed import bundled
+from laesmed.daemon import restart_command
+from laesmed.ocr import tesseract
+from laesmed.ordmotor import lexicon
+from laesmed.platform.windows.install import start_command
 
 
 def _fake_install(tmp_path, monkeypatch):  # noqa: ANN001, ANN202
-    exe = tmp_path / "Ordhjaelp.exe"
+    exe = tmp_path / "LaesMed.exe"
     exe.write_text("")
     monkeypatch.setattr(sys, "frozen", True, raising=False)
     monkeypatch.setattr(sys, "executable", str(exe))
@@ -18,17 +18,17 @@ def _fake_install(tmp_path, monkeypatch):  # noqa: ANN001, ANN202
 
 
 def test_autostart_starts_the_installed_program() -> None:
-    cmd = start_command(executable=r"C:\Ordhjaelp\Ordhjaelp.exe", frozen=True)
-    assert cmd == r'"C:\Ordhjaelp\Ordhjaelp.exe" start'
+    cmd = start_command(executable=r"C:\LaesMed\LaesMed.exe", frozen=True)
+    assert cmd == r'"C:\LaesMed\LaesMed.exe" start'
 
 
 def test_restart_runs_the_installed_program_with_same_arguments() -> None:
-    exe = r"C:\Ordhjaelp\Ordhjaelp.exe"
+    exe = r"C:\LaesMed\LaesMed.exe"
     assert restart_command(exe, ["start"], frozen=True) == [exe, "start"]
     assert restart_command("python", ["start"], frozen=False) == [
         "python",
         "-m",
-        "ordhjaelp",
+        "laesmed",
         "start",
     ]
 
@@ -60,13 +60,13 @@ def test_bundled_tesseract_uses_its_own_language_data(tmp_path, monkeypatch) -> 
 
 
 def test_log_goes_to_file_without_console(tmp_path, monkeypatch) -> None:
-    from ordhjaelp import cli, config
+    from laesmed import cli, config
 
     monkeypatch.setattr(sys, "stderr", None)
     monkeypatch.setattr(config, "data_dir", lambda: tmp_path)
     handlers = cli._log_target()["handlers"]
     try:
-        assert handlers[0].baseFilename == str(tmp_path / "ordhjaelp.log")
+        assert handlers[0].baseFilename == str(tmp_path / "laesmed.log")
     finally:
         handlers[0].close()
 

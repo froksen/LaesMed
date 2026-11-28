@@ -4,15 +4,15 @@
 # reserveret i Partner Center, står de rigtige værdier under
 # Produkt → Produktstyring → Produktidentitet. Skriv dem ind her:
 #
-#   navn           = "Package/Identity/Name"            fx "12345OleFrandsen.Ordhjaelp"
+#   navn           = "Package/Identity/Name"            fx "12345OleFrandsen.LaesMed"
 #   udgiver        = "Package/Identity/Publisher"       fx "CN=1A2B3C4D-…"
 #   udgiver_visning = "Package/Properties/PublisherDisplayName"
 #
 # visningsnavn er det navn, eleven ser i Store og i startmenuen. Det skal være det
 # navn, der er reserveret i Partner Center (hvis programmet omdøbes, ændres det her).
 
-navn = "OrdhjaelpTest"
-udgiver = "CN=Ordhjaelp Test"
+navn = "LaesMedTest"
+udgiver = "CN=LaesMed Test"
 udgiver_visning = "Ole Frandsen"
-visningsnavn = "Ordhjælp"
+visningsnavn = "LæsMed"
 beskrivelse = "Dansk læse- og skrivehjælp: læser tekst op, skriver det, du siger, og giver ordforslag."

@@ -5,9 +5,9 @@ import pytest
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 from PySide6.QtWidgets import QApplication  # noqa: E402
 
-from ordhjaelp import config as config_mod  # noqa: E402
-from ordhjaelp.config import Config  # noqa: E402
-from ordhjaelp.ui.settings import SettingsDialog, SettingsHooks, needs_restart  # noqa: E402
+from laesmed import config as config_mod  # noqa: E402
+from laesmed.config import Config  # noqa: E402
+from laesmed.ui.settings import SettingsDialog, SettingsHooks, needs_restart  # noqa: E402
 
 
 @pytest.fixture(scope="module")
@@ -134,7 +134,7 @@ class _ReadySetup:
     """Opsætningen til ordforslag er i orden, så statuslinjen vises."""
 
     def checks(self):
-        from ordhjaelp.platform.base import SetupCheck
+        from laesmed.platform.base import SetupCheck
 
         return [SetupCheck("IBus", True, "")]
 

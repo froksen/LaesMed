@@ -1,5 +1,5 @@
 [project]
-name = "ordhjaelp"
+name = "laesmed"
 version = "0.4.0.1"
 description = "Dansk læse- og skrivehjælp (LST) – oplæsning, diktering og ordforslag"
 readme = "README.md"
@@ -24,7 +24,7 @@ dependencies = [
 ]
 
 [project.scripts]
-ordhjaelp = "ordhjaelp.cli:main"
+laesmed = "laesmed.cli:main"
 
 [build-system]
 requires = ["uv_build>=0.13.9,<0.14.0"]

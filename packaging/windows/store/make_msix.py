@@ -1,7 +1,7 @@
 """Gør programmappen klar til en MSIX-pakke: AppxManifest.xml og logoerne i Assets\\.
 
 Brug:
-  python make_msix.py <mappe> --version 0.4.0.1   (mappen er en kopi af dist\\Ordhjaelp)
+  python make_msix.py <mappe> --version 0.4.0.1   (mappen er en kopi af dist\\LaesMed)
   python make_msix.py --vis udgiver                (til afprøvningen i CI)
 
 Navn, udgiver og visningsnavn står i identitet.toml ved siden af dette script.
@@ -17,8 +17,8 @@ from xml.sax.saxutils import escape
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent.parent.parent
-ICON = ROOT / "src" / "ordhjaelp" / "ui" / "icons" / "ordhjaelp.svg"
-STARTUP_TASK_ID = "OrdhjaelpStart"  # samme som i src/ordhjaelp/platform/windows/store.py
+ICON = ROOT / "src" / "laesmed" / "ui" / "icons" / "laesmed.svg"
+STARTUP_TASK_ID = "LaesMedStart"  # samme som i src/laesmed/platform/windows/store.py
 
 # Logoerne, Windows og Store kræver: filnavn -> størrelse i punkter
 ASSETS = {
@@ -30,7 +30,7 @@ FIELDS = ("navn", "udgiver", "udgiver_visning", "visningsnavn", "beskrivelse")
 
 
 def store_version(version: str) -> str:
-    """Ordhjælps version (fx 0.4.0.1) som MSIX-version a.b.c.0.
+    """LæsMeds version (fx 0.4.0.1) som MSIX-version a.b.c.0.
 
     Microsoft Store kræver, at det sidste tal er 0. Derfor bliver de to sidste tal lagt
     sammen: 0.4.0.1 -> 0.4.1.0 og 0.4.2.3 -> 0.4.203.0. Rækkefølgen bevares, så
@@ -106,8 +106,8 @@ def main(argv: list[str] | None = None) -> int:
         return 0
     if args.mappe is None or args.version is None:
         parser.error("mappe og --version skal angives")
-    if not (args.mappe / "Ordhjaelp.exe").exists():
-        print(f"Ordhjaelp.exe findes ikke i {args.mappe}", file=sys.stderr)
+    if not (args.mappe / "LaesMed.exe").exists():
+        print(f"LaesMed.exe findes ikke i {args.mappe}", file=sys.stderr)
         return 1
     (args.mappe / "AppxManifest.xml").write_text(manifest(args.version, ident), encoding="utf-8")
     make_assets(args.mappe / "Assets")

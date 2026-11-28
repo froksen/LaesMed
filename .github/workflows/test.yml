@@ -32,7 +32,7 @@ jobs:
       - name: Læs under musen mod rigtig AT-SPI
         run: uv run pytest -q tests/integration/test_atspi.py
         env:
-          ORDHJAELP_ATSPI_TEST: "1"
+          LAESMED_ATSPI_TEST: "1"
 
   windows:
     runs-on: windows-latest

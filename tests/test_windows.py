@@ -4,17 +4,17 @@ import sys
 
 import pytest
 
-from ordhjaelp.platform.windows import win32
-from ordhjaelp.platform.windows.hotkeys import (
+from laesmed.platform.windows import win32
+from laesmed.platform.windows.hotkeys import (
     MOD_ALT,
     MOD_CONTROL,
     MOD_SHIFT,
     MOD_WIN,
     parse_hotkey,
 )
-from ordhjaelp.platform.windows.install import start_command
-from ordhjaelp.platform.windows.screenshot import bgra_to_png
-from ordhjaelp.platform.windows.selection import copy_selection, is_shell_window
+from laesmed.platform.windows.install import start_command
+from laesmed.platform.windows.screenshot import bgra_to_png
+from laesmed.platform.windows.selection import copy_selection, is_shell_window
 
 windows_only = pytest.mark.skipif(sys.platform != "win32", reason="kræver Windows")
 
@@ -42,7 +42,7 @@ def test_parse_hotkey_rejects_unknown(trigger: str) -> None:
 
 
 def test_default_hotkeys_are_valid_on_windows() -> None:
-    from ordhjaelp.config import Config
+    from laesmed.config import Config
 
     for trigger in Config().hotkeys.values():
         parse_hotkey(trigger)
@@ -154,7 +154,7 @@ def test_shell_windows_are_ignored() -> None:
 
 
 def test_selection_prefers_ui_automation_and_leaves_clipboard_alone() -> None:
-    from ordhjaelp.platform.windows.selection import WindowsSelection
+    from laesmed.platform.windows.selection import WindowsSelection
 
     clip = FakeClipboard(before="elevens egen tekst", selected="via Ctrl+C")
     sel = WindowsSelection(backend=clip, uia_selection=lambda: "  via UI Automation ")
@@ -163,7 +163,7 @@ def test_selection_prefers_ui_automation_and_leaves_clipboard_alone() -> None:
 
 
 def test_selection_falls_back_to_ctrl_c_without_ui_automation() -> None:
-    from ordhjaelp.platform.windows import selection
+    from laesmed.platform.windows import selection
 
     clip = FakeClipboard(before=None, selected="skolen")
     sel = selection.WindowsSelection(backend=clip, uia_selection=lambda: None)
@@ -172,7 +172,7 @@ def test_selection_falls_back_to_ctrl_c_without_ui_automation() -> None:
 
 
 def test_selection_never_sends_ctrl_c_to_a_terminal() -> None:
-    from ordhjaelp.platform.windows.selection import WindowsSelection, is_terminal
+    from laesmed.platform.windows.selection import WindowsSelection, is_terminal
 
     clip = FakeClipboard(before=None, selected="skolen")
     clip.window_class = "CASCADIA_HOSTING_WINDOW_CLASS"  # Windows Terminal
@@ -185,14 +185,14 @@ def test_selection_never_sends_ctrl_c_to_a_terminal() -> None:
 
 # -- autostart ----------------------------------------------------------------
 def test_start_command_prefers_entry_point() -> None:
-    assert start_command(entry_point=r"C:\x\ordhjaelp.exe") == r'"C:\x\ordhjaelp.exe" start'
+    assert start_command(entry_point=r"C:\x\laesmed.exe") == r'"C:\x\laesmed.exe" start'
 
 
 def test_start_command_uses_pythonw_when_present(tmp_path) -> None:
     (tmp_path / "python.exe").write_text("")
     (tmp_path / "pythonw.exe").write_text("")
     cmd = start_command(executable=str(tmp_path / "python.exe"))
-    assert cmd == f'"{tmp_path / "pythonw.exe"}" -m ordhjaelp start'
+    assert cmd == f'"{tmp_path / "pythonw.exe"}" -m laesmed start'
 
 
 # -- kun på Windows -----------------------------------------------------------
@@ -205,7 +205,7 @@ def test_input_struct_size_matches_windows() -> None:
 
 @windows_only
 def test_clipboard_roundtrip() -> None:
-    from ordhjaelp.platform.windows import clipboard
+    from laesmed.platform.windows import clipboard
 
     old = clipboard.get_text()
     try:
@@ -222,14 +222,14 @@ def test_clipboard_roundtrip() -> None:
 
 @windows_only
 def test_screenshot_is_png() -> None:
-    from ordhjaelp.platform.windows.screenshot import WindowsScreenshot
+    from laesmed.platform.windows.screenshot import WindowsScreenshot
 
     assert WindowsScreenshot().capture().startswith(b"\x89PNG")
 
 
 @windows_only
 def test_autostart_toggle_restores_state() -> None:
-    from ordhjaelp.platform.windows.install import WindowsAutostart
+    from laesmed.platform.windows.install import WindowsAutostart
 
     autostart = WindowsAutostart()
     original = autostart.is_enabled()
@@ -243,8 +243,37 @@ def test_autostart_toggle_restores_state() -> None:
 
 
 @windows_only
+def test_old_ordhjaelp_autostart_becomes_laesmed() -> None:
+    import winreg
+
+    from laesmed.platform.windows.install import (
+        OLD_VALUE_NAME,
+        RUN_KEY,
+        WindowsAutostart,
+        migrate_old_name,
+    )
+
+    autostart = WindowsAutostart()
+    original = autostart.is_enabled()
+    try:
+        autostart.set_enabled(False)
+        with winreg.CreateKeyEx(winreg.HKEY_CURRENT_USER, RUN_KEY, 0, winreg.KEY_SET_VALUE) as key:
+            winreg.SetValueEx(key, OLD_VALUE_NAME, 0, winreg.REG_SZ, '"Ordhjaelp.exe" start')
+        migrate_old_name()
+        assert autostart.is_enabled()
+        with (
+            winreg.OpenKey(winreg.HKEY_CURRENT_USER, RUN_KEY) as key,
+            pytest.raises(FileNotFoundError),
+        ):
+            winreg.QueryValueEx(key, OLD_VALUE_NAME)
+        migrate_old_name()  # intet gammelt at flytte: ingen fejl
+    finally:
+        autostart.set_enabled(original)
+
+
+@windows_only
 def test_hotkeys_start_and_stop() -> None:
-    from ordhjaelp.platform.windows.hotkeys import WindowsHotkeys
+    from laesmed.platform.windows.hotkeys import WindowsHotkeys
 
     hotkeys = WindowsHotkeys()
     hotkeys.start({"laes": "CTRL+ALT+SHIFT+F11"}, lambda _a: None)

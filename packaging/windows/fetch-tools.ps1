@@ -54,7 +54,7 @@ foreach ($lang in "dan", "osd") {
 }
 
 @"
-Programmer, der følger med Ordhjælp, og deres licenser:
+Programmer, der følger med LæsMed, og deres licenser:
 
 hunspell\   Hunspell (MPL 1.1 / GPL 2 / LGPL 2.1) - https://hunspell.github.io
             Dansk ordbog fra LibreOffice (GPL 2) - https://github.com/LibreOffice/dictionaries

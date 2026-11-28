@@ -1,6 +1,6 @@
 import pytest
 
-from ordhjaelp.services.pointer_read import (
+from laesmed.services.pointer_read import (
     MSG_NOTHING,
     PointerReadService,
     from_here,

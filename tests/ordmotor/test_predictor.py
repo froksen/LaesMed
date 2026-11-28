@@ -2,9 +2,9 @@ from pathlib import Path
 
 import pytest
 
-from ordhjaelp.ordmotor.lexicon import load_entries
-from ordhjaelp.ordmotor.phonetic import danish_key
-from ordhjaelp.ordmotor.predictor import Predictor
+from laesmed.ordmotor.lexicon import load_entries
+from laesmed.ordmotor.phonetic import danish_key
+from laesmed.ordmotor.predictor import Predictor
 
 CORPUS = Path(__file__).with_name("fejlkorpus.tsv")
 
