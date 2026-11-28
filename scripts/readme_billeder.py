@@ -1,6 +1,6 @@
 """Skærmbilleder og en kort demo (GIF) til README.
 
-Tegner Ordhjælps rigtige vinduer (knaplinjen, velkomstguiden, indstillingerne og
+Tegner LæsMeds rigtige vinduer (knaplinjen, velkomstguiden, indstillingerne og
 ordforslagene) uden at vise dem på skærmen og gemmer dem i docs/billeder/.
 
 Brug (fra repoets rod):
@@ -33,7 +33,7 @@ DICTATED = "Om vinteren fortalte de historier."
 BLUE, GREEN, PURPLE = QColor("#2f6fdf"), QColor("#2e9d55"), QColor("#7b4ae2")
 
 
-# -- Ordhjælps vinduer --------------------------------------------------------------
+# -- LæsMeds vinduer --------------------------------------------------------------
 class _FakeService:
     def add_listener(self, fn: Callable) -> None:
         pass
@@ -62,16 +62,16 @@ class _FakeStore:
 
 def _isolate(tmp: Path) -> None:
     """Ingen af billederne må røre brugerens rigtige indstillinger."""
-    from ordhjaelp import config as config_mod
-    from ordhjaelp.ui import tray_help
+    from laesmed import config as config_mod
+    from laesmed.ui import tray_help
 
     config_mod.config_dir = lambda: tmp
     tray_help.data_dir = lambda: tmp / "data"
 
 
 def _hooks():
-    from ordhjaelp.config import Config
-    from ordhjaelp.ui.settings import SettingsHooks
+    from laesmed.config import Config
+    from laesmed.ui.settings import SettingsHooks
 
     return SettingsHooks(
         config=Config(),
@@ -85,8 +85,8 @@ def _hooks():
 
 
 def make_tray():
-    from ordhjaelp.config import VIEW_TOOLBAR, Config
-    from ordhjaelp.ui.tray import TrayApp
+    from laesmed.config import VIEW_TOOLBAR, Config
+    from laesmed.ui.tray import TrayApp
 
     service = _FakeService()
     tray = TrayApp(service, _FakeService(), _FakeService(), {}, _hooks(), Config().hotkeys)
@@ -110,10 +110,10 @@ def grab(widget: QWidget, scale: float = SCALE) -> QImage:
 
 
 def screenshots(tray) -> None:
-    from ordhjaelp.config import Config
-    from ordhjaelp.ui.settings import SettingsDialog
-    from ordhjaelp.ui.suggestions import SuggestionPopup
-    from ordhjaelp.ui.welcome import FirstRunDialog
+    from laesmed.config import Config
+    from laesmed.ui.settings import SettingsDialog
+    from laesmed.ui.suggestions import SuggestionPopup
+    from laesmed.ui.welcome import FirstRunDialog
 
     grab(tray.toolbar).save(str(OUT / "knaplinje.png"))
 
@@ -159,7 +159,7 @@ class Demo:
     def __init__(self, tray) -> None:
         self.tray = tray
         self.frames: list[tuple[QImage, int]] = []
-        from ordhjaelp.ui.suggestions import SuggestionPopup
+        from laesmed.ui.suggestions import SuggestionPopup
 
         self.popup = SuggestionPopup(lambda: None, lambda: (0, 0))
 
@@ -257,7 +257,7 @@ class Demo:
         image, p = self._canvas("")
         p.setPen(QColor("#1d2733"))
         p.setFont(_font(30, bold=True))
-        p.drawText(QRect(0, 140, W, 60), Qt.AlignmentFlag.AlignCenter, "Ordhjælp")
+        p.drawText(QRect(0, 140, W, 60), Qt.AlignmentFlag.AlignCenter, "LæsMed")
         p.setFont(_font(15))
         p.setPen(QColor("#3a4654"))
         p.drawText(
@@ -278,7 +278,7 @@ class Demo:
         self.add(image, p, 2200)
 
         self.tray._set_speaking(True)
-        image, p = self._canvas("Ordhjælp læser teksten op med en dansk stemme", step)
+        image, p = self._canvas("LæsMed læser teksten op med en dansk stemme", step)
         self._document(p, TEXT, selected=TEXT)
         bar = self._toolbar(p)
         self._bubble(p, "Læser op …", self._button(bar, 0), BLUE)
@@ -286,7 +286,7 @@ class Demo:
         self.tray._set_speaking(False)
 
     def dictation(self) -> None:
-        from ordhjaelp.services.dictation import DictationState
+        from laesmed.services.dictation import DictationState
 
         step = "2 / 4  Diktering"
         image, p = self._canvas("Klik på den grønne knap, og sig det, du vil skrive", step)
@@ -296,7 +296,7 @@ class Demo:
         self.add(image, p, 2000)
 
         self.tray._set_dictation_state(DictationState.RECORDING)
-        image, p = self._canvas("Ordhjælp lytter …", step)
+        image, p = self._canvas("LæsMed lytter …", step)
         self._document(p, TEXT, caret=True)
         bar = self._toolbar(p)
         self._bubble(p, "Jeg lytter …", self._button(bar, 1), GREEN)
@@ -376,13 +376,13 @@ class Demo:
         scene("Tekst i et billede eller en scannet PDF? Klik på den lilla knap", 0, 2000)
         for f in (0.3, 0.6, 0.9, 1.0):
             scene("Træk en firkant om teksten", f, 300 if f < 1 else 1200)
-        scene("Ordhjælp finder teksten og læser den op", 1.0, 2200, bubble=True)
+        scene("LæsMed finder teksten og læser den op", 1.0, 2200, bubble=True)
 
     def end(self) -> None:
         image, p = self._canvas("")
         p.setPen(QColor("#1d2733"))
         p.setFont(_font(24, bold=True))
-        p.drawText(QRect(0, 150, W, 50), Qt.AlignmentFlag.AlignCenter, "Ordhjælp")
+        p.drawText(QRect(0, 150, W, 50), Qt.AlignmentFlag.AlignCenter, "LæsMed")
         p.setFont(_font(14))
         p.setPen(QColor("#3a4654"))
         lines = [

@@ -8,7 +8,7 @@ import sys
 
 import pytest
 
-from ordhjaelp.platform.windows.gestures import SelectionGestures
+from laesmed.platform.windows.gestures import SelectionGestures
 
 windows_only = pytest.mark.skipif(sys.platform != "win32", reason="kræver Windows")
 
@@ -62,7 +62,7 @@ def test_keyboard_selection() -> None:
 
 # -- læs under musen ----------------------------------------------------------------
 def test_pointer_text_uses_shared_word_and_sentence_rules(monkeypatch) -> None:
-    from ordhjaelp.platform.windows import pointer, typing, uia
+    from laesmed.platform.windows import pointer, typing, uia
 
     text = "Hunden løb hjem. Katten sov på sofaen!"
     offset = text.index("sofaen") + 2
@@ -82,7 +82,7 @@ def test_pointer_text_uses_shared_word_and_sentence_rules(monkeypatch) -> None:
 
 
 def test_pointer_text_none_without_text(monkeypatch) -> None:
-    from ordhjaelp.platform.windows import pointer, typing, uia
+    from laesmed.platform.windows import pointer, typing, uia
 
     monkeypatch.setattr(typing, "mouse_position", lambda: (0, 0))
     monkeypatch.setattr(uia, "text_at_point", lambda *a, **k: None)
@@ -90,7 +90,7 @@ def test_pointer_text_none_without_text(monkeypatch) -> None:
 
 
 def test_platform_offers_pointer_text_on_windows(monkeypatch) -> None:
-    from ordhjaelp import platform
+    from laesmed import platform
 
     if sys.platform != "win32":
         pytest.skip("kræver Windows")
@@ -102,7 +102,7 @@ def test_platform_offers_pointer_text_on_windows(monkeypatch) -> None:
 def test_uia_guid_layout() -> None:
     import ctypes
 
-    from ordhjaelp.platform.windows import uia
+    from laesmed.platform.windows import uia
 
     assert ctypes.sizeof(uia.GUID) == 16
     guid = uia.GUID.parse(uia.IID_IUIAUTOMATION)
@@ -111,7 +111,7 @@ def test_uia_guid_layout() -> None:
 
 @windows_only
 def test_uia_answers_without_hanging() -> None:
-    from ordhjaelp.platform.windows import uia
+    from laesmed.platform.windows import uia
 
     # Uanset hvad der har fokus: et svar (eller None) inden for tidsgrænsen, ingen fejl
     result = uia.selected_text()
@@ -120,7 +120,7 @@ def test_uia_answers_without_hanging() -> None:
 
 @windows_only
 def test_gesture_watcher_starts_and_stops() -> None:
-    from ordhjaelp.platform.windows.gestures import GestureWatcher
+    from laesmed.platform.windows.gestures import GestureWatcher
 
     watcher = GestureWatcher(lambda: None)
     assert watcher.start() is True
@@ -130,7 +130,7 @@ def test_gesture_watcher_starts_and_stops() -> None:
 def test_timeout_gives_none() -> None:
     import threading
 
-    from ordhjaelp.platform.windows import uia
+    from laesmed.platform.windows import uia
 
     release = threading.Event()
     assert uia.run_with_timeout(lambda: release.wait(5), timeout=0.05) is None

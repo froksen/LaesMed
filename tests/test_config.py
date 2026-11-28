@@ -1,6 +1,6 @@
 import pytest
 
-from ordhjaelp.config import Config
+from laesmed.config import Config
 
 DEFAULT_CONFIG = Config().to_toml()
 
@@ -43,7 +43,7 @@ def test_invalid_speed_rejected() -> None:
 
 
 def test_model_names_resolve_via_catalog() -> None:
-    from ordhjaelp.stt.whisper_engine import resolve_model
+    from laesmed.stt.whisper_engine import resolve_model
 
     assert resolve_model("dansk-hurtig") == "lucasw89/whisper-small-danish-ct2-int8"
     assert resolve_model("hurtig") == "small"

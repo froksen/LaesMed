@@ -10,8 +10,8 @@ import pytest
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 from PySide6.QtWidgets import QApplication  # noqa: E402
 
-from ordhjaelp.config import Config  # noqa: E402
-from ordhjaelp.ui import about, feedback  # noqa: E402
+from laesmed.config import Config  # noqa: E402
+from laesmed.ui import about, feedback  # noqa: E402
 
 TEMPLATES = Path(__file__).parent.parent / ".github" / "ISSUE_TEMPLATE"
 
@@ -28,7 +28,7 @@ def _query(url: str) -> dict[str, str]:
 @pytest.mark.parametrize("kind", list(feedback.KINDS))
 def test_link_opens_the_right_template_with_technical_info(app, kind) -> None:
     url = feedback.issue_url(kind, Config())
-    assert url.startswith("https://github.com/froksen/OrdHjaelp/issues/new?")
+    assert url.startswith("https://github.com/froksen/LaesMed/issues/new?")
     query = _query(url)
     assert query["template"] == feedback.KINDS[kind][1]
     assert about.app_version() in query["teknisk"]
@@ -44,7 +44,7 @@ def test_template_exists_and_has_the_technical_field(kind) -> None:
 def test_technical_info_contains_nothing_personal(app) -> None:
     info = feedback.technical_info(Config())
     assert str(Path.home()) not in info
-    assert getpass.getuser() not in info.split(":", 1)[1]  # "Ordhjælp:" er ikke et navn
+    assert getpass.getuser() not in info.split(":", 1)[1]  # "LæsMed:" er ikke et navn
 
 
 def test_only_active_features_are_listed(app) -> None:

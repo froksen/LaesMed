@@ -1,5 +1,5 @@
-from ordhjaelp.ocr.tesseract import clean_ocr_text
-from ordhjaelp.services.screen_read import (
+from laesmed.ocr.tesseract import clean_ocr_text
+from laesmed.services.screen_read import (
     MSG_ERROR,
     MSG_NO_OCR,
     MSG_NO_TEXT,

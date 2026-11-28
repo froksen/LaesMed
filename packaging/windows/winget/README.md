@@ -1,12 +1,12 @@
-# Ordhjælp i winget
+# LæsMed i winget
 
-Manifesterne her beskriver Ordhjælp for **winget** (Windows' egen pakkehåndtering). Når
+Manifesterne her beskriver LæsMed for **winget** (Windows' egen pakkehåndtering). Når
 pakken er godkendt i [microsoft/winget-pkgs](https://github.com/microsoft/winget-pkgs), kan
-Ordhjælp installeres og opdateres med:
+LæsMed installeres og opdateres med:
 
 ```powershell
-winget install OleFrandsen.Ordhjaelp
-winget upgrade OleFrandsen.Ordhjaelp
+winget install OleFrandsen.LaesMed
+winget upgrade OleFrandsen.LaesMed
 ```
 
 winget bruger det samme `Setup.exe` som på udgivelsen og installerer for den bruger, der er
@@ -14,7 +14,7 @@ logget ind (uden administrator).
 
 ## Første indsendelse (én gang, i hånden)
 
-Kopiér de fire `.yaml`-filer til `manifests/o/OleFrandsen/Ordhjaelp/<version>/` i en fork af
+Kopiér de fire `.yaml`-filer til `manifests/o/OleFrandsen/LaesMed/<version>/` i en fork af
 winget-pkgs, og lav en pull request. Eller på Windows:
 
 ```powershell

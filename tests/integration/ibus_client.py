@@ -1,4 +1,4 @@
-"""Integrationstest: send tastetryk til Ordhjælp-motoren via en privat IBus-instans."""
+"""Integrationstest: send tastetryk til LæsMed-motoren via en privat IBus-instans."""
 
 import time
 
@@ -11,12 +11,12 @@ IBus.init()
 bus = IBus.Bus()
 assert bus.is_connected(), "ingen forbindelse til privat ibus"
 for _ in range(300):  # op til 30 s – første start af ibus-daemon er langsom
-    if bus.name_has_owner("dk.ordhjaelp.IBus") and bus.set_global_engine("ordhjaelp"):
+    if bus.name_has_owner("dk.laesmed.IBus") and bus.set_global_engine("laesmed"):
         break
     time.sleep(0.1)
 else:
-    raise SystemExit("Ordhjælp-motoren blev aldrig klar")
-ctx = bus.create_input_context("ordhjaelp-test")
+    raise SystemExit("LæsMed-motoren blev aldrig klar")
+ctx = bus.create_input_context("laesmed-test")
 ctx.set_capabilities(
     IBus.Capabilite.PREEDIT_TEXT | IBus.Capabilite.LOOKUP_TABLE | IBus.Capabilite.FOCUS
 )

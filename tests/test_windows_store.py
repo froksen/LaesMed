@@ -12,10 +12,10 @@ import pytest
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
-from ordhjaelp import cli  # noqa: E402
-from ordhjaelp.config import Config, default_config  # noqa: E402
-from ordhjaelp.platform.windows import store  # noqa: E402
-from ordhjaelp.platform.windows.store import StartupState, StoreAutostart  # noqa: E402
+from laesmed import cli  # noqa: E402
+from laesmed.config import Config, default_config  # noqa: E402
+from laesmed.platform.windows import store  # noqa: E402
+from laesmed.platform.windows.store import StartupState, StoreAutostart  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 NS = {
@@ -100,7 +100,7 @@ def test_manifest_startup_task_matches_the_code() -> None:
 
 def test_manifest_has_terminal_alias() -> None:
     alias = _manifest().find(".//uap5:ExecutionAlias", NS)
-    assert alias.get("Alias") == "ordhjaelp.exe"
+    assert alias.get("Alias") == "laesmed.exe"
 
 
 def test_manifest_logos_are_made(tmp_path) -> None:
@@ -129,7 +129,7 @@ def test_missing_identity_is_an_error(tmp_path) -> None:
 
 
 def test_prepare_folder_writes_manifest_and_assets(tmp_path) -> None:
-    (tmp_path / "Ordhjaelp.exe").write_text("")
+    (tmp_path / "LaesMed.exe").write_text("")
     assert make_msix.main([str(tmp_path), "--version", "0.4.0.1"]) == 0
     assert (tmp_path / "AppxManifest.xml").exists()
     assert (tmp_path / "Assets" / "StoreLogo.png").exists()
@@ -142,7 +142,7 @@ def test_is_packaged_reads_windows_answer() -> None:
 
 
 def test_not_a_store_app_outside_windows() -> None:
-    from ordhjaelp.platform import is_store_app
+    from laesmed.platform import is_store_app
 
     if os.name != "nt":
         assert is_store_app() is False
@@ -179,7 +179,7 @@ def test_store_autostart_turns_on_and_off() -> None:
 
 
 def test_store_autostart_respects_the_users_choice_in_windows() -> None:
-    # Har eleven slået Ordhjælp fra under Indstillinger → Apps → Start, kan kun eleven
+    # Har eleven slået LæsMed fra under Indstillinger → Apps → Start, kan kun eleven
     # selv slå det til igen. Forklar hvor (indstillingsvinduet viser OSError i loggen).
     autostart = StoreAutostart(FakeTasks(StartupState.DISABLED_BY_USER))
     with pytest.raises(OSError, match="Apps → Start"):
@@ -206,8 +206,8 @@ def test_startup_task_errors_become_oserror() -> None:
 # -- installer/afinstaller og ordforslag i Store-udgaven ------------------------------
 @pytest.mark.parametrize("cmd", ["installer", "afinstaller"])
 def test_store_app_does_not_install_itself(cmd, monkeypatch, tmp_path, capsys) -> None:
-    from ordhjaelp import config as config_mod
-    from ordhjaelp import platform
+    from laesmed import config as config_mod
+    from laesmed import platform
 
     monkeypatch.setattr(config_mod, "config_dir", lambda: tmp_path)
     monkeypatch.setattr(platform, "is_store_app", lambda: True)
@@ -228,7 +228,7 @@ def test_log_does_not_keep_the_students_text(caplog) -> None:
 
     import numpy as np
 
-    from ordhjaelp.services.dictation import MIN_SECONDS, SAMPLE_RATE, DictationService
+    from laesmed.services.dictation import MIN_SECONDS, SAMPLE_RATE, DictationService
 
     class Rec:
         def start(self):

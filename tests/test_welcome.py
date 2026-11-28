@@ -9,8 +9,8 @@ import pytest
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 from PySide6.QtWidgets import QApplication, QMessageBox  # noqa: E402
 
-from ordhjaelp import config as config_mod  # noqa: E402
-from ordhjaelp.config import (  # noqa: E402
+from laesmed import config as config_mod  # noqa: E402
+from laesmed.config import (  # noqa: E402
     MESSAGES_SCREEN,
     MESSAGES_SPEAK,
     USAGE_ALL,
@@ -19,10 +19,10 @@ from ordhjaelp.config import (  # noqa: E402
     VIEW_TRAY,
     Config,
 )
-from ordhjaelp.models.catalog import CATALOG, Kind, of_kind  # noqa: E402
-from ordhjaelp.ui import tray_help  # noqa: E402
-from ordhjaelp.ui.welcome import PAGE_MODELS, PAGE_SETTINGS, PAGE_USAGE  # noqa: E402
-from ordhjaelp.ui.welcome import FirstRunDialog as Wizard  # noqa: E402
+from laesmed.models.catalog import CATALOG, Kind, of_kind  # noqa: E402
+from laesmed.ui import tray_help  # noqa: E402
+from laesmed.ui.welcome import PAGE_MODELS, PAGE_SETTINGS, PAGE_USAGE  # noqa: E402
+from laesmed.ui.welcome import FirstRunDialog as Wizard  # noqa: E402
 
 VOICE = of_kind(Kind.VOICE)[0]
 
@@ -106,7 +106,7 @@ def test_new_users_see_the_welcome_guide() -> None:
 
 
 def test_old_config_without_usage_skips_the_guide() -> None:
-    # Indstillinger fra før guiden: brugeren har allerede sat Ordhjælp op
+    # Indstillinger fra før guiden: brugeren har allerede sat LæsMed op
     cfg = Config.from_toml("[oplaesning]\ntempo = 0.9\n")
     assert cfg.welcome_done is True and cfg.usage == USAGE_ALL
 
@@ -187,7 +187,7 @@ def test_read_only_fetches_only_the_voice(app, tmp_path) -> None:
     finish(dialog)
     assert store.downloaded == [VOICE.id]
     assert saved(tmp_path).usage == USAGE_READ and saved(tmp_path).welcome_done
-    assert cfg.usage == USAGE_READ  # Ordhjælp starter med det samme med valget
+    assert cfg.usage == USAGE_READ  # LæsMed starter med det samme med valget
     assert cfg.dictation_enabled  # gemt til senere, hvis eleven vælger alle funktioner
 
 
@@ -299,7 +299,7 @@ def test_guide_saves_settings(app, tmp_path) -> None:
     assert not cfg_saved.prediction_enabled and cfg_saved.speed == 0.8
     assert cfg_saved.read_sentence_on_period and cfg_saved.read_on_select
     assert cfg_saved.read_at_pointer and cfg_saved.view == VIEW_TRAY
-    assert cfg.read_at_pointer  # Ordhjælp starter med det samme med valgene
+    assert cfg.read_at_pointer  # LæsMed starter med det samme med valgene
 
 
 def test_guide_without_autostart_support_hides_it(app) -> None:

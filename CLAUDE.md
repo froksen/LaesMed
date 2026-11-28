@@ -1,9 +1,9 @@
-# Ordhjælp: noter til udvikling
+# LæsMed: noter til udvikling
 
 Dansk læse og skriveværktøj (LST) i Python og Qt. Kører på **Fedora Linux med KDE Plasma
 (Wayland)** og **Windows**. GNOME og andre Linux-distributioner understøttes ikke og skal
 ikke tænkes ind. En Mac-version kan komme senere. Alt styresystemspecifikt ligger i
-`src/ordhjaelp/platform/`.
+`src/laesmed/platform/`.
 - Windows installeres kun med installationsprogrammet (Setup.exe) eller
   PowerShell-kommandoen (`install.ps1`, som henter zip-filen). Fedora med RPM'en.
 
@@ -31,7 +31,7 @@ ikke tænkes ind. En Mac-version kan komme senere. Alt styresystemspecifikt ligg
 ### Linux og Windows i samme kode
 - **`dbus-fast` findes kun på Linux** (`sys_platform == 'linux'` i `pyproject.toml`).
   Den kan ikke importeres på Windows (`socket.CMSG_LEN` mangler).
-  Importér aldrig `ordhjaelp.platform.linux.*` øverst i kode uden for `platform/linux`.
+  Importér aldrig `laesmed.platform.linux.*` øverst i kode uden for `platform/linux`.
   Brug lazy import inde i `platform/__init__.py`.
 - **Testfiler til Linux-kode** skal starte med:
   ```python
@@ -52,13 +52,13 @@ ikke tænkes ind. En Mac-version kan komme senere. Alt styresystemspecifikt ligg
   ikke hos en helt ny bruger.
 - **Underprocesser** (hunspell, tesseract) skal have
   `creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0)`, ellers blinker et sort
-  konsolvindue, når Ordhjælp kører med `pythonw`.
+  konsolvindue, når LæsMed kører med `pythonw`.
 - **Nedlukning:** `os.kill(pid, SIGTERM)` lukker brat på Windows. Brug
   `signal.raise_signal(signal.SIGTERM)`. `Event.wait()` uden tidsgrænse afbrydes ikke af
   signaler på Windows, så vent i en løkke med `wait(0.5)`.
 - **Ctrl+C eller SendInput, mens eleven holder genvejen nede**, bliver til fx Ctrl+Alt+C.
   Kald `win32.wait_for_modifiers_released()` først.
-- **Stier:** `platformdirs` giver `%LOCALAPPDATA%\ordhjaelp\ordhjaelp\` på Windows.
+- **Stier:** `platformdirs` giver `%LOCALAPPDATA%\laesmed\laesmed\` på Windows.
 - **Tesseract** ligger sjældent i PATH. `find_tesseract()` kigger i Program Files.
 
 ### Ordforslag
@@ -73,7 +73,7 @@ ikke tænkes ind. En Mac-version kan komme senere. Alt styresystemspecifikt ligg
 - Genveje fra portalen kaldes i portal-trådens asyncio-løkke. Arbejde, der venter
   (AT-SPI, Ctrl+C), skal i en egen tråd, ellers fejler `asyncio.run`.
 - AT-SPI-integrationstesten kræver systemets Python med `gi` (ikke venv'ens), Xvfb,
-  xdotool, dbus-launch og at-spi2-core. Kør med `ORDHJAELP_ATSPI_TEST=1`.
+  xdotool, dbus-launch og at-spi2-core. Kør med `LAESMED_ATSPI_TEST=1`.
 
 ### Brugerflade (Qt)
 - **Brug aldrig `QLabel.setWordWrap(True)`** i indstillingsvinduet. Qt gætter så vinduets

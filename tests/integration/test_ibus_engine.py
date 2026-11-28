@@ -1,11 +1,11 @@
 """Integrationstest af IBus-motoren mod en privat IBus-instans.
 
-Testen er helt isoleret: egen ibus-daemon og egen lille Ordhjælp-tjeneste
+Testen er helt isoleret: egen ibus-daemon og egen lille LæsMed-tjeneste
 (XDG_RUNTIME_DIR/XDG_CONFIG_HOME peger på en midlertidig mappe), så den
 hverken ændrer brugerens tastatur eller "lærer" ord i brugerens ordliste.
 
 Kræver ibus-daemon og systemets python3-gobject. Køres med:
-    ORDHJAELP_IBUS_TEST=1 pytest tests/integration
+    LAESMED_IBUS_TEST=1 pytest tests/integration
 """
 
 import os
@@ -17,22 +17,22 @@ from pathlib import Path
 import pytest
 
 ROOT = Path(__file__).resolve().parents[2]
-ENGINE = ROOT / "src/ordhjaelp/platform/linux/ibus_engine.py"
+ENGINE = ROOT / "src/laesmed/platform/linux/ibus_engine.py"
 CLIENT = Path(__file__).with_name("ibus_client.py")
 
 pytestmark = pytest.mark.skipif(
-    not os.environ.get("ORDHJAELP_IBUS_TEST") or shutil.which("ibus-daemon") is None,
-    reason="sæt ORDHJAELP_IBUS_TEST=1 (kræver ibus-daemon)",
+    not os.environ.get("LAESMED_IBUS_TEST") or shutil.which("ibus-daemon") is None,
+    reason="sæt LAESMED_IBUS_TEST=1 (kræver ibus-daemon)",
 )
 
 
 @pytest.fixture
 def isolated_service(tmp_path, monkeypatch):
-    """En Ordhjælp-tjeneste med den rigtige ordmotor, men uden at gemme noget."""
-    from ordhjaelp import ipc
-    from ordhjaelp.config import lexicon_path
-    from ordhjaelp.ordmotor.lexicon import load_entries
-    from ordhjaelp.ordmotor.predictor import Predictor
+    """En LæsMed-tjeneste med den rigtige ordmotor, men uden at gemme noget."""
+    from laesmed import ipc
+    from laesmed.config import lexicon_path
+    from laesmed.ordmotor.lexicon import load_entries
+    from laesmed.ordmotor.predictor import Predictor
 
     predictor = Predictor(load_entries(lexicon_path()))  # læser kun brugerens ordliste-cache
     monkeypatch.setenv("XDG_RUNTIME_DIR", str(tmp_path))

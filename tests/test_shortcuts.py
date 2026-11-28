@@ -7,8 +7,8 @@ import pytest
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 from PySide6.QtWidgets import QApplication, QLabel  # noqa: E402
 
-from ordhjaelp.config import Config  # noqa: E402
-from ordhjaelp.ui.shortcuts import (  # noqa: E402
+from laesmed.config import Config  # noqa: E402
+from laesmed.ui.shortcuts import (  # noqa: E402
     GLOBAL_SHORTCUTS,
     ShortcutsDialog,
     pretty,
@@ -62,7 +62,7 @@ def test_dialog_marks_pointer_shortcuts_when_turned_off(app) -> None:
 
 
 def test_suggestion_popup_shows_keys(app) -> None:
-    from ordhjaelp.ui.suggestions import SuggestionPopup
+    from laesmed.ui.suggestions import SuggestionPopup
 
     popup = SuggestionPopup(lambda: None, lambda: (0, 0))
     popup._show(["skole", "skov"], -1)

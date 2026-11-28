@@ -7,11 +7,11 @@ import pytest
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 from PySide6.QtWidgets import QApplication  # noqa: E402
 
-from ordhjaelp import config as config_mod  # noqa: E402
-from ordhjaelp.config import Config  # noqa: E402
-from ordhjaelp.platform.base import SetupCheck  # noqa: E402
-from ordhjaelp.ui.settings import SettingsDialog, SettingsHooks, needs_restart  # noqa: E402
-from ordhjaelp.ui.typing_setup import TypingSetupDialog, checks_html  # noqa: E402
+from laesmed import config as config_mod  # noqa: E402
+from laesmed.config import Config  # noqa: E402
+from laesmed.platform.base import SetupCheck  # noqa: E402
+from laesmed.ui.settings import SettingsDialog, SettingsHooks, needs_restart  # noqa: E402
+from laesmed.ui.typing_setup import TypingSetupDialog, checks_html  # noqa: E402
 
 
 @pytest.fixture(scope="module")
@@ -75,7 +75,7 @@ def test_status_ok_when_everything_is_set_up(app, tmp_path, monkeypatch) -> None
 
 
 def test_only_connection_missing_before_save_is_ok(app, tmp_path, monkeypatch) -> None:
-    # IBus er sat op, men Ordhjælp kobler sig først på, når indstillingen gemmes
+    # IBus er sat op, men LæsMed kobler sig først på, når indstillingen gemmes
     d = _dialog(tmp_path, monkeypatch, FakeSetup([True, True, False]), prediction_enabled=False)
     d.prediction.setChecked(True)
     assert "når du gemmer" in d.typing_status.text()

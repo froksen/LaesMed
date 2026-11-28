@@ -1,6 +1,6 @@
 name: Linux-RPM
 
-# Bygger build/rpm/ordhjaelp-<version>-1.fc<NN>.x86_64.rpm i en Fedora-container.
+# Bygger build/rpm/laesmed-<version>-1.fc<NN>.x86_64.rpm i en Fedora-container.
 # - Ved en tag som v0.3.0 lægges RPM-filen på GitHub-udgivelsen.
 # - Ellers kan den hentes under "Artifacts" på workflow-kørslen.
 # - Manuelt (Actions → Linux-RPM → Run workflow) kan den bygges til en udgivelse, der
@@ -46,12 +46,12 @@ jobs:
           rpm -qip build/rpm/*.rpm
           # dnf henter også afhængighederne (tesseract, hunspell, ibus …), så de skal findes i Fedora
           dnf -y -q install build/rpm/*.rpm
-          ordhjaelp --help
-          /opt/ordhjaelp/python/bin/python3 -c "import ordhjaelp.daemon, piper, faster_whisper, PySide6.QtCore; print('Ordhjælps moduler kan indlæses')"
-          test -f /usr/share/applications/dk.ordhjaelp.Ordhjaelp.desktop
+          laesmed --help
+          /opt/laesmed/python/bin/python3 -c "import laesmed.daemon, piper, faster_whisper, PySide6.QtCore; print('LæsMeds moduler kan indlæses')"
+          test -f /usr/share/applications/dk.laesmed.LaesMed.desktop
       - uses: actions/upload-artifact@v4
         with:
-          name: Ordhjaelp-RPM
+          name: LaesMed-RPM
           path: build/rpm/*.rpm
           if-no-files-found: error
           compression-level: 0 # er allerede pakket
@@ -64,6 +64,6 @@ jobs:
           git config --global --add safe.directory "$GITHUB_WORKSPACE"
           if ! gh release view "$UDGIVELSE" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
             # Windows-workflowen kan nå at oprette den samme udgivelse først
-            gh release create "$UDGIVELSE" -R "$GITHUB_REPOSITORY" --title "Ordhjælp $UDGIVELSE" --generate-notes || true
+            gh release create "$UDGIVELSE" -R "$GITHUB_REPOSITORY" --title "LæsMed $UDGIVELSE" --generate-notes || true
           fi
           gh release upload "$UDGIVELSE" build/rpm/*.rpm -R "$GITHUB_REPOSITORY" --clobber

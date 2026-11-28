@@ -6,7 +6,7 @@ KWin, der svarer som den rigtige på KWin-scriptet.
 
 Kræver Xvfb, xdotool, dbus-launch, at-spi2-core og systemets python3-gobject med GTK 3.
 Køres med:
-    ORDHJAELP_ATSPI_TEST=1 pytest tests/integration/test_atspi.py
+    LAESMED_ATSPI_TEST=1 pytest tests/integration/test_atspi.py
 """
 
 import asyncio
@@ -27,10 +27,10 @@ BUS_LAUNCHER = "/usr/libexec/at-spi-bus-launcher"
 TOOLS = ("Xvfb", "xdotool", "dbus-launch")
 
 pytestmark = pytest.mark.skipif(
-    not os.environ.get("ORDHJAELP_ATSPI_TEST")
+    not os.environ.get("LAESMED_ATSPI_TEST")
     or not all(shutil.which(t) for t in TOOLS)
     or not Path(BUS_LAUNCHER).exists(),
-    reason="sæt ORDHJAELP_ATSPI_TEST=1 (kræver Xvfb, xdotool, dbus-launch og at-spi2-core)",
+    reason="sæt LAESMED_ATSPI_TEST=1 (kræver Xvfb, xdotool, dbus-launch og at-spi2-core)",
 )
 
 # Musens placering over ordet "var" i første afsnit og "Næste" i andet
@@ -80,7 +80,7 @@ def desktop():
             )
         )
         time.sleep(1)
-        from ordhjaelp.platform.linux.pointer import LinuxPointerText
+        from laesmed.platform.linux.pointer import LinuxPointerText
 
         LinuxPointerText().prepare()  # slå tilgængelighed til, før vinduet åbnes
         app = subprocess.Popen(
@@ -106,7 +106,7 @@ def _move(x: int, y: int) -> None:
 
 
 def test_x11_word_sentence_and_from_here(desktop) -> None:
-    from ordhjaelp.platform.linux.pointer import LinuxPointerText
+    from laesmed.platform.linux.pointer import LinuxPointerText
 
     pointer = LinuxPointerText()
     _move(*OVER_VAR)
@@ -120,7 +120,7 @@ def test_x11_word_sentence_and_from_here(desktop) -> None:
 
 
 def test_x11_nothing_under_pointer(desktop) -> None:
-    from ordhjaelp.platform.linux.pointer import LinuxPointerText
+    from laesmed.platform.linux.pointer import LinuxPointerText
 
     _move(900, 700)
     assert LinuxPointerText().text_at_pointer("ord") is None
@@ -166,7 +166,7 @@ class _FakeKWin:
 
 
 def test_wayland_path_with_fake_kwin(desktop, monkeypatch) -> None:
-    from ordhjaelp.platform.linux.pointer import LinuxPointerText
+    from laesmed.platform.linux.pointer import LinuxPointerText
 
     x, y = OVER_VAR
     kwin = _FakeKWin(
@@ -174,7 +174,7 @@ def test_wayland_path_with_fake_kwin(desktop, monkeypatch) -> None:
             "x": x + 0.4,
             "y": y,
             "pid": desktop,
-            "caption": "Ordhjælp testvindue",
+            "caption": "LæsMed testvindue",
             "clientX": 0,
             "clientY": 0,
         }
@@ -184,6 +184,6 @@ def test_wayland_path_with_fake_kwin(desktop, monkeypatch) -> None:
     try:
         _move(900, 700)  # musen på X11 må ikke bruges: positionen skal komme fra KWin
         assert LinuxPointerText().text_at_pointer("saetning") == "Den var træt!"
-        assert kwin.unloaded and kwin.unloaded[0].startswith("ordhjaelp-mus-")
+        assert kwin.unloaded and kwin.unloaded[0].startswith("laesmed-mus-")
     finally:
         kwin.close()

@@ -1,9 +1,9 @@
 import json
 
-from ordhjaelp.ordmotor import lexicon
-from ordhjaelp.ordmotor.lexicon import Entry
-from ordhjaelp.services import word_prediction
-from ordhjaelp.services.word_prediction import WordPredictionService
+from laesmed.ordmotor import lexicon
+from laesmed.ordmotor.lexicon import Entry
+from laesmed.services import word_prediction
+from laesmed.services.word_prediction import WordPredictionService
 
 
 def make(tmp_path, monkeypatch, learned=None):

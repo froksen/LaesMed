@@ -1,4 +1,4 @@
-# Byg MSIX-pakken til Microsoft Store: dist\Ordhjaelp-<version>.msix
+# Byg MSIX-pakken til Microsoft Store: dist\LaesMed-<version>.msix
 #
 # Kræver, at programmappen er bygget først:
 #   powershell -File packaging\windows\build-installer.ps1 -SkipInstaller
@@ -14,9 +14,9 @@ $root = Resolve-Path (Join-Path $here "..\..")
 Set-Location $root
 
 $version = (Select-String -Path pyproject.toml -Pattern '^version = "(.+)"').Matches[0].Groups[1].Value
-$app = Join-Path $root "dist\Ordhjaelp"
-if (-not (Test-Path (Join-Path $app "Ordhjaelp.exe"))) {
-  throw "dist\Ordhjaelp mangler. Byg først med build-installer.ps1 -SkipInstaller"
+$app = Join-Path $root "dist\LaesMed"
+if (-not (Test-Path (Join-Path $app "LaesMed.exe"))) {
+  throw "dist\LaesMed mangler. Byg først med build-installer.ps1 -SkipInstaller"
 }
 
 Write-Host "== Kopi af programmappen"
@@ -32,7 +32,7 @@ Write-Host "== makeappx"
 $makeappx = Get-ChildItem "${env:ProgramFiles(x86)}\Windows Kits\10\bin\*\x64\makeappx.exe" -ErrorAction SilentlyContinue |
   Sort-Object FullName -Descending | Select-Object -First 1
 if (-not $makeappx) { throw "makeappx.exe mangler: installér Windows SDK" }
-$msix = Join-Path $root "dist\Ordhjaelp-$version.msix"
+$msix = Join-Path $root "dist\LaesMed-$version.msix"
 & $makeappx.FullName pack /o /d $stage /p $msix
 if ($LASTEXITCODE) { throw "makeappx fejlede" }
-Write-Host "Færdig: dist\Ordhjaelp-$version.msix"
+Write-Host "Færdig: dist\LaesMed-$version.msix"

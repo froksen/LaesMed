@@ -6,9 +6,9 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 from types import SimpleNamespace  # noqa: E402
 
-from ordhjaelp import daemon  # noqa: E402
-from ordhjaelp.config import VIEW_TOOLBAR, VIEW_TRAY, Config  # noqa: E402
-from ordhjaelp.ui import tray as tray_mod  # noqa: E402
+from laesmed import daemon  # noqa: E402
+from laesmed.config import VIEW_TOOLBAR, VIEW_TRAY, Config  # noqa: E402
+from laesmed.ui import tray as tray_mod  # noqa: E402
 
 
 class FakeTrayApp:
@@ -84,7 +84,7 @@ def test_without_voice_and_screen_messages_fall_back_to_screen() -> None:
 
 
 def test_voice_is_not_loaded_when_not_needed(monkeypatch) -> None:
-    from ordhjaelp.tts.silent import SilentTTS
+    from laesmed.tts.silent import SilentTTS
 
     def no_download(*_args):
         raise AssertionError("stemmen må ikke hentes")

@@ -3,8 +3,8 @@ from collections.abc import Iterable
 
 import numpy as np
 
-from ordhjaelp.services.read_aloud import ReadAloudService
-from ordhjaelp.tts.piper_engine import SpeechChunk
+from laesmed.services.read_aloud import ReadAloudService
+from laesmed.tts.piper_engine import SpeechChunk
 
 
 class FakeTTS:

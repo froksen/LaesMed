@@ -1,7 +1,7 @@
 import pytest
 
-from ordhjaelp.config import Config
-from ordhjaelp.daemon import _read_while_typing
+from laesmed.config import Config
+from laesmed.daemon import _read_while_typing
 
 
 class FakeService:

@@ -1,12 +1,12 @@
 name: Noget virker ikke
-description: Fortæl om en fejl i Ordhjælp
+description: Fortæl om en fejl i LæsMed
 title: "Fejl: "
 labels: ["bug"]
 body:
   - type: markdown
     attributes:
       value: |
-        Tak, fordi du hjælper med at gøre Ordhjælp bedre.
+        Tak, fordi du hjælper med at gøre LæsMed bedre.
         Skriv ikke navne eller andre personlige oplysninger. Alt her kan ses af alle.
   - type: textarea
     id: hvad
@@ -32,7 +32,7 @@ body:
     id: teknisk
     attributes:
       label: Tekniske oplysninger
-      description: Ordhjælp har udfyldt dette. Du behøver ikke ændre noget.
+      description: LæsMed har udfyldt dette. Du behøver ikke ændre noget.
       render: text
     validations:
       required: false

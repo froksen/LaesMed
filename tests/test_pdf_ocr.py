@@ -10,14 +10,14 @@ import pypdfium2.raw as pdfium_c  # noqa: E402
 from PySide6.QtGui import QImage  # noqa: E402
 from PySide6.QtWidgets import QApplication  # noqa: E402
 
-from ordhjaelp.ocr.pdf import (  # noqa: E402
+from laesmed.ocr.pdf import (  # noqa: E402
     AlreadySearchable,
     Cancelled,
     PdfOcrError,
     make_searchable,
     searchable_path,
 )
-from ordhjaelp.services.screen_read import OcrUnavailable  # noqa: E402
+from laesmed.services.screen_read import OcrUnavailable  # noqa: E402
 
 SCANNED_TEXT = "Hunden løb over græsset i haven"
 REAL_TEXT = "Dette er en almindelig side med rigtig tekst i"
@@ -158,7 +158,7 @@ def test_already_searchable_writes_nothing(app, tmp_path):
 
 def test_already_searchable_without_tesseract(app, tmp_path, monkeypatch):
     """En PDF med tekst skal ikke give "Tesseract mangler", når Tesseract ikke findes."""
-    import ordhjaelp.ocr.pdf as pdf
+    import laesmed.ocr.pdf as pdf
 
     monkeypatch.setattr(pdf, "find_tesseract", lambda: None)
     src = make_pdf(tmp_path / "tekst.pdf", [("tekst", REAL_TEXT)])
@@ -210,7 +210,7 @@ def _run_job(job):
 
 
 def test_job_saves_next_to_original_and_tells(app, tmp_path, monkeypatch):
-    from ordhjaelp.ui import pdf_ocr
+    from laesmed.ui import pdf_ocr
 
     src = make_pdf(tmp_path / "Opgave.pdf", [("scannet", SCANNED_TEXT)])
     real = pdf_ocr.make_searchable
@@ -223,7 +223,7 @@ def test_job_saves_next_to_original_and_tells(app, tmp_path, monkeypatch):
 
 
 def test_job_explains_already_searchable(app, tmp_path):
-    from ordhjaelp.ui import pdf_ocr
+    from laesmed.ui import pdf_ocr
 
     src = make_pdf(tmp_path / "tekst.pdf", [("tekst", REAL_TEXT)])
     job = _run_job(pdf_ocr.PdfOcrJob(src))
@@ -234,7 +234,7 @@ def test_job_explains_already_searchable(app, tmp_path):
 
 
 def test_job_stop_button_cancels(app, tmp_path, monkeypatch):
-    from ordhjaelp.ui import pdf_ocr
+    from laesmed.ui import pdf_ocr
 
     src = make_pdf(tmp_path / "scan.pdf", [("scannet", SCANNED_TEXT)] * 3)
     real = pdf_ocr.make_searchable
@@ -259,7 +259,7 @@ def test_job_stop_button_cancels(app, tmp_path, monkeypatch):
 )
 def test_after_ocr_asks_what_to_open(app, tmp_path, monkeypatch, button, opened):
     """Bagefter spørges der: åbn PDF'en, åbn mappen, eller ingen af dem."""
-    from ordhjaelp.ui import pdf_ocr
+    from laesmed.ui import pdf_ocr
 
     src = make_pdf(tmp_path / "Opgave.pdf", [("scannet", SCANNED_TEXT)])
     real = pdf_ocr.make_searchable
@@ -274,7 +274,7 @@ def test_after_ocr_asks_what_to_open(app, tmp_path, monkeypatch, button, opened)
 
 
 def test_already_searchable_also_asks_and_opens_the_original(app, tmp_path, monkeypatch):
-    from ordhjaelp.ui import pdf_ocr
+    from laesmed.ui import pdf_ocr
 
     src = make_pdf(tmp_path / "tekst.pdf", [("tekst", REAL_TEXT)])
     urls = []

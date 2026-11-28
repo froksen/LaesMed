@@ -24,7 +24,7 @@ body:
     id: teknisk
     attributes:
       label: Tekniske oplysninger
-      description: Ordhjælp har udfyldt dette. Du behøver ikke ændre noget.
+      description: LæsMed har udfyldt dette. Du behøver ikke ændre noget.
       render: text
     validations:
       required: false

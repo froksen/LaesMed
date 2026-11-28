@@ -1,7 +1,7 @@
-# Ordhjælp
+# LæsMed
 
-> **In English:** Ordhjælp ("word help") is a free, open-source reading and writing aid
-> for Danish pupils with dyslexia or reading/writing difficulties – an alternative to
+> **In English:** LæsMed ("read along", formerly Ordhjælp) is a free, open-source
+> reading and writing aid for Danish pupils with dyslexia or reading/writing difficulties – an alternative to
 > commercial tools such as AppWriter and IntoWords. It runs on Windows and on Fedora Linux
 > with KDE Plasma (Wayland). It reads selected text aloud with a natural Danish
 > voice, turns speech into text, reads text from any part of the screen (OCR), and offers
@@ -12,7 +12,7 @@
 
 ---
 
-Ordhjælp er et gratis læse- og skriveværktøj (LST) til danske elever. Det er lavet som et
+LæsMed er et gratis læse- og skriveværktøj (LST) til danske elever. Det er lavet som et
 alternativ til AppWriter og IntoWords og kører på **Windows** og **Fedora Linux med KDE
 Plasma**.
 
@@ -22,7 +22,10 @@ Plasma**.
   Indstillinger er gemt væk til voksne
 - **Windows og Linux:** de samme funktioner på begge
 
-![Ordhjælp på 30 sekunder: læs op, diktering, ordforslag og læs fra skærmen](docs/billeder/demo.gif)
+> LæsMed hed tidligere **Ordhjælp**. Har du den gamle udgave, så installér bare LæsMed
+> ovenpå. Indstillinger, egne ord og hentede stemmer flyttes med af sig selv.
+
+![LæsMed på 30 sekunder: læs op, diktering, ordforslag og læs fra skærmen](docs/billeder/demo.gif)
 
 ## Funktioner
 
@@ -43,9 +46,9 @@ Plasma**.
 
 Knapperne ligger i en lille knaplinje nederst til højre på skærmen, lige over
 opgavelinjen. Træk i prikkerne (⠿) for at flytte den, og klik på **‹** for at folde den
-ind til en lille fane. Ordhjælp husker, hvor linjen lå. På Wayland huskes pladsen ikke,
+ind til en lille fane. LæsMed husker, hvor linjen lå. På Wayland huskes pladsen ikke,
 og linjen starter altid nederst til højre. Under
-**⋯** ligger indstillinger, genveje og Luk. Når knaplinjen bruges, viser Ordhjælp intet
+**⋯** ligger indstillinger, genveje og Luk. Når knaplinjen bruges, viser LæsMed intet
 ved uret. Foretrækker man et ikon for hver funktion
 ved uret, vælges det i indstillingerne under **Knapper**.
 
@@ -77,7 +80,7 @@ Den testes mod en samling typiske stavefejl
 
 ### Læs under musen
 
-Ordhjælp spørger programmet, hvilken tekst der står under musen. Det bruger
+LæsMed spørger programmet, hvilken tekst der står under musen. Det bruger
 styresystemets tilgængelighed, den samme som skærmlæsere bruger: **AT-SPI** på Linux og
 **UI Automation** på Windows.
 
@@ -85,12 +88,12 @@ styresystemets tilgængelighed, den samme som skærmlæsere bruger: **AT-SPI** p
 - Chrome og Electron-programmer skal måske startes med `--force-renderer-accessibility`
 - Virker ikke i billeder, scannede PDF'er og spil. Brug **Læs fra skærmen** dér
 - På Linux kræver det **KDE Plasma**: KWin fortæller, hvor musen er
-- Genvejene registreres ved start, så Ordhjælp genstarter, når funktionen slås til eller fra
+- Genvejene registreres ved start, så LæsMed genstarter, når funktionen slås til eller fra
 
 ### Gør en PDF søgbar
 
 En scannet PDF er bare billeder af sider. Teksten kan ikke markeres, så den kan
-ikke læses op. Ordhjælp finder teksten med Tesseract og laver en kopi med et
+ikke læses op. LæsMed finder teksten med Tesseract og laver en kopi med et
 usynligt tekstlag oven på siderne. Siderne ser ud som før.
 
 - Kopien hedder fx `Opgave (søgbar).pdf` og ligger samme sted som originalen. Originalen ændres ikke
@@ -112,67 +115,67 @@ Klik på **⋯** i knaplinjen (eller højreklik på det blå ikon ved uret, hvis
 
 <img src="docs/billeder/indstillinger.png" width="520" alt="Indstillingerne, fanen Brug: læse op, diktere eller begge dele, og beskeder fra diktering">
 
-Indstillingerne gemmes i `%LOCALAPPDATA%\ordhjaelp\ordhjaelp\config.toml` på Windows og i
-`~/.config/ordhjaelp/config.toml` på Linux.
+Indstillingerne gemmes i `%LOCALAPPDATA%\laesmed\laesmed\config.toml` på Windows og i
+`~/.config/laesmed/config.toml` på Linux.
 
 ## Installation
 
-Ordhjælp findes til **Windows** og til **Fedora Linux med KDE Plasma**. Begge
+LæsMed findes til **Windows** og til **Fedora Linux med KDE Plasma**. Begge
 udgaver har de samme funktioner.
 
 ### Windows
 
 Der er tre måder. Ingen af dem kræver **administrator**, og alle installerer kun for den
-bruger, der er logget ind (i `%LOCALAPPDATA%\Programs\Ordhjaelp`).
+bruger, der er logget ind (i `%LOCALAPPDATA%\Programs\LaesMed`).
 
-**1. Installationsprogrammet:** hent **Ordhjaelp-<version>-Setup.exe** under
-[Releases](https://github.com/froksen/OrdHjaelp/releases), og dobbeltklik på den. Der kommer en
-genvej i startmenuen, og Ordhjælp kan fjernes under *Indstillinger → Apps*.
+**1. Installationsprogrammet:** hent **LaesMed-<version>-Setup.exe** under
+[Releases](https://github.com/froksen/LaesMed/releases), og dobbeltklik på den. Der kommer en
+genvej i startmenuen, og LæsMed kan fjernes under *Indstillinger → Apps*.
 
 **2. PowerShell:** åbn PowerShell, og kopiér denne linje ind:
 
 ```powershell
-irm https://github.com/froksen/OrdHjaelp/releases/latest/download/install.ps1 | iex
+irm https://github.com/froksen/LaesMed/releases/latest/download/install.ps1 | iex
 ```
 
-Scriptet henter Ordhjælp, lægger en genvej i startmenuen, slår autostart til og starter
-Ordhjælp. Ordhjælp kan bagefter fjernes under *Indstillinger → Apps* som andre programmer.
+Scriptet henter LæsMed, lægger en genvej i startmenuen, slår autostart til og starter
+LæsMed. LæsMed kan bagefter fjernes under *Indstillinger → Apps* som andre programmer.
 Scriptet kan også hentes og læses igennem først:
 [`packaging/windows/install.ps1`](packaging/windows/install.ps1). Valg (fx uden autostart):
 
 ```powershell
-& ([scriptblock]::Create((irm https://github.com/froksen/OrdHjaelp/releases/latest/download/install.ps1))) -IngenAutostart -Skrivebord
+& ([scriptblock]::Create((irm https://github.com/froksen/LaesMed/releases/latest/download/install.ps1))) -IngenAutostart -Skrivebord
 ```
 
 **3. winget** (på vej, venter på godkendelse hos Microsoft):
 
 ```powershell
-winget install OleFrandsen.Ordhjaelp
+winget install OleFrandsen.LaesMed
 ```
 
-winget bruger det samme installationsprogram og kan også opdatere Ordhjælp
-(`winget upgrade OleFrandsen.Ordhjaelp`). Det er praktisk for skolens IT, fordi det kan
+winget bruger det samme installationsprogram og kan også opdatere LæsMed
+(`winget upgrade OleFrandsen.LaesMed`). Det er praktisk for skolens IT, fordi det kan
 køres på mange computere på én gang.
 
 - Hunspell (dansk ordbog) og Tesseract (læs fra skærmen) følger med. Der skal ikke
   installeres andet.
-- Ordhjælp er ikke signeret endnu. Windows kan derfor vise "Windows beskyttede din pc".
+- LæsMed er ikke signeret endnu. Windows kan derfor vise "Windows beskyttede din pc".
   Klik på **Flere oplysninger** og derefter **Kør alligevel**. Er Smart App Control slået til,
   blokerer Windows installationsprogrammet. Brug så PowerShell-kommandoen.
 - **Microsoft Store** er på vej: pakken er klar, men navnet er ikke reserveret endnu.
 
 ### Fedora KDE
 
-Hent `ordhjaelp-<version>-1.fc<NN>.x86_64.rpm` under
-[Releases](https://github.com/froksen/OrdHjaelp/releases), og installér den:
+Hent `laesmed-<version>-1.fc<NN>.x86_64.rpm` under
+[Releases](https://github.com/froksen/LaesMed/releases), og installér den:
 
 ```bash
-sudo dnf install ./ordhjaelp-*.x86_64.rpm
+sudo dnf install ./laesmed-*.x86_64.rpm
 ```
 
-RPM'en medbringer sin egen Python 3.13 og alle Python-pakker i `/opt/ordhjaelp`, og den
+RPM'en medbringer sin egen Python 3.13 og alle Python-pakker i `/opt/laesmed`, og den
 trækker systemværktøjerne (Tesseract, Hunspell, IBus, wl-clipboard m.fl.) ind via dnf.
-Start **Ordhjælp** fra programmenuen.
+Start **LæsMed** fra programmenuen.
 
 Efter velkomstguiden (se [Første start](#første-start)):
 
@@ -180,16 +183,16 @@ Efter velkomstguiden (se [Første start](#første-start)):
   **skærmbilleder** (til læs fra skærmen) – godkend dem én gang.
 - **Ordforslag** kræver, at IBus er valgt som indtastningsmetode:
   *Systemindstillinger → Tastatur → Virtuelt tastatur → **IBus Wayland***.
-  Ordhjælp opdager det af sig selv.
+  LæsMed opdager det af sig selv.
 
 ## Første start
 
 Ved første start åbner en **velkomstguide** i tre trin. Den er ens på Windows og Linux.
 
-<img src="docs/billeder/velkomst.png" width="440" alt="Velkomstguiden: hvad skal Ordhjælp hjælpe dig med? Læse op, diktere eller begge dele">
+<img src="docs/billeder/velkomst.png" width="440" alt="Velkomstguiden: hvad skal LæsMed hjælpe dig med? Læse op, diktere eller begge dele">
 
-1. **Hvad skal Ordhjælp hjælpe med?** *Læse op*, *Diktere* eller *Begge dele* (alle
-   funktioner). Ordhjælp viser kun de knapper, genveje og indstillinger, der hører til
+1. **Hvad skal LæsMed hjælpe med?** *Læse op*, *Diktere* eller *Begge dele* (alle
+   funktioner). LæsMed viser kun de knapper, genveje og indstillinger, der hører til
    valget. Ordforslag hører til *Begge dele*.
 2. **Indstillinger:** de vigtigste til valget, fx taletempo, læs ved markering,
    ordforslag, knaplinje eller ikoner ved uret og start ved login. Ved diktering vælger
@@ -204,7 +207,7 @@ Modellerne hentes **én gang** med statuslinje og virker derefter uden internet.
 kan altid hentes, og ubrugte slettes, under *Indstillinger → Sprogmodeller …*.
 Valget af brug kan ændres under *Indstillinger → Brug*. Det fravalgte bliver gemt og
 kommer igen, hvis man vælger det igen. Mangler der en sprogmodel til det nye valg,
-spørger Ordhjælp, om den skal hentes, når den starter igen.
+spørger LæsMed, om den skal hentes, når den starter igen.
 
 ## Detaljer for Windows
 
@@ -217,7 +220,7 @@ værktøjer. Det, der gælder for Linux, står under [Fedora KDE](#fedora-kde),
 | Læs op | Den markerede tekst hentes via UI Automation (Windows' tilgængelighed), så udklipsholderen ikke røres. Understøtter programmet ikke det, bruges Ctrl+C, og det, der lå i udklipsholderen, lægges tilbage bagefter. Aldrig Ctrl+C i terminaler |
 | Diktering | Teksten skrives ind tegn for tegn, så æ, ø og å virker på alle tastaturer |
 | Læs fra skærmen | Tesseract følger med installationen |
-| Genveje og autostart | Genvejene ændres under `[genveje]` i `%LOCALAPPDATA%\ordhjaelp\ordhjaelp\config.toml` |
+| Genveje og autostart | Genvejene ændres under `[genveje]` i `%LOCALAPPDATA%\laesmed\laesmed\config.toml` |
 | Ordforslag | Forslagene vises i et lille vindue ved markøren. Vælg med F1–F5, med musen eller med ↓ ↑ og Tab. Der skal ikke sættes noget op i Windows |
 | Læs mens du skriver | Ordet læses ved mellemrum og sætningen ved punktum, ! og ? |
 | Læs ved markering | Træk med musen, dobbeltklik (et ord), trippelklik (en linje) eller Shift+piletaster, så læses det markerede op |
@@ -233,21 +236,21 @@ Bemærk: når Ctrl+C bruges, kan udklipsholderens historik (Win+V) vise den teks
 
 | Kommando | Hvad den gør |
 |---|---|
-| `ordhjaelp start` | Starter Ordhjælp med knaplinjen (`--uden-ikon` for kun genveje) |
-| `ordhjaelp afslut` | Lukker Ordhjælp |
-| `ordhjaelp laes` / `stop` | Læser markeret tekst op / stopper |
-| `ordhjaelp sig "tekst"` | Læser en tekst op |
-| `ordhjaelp dikter` | Starter/stopper diktering |
-| `ordhjaelp skaerm` | Læs tekst fra et udsnit af skærmen |
-| `ordhjaelp laes-ord` / `laes-saetning` / `laes-herfra` | Læs ordet, sætningen eller herfra under musen |
-| `ordhjaelp sammenlign-modeller` | Optag en sætning og se, hvad hver talemodel hører – godt til at vælge model ud fra elevens egen stemme |
-| `ordhjaelp hent-stemme` | Henter den danske stemme (ellers sker det i velkomstguiden) |
-| `ordhjaelp status` | Viser om Ordhjælp kører |
-| `ordhjaelp installer [--autostart]` / `afinstaller` | Menupunkt og autostart for brugeren (ikke i Microsoft Store-udgaven, dér klarer Windows det) |
+| `laesmed start` | Starter LæsMed med knaplinjen (`--uden-ikon` for kun genveje) |
+| `laesmed afslut` | Lukker LæsMed |
+| `laesmed laes` / `stop` | Læser markeret tekst op / stopper |
+| `laesmed sig "tekst"` | Læser en tekst op |
+| `laesmed dikter` | Starter/stopper diktering |
+| `laesmed skaerm` | Læs tekst fra et udsnit af skærmen |
+| `laesmed laes-ord` / `laes-saetning` / `laes-herfra` | Læs ordet, sætningen eller herfra under musen |
+| `laesmed sammenlign-modeller` | Optag en sætning og se, hvad hver talemodel hører – godt til at vælge model ud fra elevens egen stemme |
+| `laesmed hent-stemme` | Henter den danske stemme (ellers sker det i velkomstguiden) |
+| `laesmed status` | Viser om LæsMed kører |
+| `laesmed installer [--autostart]` / `afinstaller` | Menupunkt og autostart for brugeren (ikke i Microsoft Store-udgaven, dér klarer Windows det) |
 
 ## Modeller og data
 
-Ordhjælp bruger kun **færdige modeller og ordlister, som andre vedligeholder** – der
+LæsMed bruger kun **færdige modeller og ordlister, som andre vedligeholder** – der
 trænes eller konverteres ikke egne modeller. Vedligeholdet ligger på selve programmet.
 
 | Til | Kilde | Licens |
@@ -260,19 +263,19 @@ trænes eller konverteres ikke egne modeller. Vedligeholdet ligger på selve pro
 | Ordforslag – hyppighed | [wordfreq](https://github.com/rspeer/wordfreq) (dansk) | Apache-2.0 (kode) / CC-BY-SA-4.0 (data) |
 | Ordforslag – ordbog | Den danske Hunspell-ordbog fra [Stavekontrolden.dk](https://stavekontrolden.dk) | GPL-2.0+ / LGPL-2.1+ / MPL-1.1 |
 
-Modellerne er samlet i et katalog ([`models/catalog.py`](src/ordhjaelp/models/catalog.py))
+Modellerne er samlet i et katalog ([`models/catalog.py`](src/laesmed/models/catalog.py))
 og hentes af programmet selv – intet er pakket med i repoet eller RPM'en.
-Talemodellen kan skiftes i indstillingerne. `ordhjaelp sammenlign-modeller` viser, hvordan
+Talemodellen kan skiftes i indstillingerne. `laesmed sammenlign-modeller` viser, hvordan
 modellerne klarer sig med en rigtig optagelse.
 
 ## Opbygning
 
-Ordhjælp er skrevet i **Python** med **Qt (PySide6)** til brugerfladen. Alt, der taler med
+LæsMed er skrevet i **Python** med **Qt (PySide6)** til brugerfladen. Alt, der taler med
 styresystemet, ligger bag små interfaces i `platform/`. Resten af koden er den samme på
 Windows og Linux, og den kan senere genbruges på macOS.
 
 ```
-src/ordhjaelp/
+src/laesmed/
 ├── services/       funktionerne: læs op, diktering, læs fra skærmen, ordforslag
 ├── models/       katalog over sprogmodeller + hent/slet
 ├── ordmotor/       ordforslag: ordliste, danske lydregler, rangering
@@ -291,12 +294,12 @@ src/ordhjaelp/
 └── cli.py          kommandolinjen
 ```
 
-På Linux/Wayland bruger Ordhjælp **xdg-desktop-portal** til genveje (GlobalShortcuts),
+På Linux/Wayland bruger LæsMed **xdg-desktop-portal** til genveje (GlobalShortcuts),
 indsættelse af dikteret tekst (RemoteDesktop) og skærmbilleder (Screenshot), og **IBus**
 til ordforslag. IBus-delen er en tynd klient, der kører med systemets Python og henter
-forslagene fra Ordhjælp-tjenesten.
+forslagene fra LæsMed-tjenesten.
 
-På Windows lytter Ordhjælp efter tastetryk med en tastaturovervågning (`WH_KEYBOARD_LL`).
+På Windows lytter LæsMed efter tastetryk med en tastaturovervågning (`WH_KEYBOARD_LL`).
 Bogstaverne går direkte til programmet. Vælges et forslag, slettes det skrevne ord med
 Backspace, og forslaget skrives i stedet. Kun tasterne til at vælge forslag holdes tilbage,
 og kun mens forslagene vises. Logikken ligger i `platform/windows/typing_tracker.py` og
@@ -309,10 +312,10 @@ Kør fra kildekoden på Fedora KDE:
 ```bash
 sudo dnf install wl-clipboard portaudio tesseract tesseract-langpack-dan hunspell-da ibus at-spi2-core xdotool
 pip install --user uv
-git clone https://github.com/froksen/OrdHjaelp.git ordhjaelp && cd ordhjaelp
+git clone https://github.com/froksen/LaesMed.git laesmed && cd laesmed
 uv sync
-uv run ordhjaelp installer --autostart   # menupunkt + start ved login
-uv run ordhjaelp start
+uv run laesmed installer --autostart   # menupunkt + start ved login
+uv run laesmed start
 ```
 
 Eller på Windows:
@@ -320,10 +323,10 @@ Eller på Windows:
 ```powershell
 winget install astral-sh.uv
 winget install UB-Mannheim.TesseractOCR   # til "læs fra skærmen" (vælg den danske sprogpakke)
-git clone https://github.com/froksen/OrdHjaelp.git ordhjaelp; cd ordhjaelp
+git clone https://github.com/froksen/LaesMed.git laesmed; cd laesmed
 uv sync
-uv run ordhjaelp installer --autostart    # start ved login
-uv run ordhjaelp start
+uv run laesmed installer --autostart    # start ved login
+uv run laesmed start
 ```
 
 Tests og kontrol:
@@ -332,8 +335,8 @@ Tests og kontrol:
 scripts/tjek.sh                   # alt det, GitHub Actions kører på Linux (før push)
 uv run pytest                     # tests
 uv run ruff check . && uv run ruff format .
-ORDHJAELP_IBUS_TEST=1 uv run pytest tests/integration   # IBus-test med privat ibus-daemon
-ORDHJAELP_ATSPI_TEST=1 uv run pytest tests/integration/test_atspi.py   # læs under musen (Xvfb + AT-SPI)
+LAESMED_IBUS_TEST=1 uv run pytest tests/integration   # IBus-test med privat ibus-daemon
+LAESMED_ATSPI_TEST=1 uv run pytest tests/integration/test_atspi.py   # læs under musen (Xvfb + AT-SPI)
 ```
 
 **Windows-installationsprogrammet** og zip-filen, som PowerShell-kommandoen henter, bygges af
@@ -345,11 +348,11 @@ Windows lokalt (kræver Inno Setup 6, og MSYS2 for at få Hunspell og Tesseract 
 
 ```powershell
 powershell -File packaging\windows\build-installer.ps1                            # Setup.exe og zip-filen i dist\
-powershell -File packaging\windows\build-installer.ps1 -SkipInstaller -NoTools   # kun dist\Ordhjaelp\
+powershell -File packaging\windows\build-installer.ps1 -SkipInstaller -NoTools   # kun dist\LaesMed\
 powershell -File packaging\windows\build-msix.ps1                                 # MSIX til Microsoft Store
 ```
 
-**Skærmbillederne og demoen** i README laves med Ordhjælps rigtige vinduer, uden at de
+**Skærmbillederne og demoen** i README laves med LæsMeds rigtige vinduer, uden at de
 vises på skærmen. Kør scriptet igen, når brugerfladen ændres:
 
 ```bash
@@ -362,7 +365,7 @@ stavefejl fra elever. Tilføj dem til [`tests/ordmotor/fejlkorpus.tsv`](tests/or
 
 ## Status
 
-Ordhjælp bruges og udvikles på Windows og Fedora KDE Plasma (Wayland). De to udgaver
+LæsMed bruges og udvikles på Windows og Fedora KDE Plasma (Wayland). De to udgaver
 har de samme funktioner, og testene kører automatisk på begge styresystemer ved hver
 ændring.
 
@@ -386,20 +389,20 @@ har de samme funktioner, og testene kører automatisk på begge styresystemer ve
 - **qvisty** ([@qvisty](https://github.com/qvisty)): bidragsyder (Windows-udgaven, læs ved
   markering, læs under musen, udviklingsnoter)
 
-I programmet viser **Om Ordhjælp …** i menuen forfatterne og alle de frie projekter,
-Ordhjælp bygger på (listen ligger i [`ui/about.py`](src/ordhjaelp/ui/about.py)).
+I programmet viser **Om LæsMed …** i menuen forfatterne og alle de frie projekter,
+LæsMed bygger på (listen ligger i [`ui/about.py`](src/laesmed/ui/about.py)).
 
 ## Privatliv
 
-Ordhjælp kører på computeren og sender ingen tekst, lyd eller oplysninger om brugeren ud.
+LæsMed kører på computeren og sender ingen tekst, lyd eller oplysninger om brugeren ud.
 Programmet henter kun noget fra internettet, når brugeren beder om det eller første gang:
 
 - sprogmodeller (stemme og talegenkendelse) fra [Hugging Face](https://huggingface.co)
 - ved installation med PowerShell: den nyeste udgave fra GitHub (`api.github.com` og `github.com`)
 
 Der er ingen statistik, sporing eller automatisk opdatering. Indstillinger og sprogmodeller
-ligger kun på computeren (`%LOCALAPPDATA%\ordhjaelp` på Windows, `~/.config/ordhjaelp` og
-`~/.local/share/ordhjaelp` på Linux). Loggen gemmer ikke elevens tekst (kun med `-v` til
+ligger kun på computeren (`%LOCALAPPDATA%\laesmed` på Windows, `~/.config/laesmed` og
+`~/.local/share/laesmed` på Linux). Loggen gemmer ikke elevens tekst (kun med `-v` til
 fejlfinding). Se også [privatlivspolitikken](PRIVATLIV.md).
 
 ## Licens

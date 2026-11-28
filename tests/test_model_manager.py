@@ -6,11 +6,11 @@ import pytest
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 from PySide6.QtWidgets import QApplication, QMessageBox  # noqa: E402
 
-from ordhjaelp import config as config_mod  # noqa: E402
-from ordhjaelp.config import Config  # noqa: E402
-from ordhjaelp.models.catalog import CATALOG, Kind, get, of_kind  # noqa: E402
-from ordhjaelp.ui import model_manager, tray_help  # noqa: E402
-from ordhjaelp.ui.model_manager import (  # noqa: E402
+from laesmed import config as config_mod  # noqa: E402
+from laesmed.config import Config  # noqa: E402
+from laesmed.models.catalog import CATALOG, Kind, get, of_kind  # noqa: E402
+from laesmed.ui import model_manager, tray_help  # noqa: E402
+from laesmed.ui.model_manager import (  # noqa: E402
     ModelManagerDialog,
     needs_first_run,
 )
@@ -78,7 +78,7 @@ def test_needs_first_run() -> None:
 
 
 def test_needs_first_run_follows_usage() -> None:
-    from ordhjaelp.config import MESSAGES_SCREEN, USAGE_DICTATION, USAGE_READ
+    from laesmed.config import MESSAGES_SCREEN, USAGE_DICTATION, USAGE_READ
 
     cfg = Config(usage=USAGE_READ)  # kun læs op: talegenkendelse er ikke nødvendig
     assert not needs_first_run(FakeStore({VOICE.id}), cfg)

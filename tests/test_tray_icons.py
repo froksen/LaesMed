@@ -7,7 +7,7 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 from PySide6.QtWidgets import QApplication  # noqa: E402
 
-from ordhjaelp.ui import tray  # noqa: E402
+from laesmed.ui import tray  # noqa: E402
 
 
 def test_qtsvg_is_loaded_before_icons():
@@ -17,5 +17,5 @@ def test_qtsvg_is_loaded_before_icons():
 
 def test_icons_are_not_empty():
     _app = QApplication.instance() or QApplication([])
-    for name in ("ordhjaelp", "ordhjaelp-stop", "ordhjaelp-pdf", *tray.MIC_ICONS.values()):
+    for name in ("laesmed", "laesmed-stop", "laesmed-pdf", *tray.MIC_ICONS.values()):
         assert not tray._load_icon(name).pixmap(32, 32).isNull(), name

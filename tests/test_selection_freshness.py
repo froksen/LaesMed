@@ -1,4 +1,4 @@
-from ordhjaelp.platform.linux.selection import FreshnessTracker
+from laesmed.platform.linux.selection import FreshnessTracker
 
 
 def test_same_selection_not_read_twice() -> None:
@@ -38,7 +38,7 @@ def test_empty_is_none_and_does_not_reset() -> None:
 def test_x11_poller_reports_only_new_selections(monkeypatch) -> None:
     import threading
 
-    from ordhjaelp.platform.linux import selection as sel
+    from laesmed.platform.linux import selection as sel
 
     texts = iter(["allerede markeret", "allerede markeret", "nyt ord", "nyt ord"])
     monkeypatch.setattr(sel, "_X11_POLL_INTERVAL", 0.01)
@@ -58,7 +58,7 @@ def test_x11_poller_reports_only_new_selections(monkeypatch) -> None:
 
 
 def _selection_without_watcher(monkeypatch, primary: str | None):  # noqa: ANN202
-    from ordhjaelp.platform.linux import selection as sel
+    from laesmed.platform.linux import selection as sel
 
     monkeypatch.setattr(sel, "_session_type", lambda: "x11")  # ingen wl-paste --watch
     monkeypatch.setattr(sel, "_enable_accessibility", lambda: None)

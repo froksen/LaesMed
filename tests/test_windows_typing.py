@@ -7,7 +7,7 @@ import sys
 
 import pytest
 
-from ordhjaelp.platform.windows.typing_tracker import (
+from laesmed.platform.windows.typing_tracker import (
     VK_BACK,
     VK_DOWN,
     VK_F1,
@@ -218,16 +218,16 @@ def test_shortcut_ends_word_without_reading_it() -> None:
 
 # -- Windows-delen --------------------------------------------------------------
 def test_typing_setup_has_no_system_settings() -> None:
-    from ordhjaelp.platform.windows.typing import WindowsTypingSetup
+    from laesmed.platform.windows.typing import WindowsTypingSetup
 
     setup = WindowsTypingSetup()
     assert setup.settings_button is None
     assert setup.open_settings() is False
-    assert [c.label for c in setup.checks()] == ["Ordhjælp lytter efter tastetryk"]
+    assert [c.label for c in setup.checks()] == ["LæsMed lytter efter tastetryk"]
 
 
 def test_backspace_inputs_are_marked() -> None:
-    from ordhjaelp.platform.windows import win32
+    from laesmed.platform.windows import win32
 
     items = win32.backspace_inputs(2, extra=7)
     assert [i.u.ki.wVk for i in items] == [win32.VK_BACK] * 4
@@ -239,7 +239,7 @@ def test_backspace_inputs_are_marked() -> None:
 def test_hook_struct_sizes_match_windows() -> None:
     import ctypes
 
-    from ordhjaelp.platform.windows import win32
+    from laesmed.platform.windows import win32
 
     assert ctypes.sizeof(win32.KBDLLHOOKSTRUCT) == 24
     assert ctypes.sizeof(win32.MSLLHOOKSTRUCT) == 32
@@ -248,8 +248,8 @@ def test_hook_struct_sizes_match_windows() -> None:
 
 @windows_only
 def test_input_method_starts_listening_and_stops(monkeypatch) -> None:
-    import ordhjaelp.platform.windows.typing as typing_mod
-    from ordhjaelp.platform import get_input_method, get_typing_setup
+    import laesmed.platform.windows.typing as typing_mod
+    from laesmed.platform import get_input_method, get_typing_setup
 
     monkeypatch.setattr(typing_mod, "_make_popup", lambda: None)
     method = get_input_method()
@@ -263,7 +263,7 @@ def test_input_method_starts_listening_and_stops(monkeypatch) -> None:
 
 @windows_only
 def test_layout_turns_keys_into_characters() -> None:
-    from ordhjaelp.platform.windows.typing import _to_char
+    from laesmed.platform.windows.typing import _to_char
 
     assert _to_char(0x41, 0x1E, ctrl=False, alt=False) in ("a", "A")  # A-tasten
     assert _to_char(0x20, 0x39, ctrl=False, alt=False) == " "

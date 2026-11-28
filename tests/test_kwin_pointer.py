@@ -7,12 +7,12 @@ if sys.platform != "linux":  # Linux-kode (KWin over D-Bus). dbus-fast findes ku
 
 import json  # noqa: E402
 
-from ordhjaelp.platform.linux.kwin_pointer import PointerInfo, make_script, parse_report
+from laesmed.platform.linux.kwin_pointer import PointerInfo, make_script, parse_report
 
 
 def test_script_reports_back_to_our_dbus_name() -> None:
     script = make_script(":1.42")
-    assert 'callDBus(":1.42", "/dk/ordhjaelp/KWin", "dk.ordhjaelp.KWin", "Report"' in script
+    assert 'callDBus(":1.42", "/dk/laesmed/KWin", "dk.laesmed.KWin", "Report"' in script
     assert "workspace.cursorPos" in script
     assert "workspace.stackingOrder" in script
 
@@ -32,9 +32,9 @@ def test_parse_report_without_window() -> None:
 
 
 def test_pointer_commands_have_hotkeys_and_descriptions() -> None:
-    from ordhjaelp.config import Config
-    from ordhjaelp.daemon import POINTER_COMMANDS
-    from ordhjaelp.platform.linux.hotkeys import DESCRIPTIONS
+    from laesmed.config import Config
+    from laesmed.daemon import POINTER_COMMANDS
+    from laesmed.platform.linux.hotkeys import DESCRIPTIONS
 
     assert set(POINTER_COMMANDS) == {"laes_ord", "laes_saetning", "laes_herfra"}
     for command in POINTER_COMMANDS:
