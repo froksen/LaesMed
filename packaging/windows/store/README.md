@@ -44,7 +44,9 @@ testcertifikat, installerer den, kører `laesmed --help` og tjekker, at
 5. **Opret indsendelsen**: upload `.msix`-filen. Udfyld:
    - **Privatlivspolitik:** link til `PRIVATLIV.md` på GitHub.
    - **Aldersvurdering:** spørgeskemaet (ingen køb, ingen chat, intet indhold fra andre).
-   - **Skærmbilleder:** knaplinjen, velkomstguiden og indstillingerne.
+   - **Skærmbilleder:** de seks billeder i `skaermbilleder/` (1720x960, Store kræver
+     mindst 1366x768). Lav dem igen med `uv run python scripts/readme_billeder.py --store`
+     på Windows, når brugerfladen ændres.
    - **Begrundelse for `runFullTrust`** og **noter til kontrollanterne**: se nedenfor.
 
 ## Begrundelse for runFullTrust (engelsk, til Partner Center)
