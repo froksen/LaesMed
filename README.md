@@ -25,6 +25,23 @@ Plasma**.
 > LæsMed hed tidligere **Ordhjælp**. Har du den gamle udgave, så installér bare LæsMed
 > ovenpå. Indstillinger, egne ord og hentede stemmer flyttes med af sig selv.
 
+## Indhold
+
+- [Funktioner](#funktioner)
+  - [Knaplinjen](#knaplinjen) · [Ordforslag](#ordforslag) · [Læs under musen](#læs-under-musen) ·
+    [Gør en PDF søgbar](#gør-en-pdf-søgbar) · [Indstillinger](#indstillinger)
+- [Installation](#installation): [Windows](#windows) · [Fedora KDE](#fedora-kde)
+- [Første start](#første-start)
+- [Detaljer for Windows](#detaljer-for-windows)
+- [Kommandoer](#kommandoer)
+- [Modeller og data](#modeller-og-data)
+- [Opbygning](#opbygning)
+- [Udvikling](#udvikling)
+- [Status](#status)
+- [Forfattere](#forfattere)
+- [Privatliv / Privacy](#privatliv--privacy): [Dansk](#dansk) · [English](#english)
+- [Licens](#licens)
+
 ![LæsMed på 30 sekunder: læs op, diktering, ordforslag og læs fra skærmen](docs/billeder/demo.gif)
 
 ## Funktioner
@@ -392,7 +409,9 @@ har de samme funktioner, og testene kører automatisk på begge styresystemer ve
 I programmet viser **Om LæsMed …** i menuen forfatterne og alle de frie projekter,
 LæsMed bygger på (listen ligger i [`ui/about.py`](src/laesmed/ui/about.py)).
 
-## Privatliv
+## Privatliv / Privacy
+
+### Dansk
 
 LæsMed kører på computeren og sender ingen tekst, lyd eller oplysninger om brugeren ud.
 Programmet henter kun noget fra internettet, når brugeren beder om det eller første gang:
@@ -403,7 +422,26 @@ Programmet henter kun noget fra internettet, når brugeren beder om det eller f�
 Der er ingen statistik, sporing eller automatisk opdatering. Indstillinger og sprogmodeller
 ligger kun på computeren (`%LOCALAPPDATA%\laesmed` på Windows, `~/.config/laesmed` og
 `~/.local/share/laesmed` på Linux). Loggen gemmer ikke elevens tekst (kun med `-v` til
-fejlfinding). Se også [privatlivspolitikken](PRIVATLIV.md).
+fejlfinding). *Send en fejl eller et ønske* åbner bare en udfyldt side på GitHub i
+browseren: LæsMed sender ikke selv noget. Hele privatlivspolitikken står i
+[PRIVATLIV.md](PRIVATLIV.md#dansk).
+
+### English
+
+LæsMed runs on the computer and sends no text, audio or information about the user
+anywhere. It only downloads something from the internet the first time, or when the user
+asks for it:
+
+- language models (voice and speech recognition) from [Hugging Face](https://huggingface.co)
+- when installing with PowerShell: the latest release from GitHub (`api.github.com` and `github.com`)
+
+There are no analytics, no tracking and no automatic updates. Settings and language
+models are stored only on the computer (`%LOCALAPPDATA%\laesmed` on Windows,
+`~/.config/laesmed` and `~/.local/share/laesmed` on Linux). The log does not store the
+student's text (only with `-v` for troubleshooting). *Send en fejl eller et ønske* (Report
+a bug or suggest a feature) only opens a filled-in page on GitHub in the browser: LæsMed
+does not send anything itself. The full privacy policy is in
+[PRIVATLIV.md](PRIVATLIV.md#english).
 
 ## Licens
 
