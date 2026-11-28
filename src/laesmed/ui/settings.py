@@ -18,6 +18,7 @@ from PySide6.QtWidgets import (
     QGroupBox,
     QHBoxLayout,
     QLabel,
+    QMessageBox,
     QPushButton,
     QRadioButton,
     QScrollArea,
@@ -281,11 +282,20 @@ class SettingsDialog(QDialog):
         box = QGroupBox("Start")
         col = QVBoxLayout(box)
         self.autostart = QCheckBox("Start LæsMed automatisk, når der logges ind")
+        self.autostart_note = QLabel()
+        self.autostart_note.setVisible(False)
         if hooks.autostart is None:
             self.autostart.setEnabled(False)
         else:
-            self.autostart.setChecked(hooks.autostart.is_enabled())
+            try:
+                self.autostart.setChecked(hooks.autostart.is_enabled())
+            except OSError as exc:  # fx når Windows ikke kan spørges (forklaringen står i exc)
+                log.warning("Kunne ikke læse autostart: %s", exc)
+                self.autostart.setEnabled(False)
+                self.autostart_note.setText(str(exc))
+                self.autostart_note.setVisible(True)
         col.addWidget(self.autostart)
+        col.addWidget(self.autostart_note)
         layout.addWidget(box)
 
         box = QGroupBox("Tastaturgenveje")
@@ -508,8 +518,9 @@ class SettingsDialog(QDialog):
         if hooks.autostart is not None and self.autostart.isEnabled():
             try:
                 hooks.autostart.set_enabled(self.autostart.isChecked())
-            except OSError:
-                log.exception("Kunne ikke ændre autostart")
+            except OSError as exc:
+                log.warning("Kunne ikke ændre autostart: %s", exc)
+                QMessageBox.warning(self, "Start ved login", str(exc))
         restart = needs_restart(self._original, new)
         hooks.config.__dict__.update(copy.deepcopy(new).__dict__)
         super().accept()
