@@ -1,9 +1,8 @@
 # LæsMed
 
-> **In English:** LæsMed ("read along", formerly Ordhjælp) is a free, open-source
-> reading and writing aid for Danish pupils with dyslexia or reading/writing difficulties – an alternative to
-> commercial tools such as AppWriter and IntoWords. It runs on Windows and on Fedora Linux
-> with KDE Plasma (Wayland). It reads selected text aloud with a natural Danish
+> **In English:** LæsMed ("read along") is a free, open-source reading and writing aid
+> for Danish pupils with dyslexia or reading/writing difficulties. It runs on Windows and
+> on Fedora Linux with KDE Plasma (Wayland). It reads selected text aloud with a natural Danish
 > voice, turns speech into text, reads text from any part of the screen (OCR), and offers
 > word suggestions while typing – including for phonetic misspellings such as
 > *"sgole" → "skole"*. Everything runs offline on the computer, using only ready-made,
@@ -12,18 +11,14 @@
 
 ---
 
-LæsMed er et gratis læse- og skriveværktøj (LST) til danske elever. Det er lavet som et
-alternativ til AppWriter og IntoWords og kører på **Windows** og **Fedora Linux med KDE
-Plasma**.
+LæsMed er et gratis læse- og skriveværktøj (LST) til danske elever. Det kører på
+**Windows** og **Fedora Linux med KDE Plasma**.
 
 - **Gratis og open source** (GPL-3.0)
 - **Offline:** stemme, talegenkendelse og ordforslag kører på computeren – intet sendes ud
 - **Enkelt:** en lille knaplinje på skærmen (eller ikoner ved uret), ét klik pr. funktion.
   Indstillinger er gemt væk til voksne
 - **Windows og Linux:** de samme funktioner på begge
-
-> LæsMed hed tidligere **Ordhjælp**. Har du den gamle udgave, så installér bare LæsMed
-> ovenpå. Indstillinger, egne ord og hentede stemmer flyttes med af sig selv.
 
 ## Indhold
 
@@ -32,7 +27,6 @@ Plasma**.
     [Gør en PDF søgbar](#gør-en-pdf-søgbar) · [Indstillinger](#indstillinger)
 - [Installation](#installation): [Windows](#windows) · [Fedora KDE](#fedora-kde)
 - [Første start](#første-start)
-- [Detaljer for Windows](#detaljer-for-windows)
 - [Kommandoer](#kommandoer)
 - [Modeller og data](#modeller-og-data)
 - [Opbygning](#opbygning)
@@ -89,6 +83,9 @@ Ordforslag forstår typiske fejl hos yngre elever og ordblinde:
 - **Højreklik** på et forslag læser det op uden at vælge det
 - Uden valg bliver det skrevne stående – forslagene ændrer aldrig noget af sig selv
 - Ord, eleven bruger, huskes lokalt og foreslås oftere (også nye ord som navne)
+- På Windows virker ordforslag ikke i programmer, der kører som administrator (det
+  tillader Windows ikke). Nogle programmer (fx Chrome og Word) fortæller ikke, hvor
+  markøren står. Så vises forslagene ved musen i stedet
 
 Ordmotoren kombinerer tre ting: begyndelsen af ordet, en **dansk lydnøgle** (stumme
 bogstaver som i *hvad/hjem/mand/dejlig*, *sg/sk*, *æ/e*, endelser m.m.) og stavelighed.
@@ -101,7 +98,8 @@ LæsMed spørger programmet, hvilken tekst der står under musen. Det bruger
 styresystemets tilgængelighed, den samme som skærmlæsere bruger: **AT-SPI** på Linux og
 **UI Automation** på Windows.
 
-- Virker i programmer med god tilgængelighed: Firefox, LibreOffice, Kate, KDE- og GTK-programmer
+- Virker i programmer med god tilgængelighed: Firefox, LibreOffice, Kate, KDE- og
+  GTK-programmer på Linux, og fx Word, Edge og Notesblok på Windows
 - Chrome og Electron-programmer skal måske startes med `--force-renderer-accessibility`
 - Virker ikke i billeder, scannede PDF'er og spil. Brug **Læs fra skærmen** dér
 - På Linux kræver det **KDE Plasma**: KWin fortæller, hvor musen er
@@ -133,7 +131,12 @@ Klik på **⋯** i knaplinjen (eller højreklik på det blå ikon ved uret, hvis
 <img src="docs/billeder/indstillinger.png" width="520" alt="Indstillingerne, fanen Brug: læse op, diktere eller begge dele, og beskeder fra diktering">
 
 Indstillingerne gemmes i `%LOCALAPPDATA%\laesmed\laesmed\config.toml` på Windows og i
-`~/.config/laesmed/config.toml` på Linux.
+`~/.config/laesmed/config.toml` på Linux. Genvejene kan ændres under `[genveje]` i den fil.
+
+**Udklipsholderen:** Læs op henter den markerede tekst direkte fra programmet, så
+udklipsholderen ikke røres. På Windows kopierer LæsMed teksten (Ctrl+C), hvis
+programmet ikke kan give den, og lægger det, der lå i udklipsholderen, tilbage bagefter.
+Så kan udklipsholderens historik (Win+V) vise den tekst, der er læst op.
 
 ## Installation
 
@@ -225,29 +228,6 @@ kan altid hentes, og ubrugte slettes, under *Indstillinger → Sprogmodeller …
 Valget af brug kan ændres under *Indstillinger → Brug*. Det fravalgte bliver gemt og
 kommer igen, hvis man vælger det igen. Mangler der en sprogmodel til det nye valg,
 spørger LæsMed, om den skal hentes, når den starter igen.
-
-## Detaljer for Windows
-
-Funktionerne er de samme på Windows og Linux, men de bruger hvert styresystems egne
-værktøjer. Det, der gælder for Linux, står under [Fedora KDE](#fedora-kde),
-[Læs under musen](#læs-under-musen) og [Opbygning](#opbygning).
-
-| På Windows | Sådan |
-|---|---|
-| Læs op | Den markerede tekst hentes via UI Automation (Windows' tilgængelighed), så udklipsholderen ikke røres. Understøtter programmet ikke det, bruges Ctrl+C, og det, der lå i udklipsholderen, lægges tilbage bagefter. Aldrig Ctrl+C i terminaler |
-| Diktering | Teksten skrives ind tegn for tegn, så æ, ø og å virker på alle tastaturer |
-| Læs fra skærmen | Tesseract følger med installationen |
-| Genveje og autostart | Genvejene ændres under `[genveje]` i `%LOCALAPPDATA%\laesmed\laesmed\config.toml` |
-| Ordforslag | Forslagene vises i et lille vindue ved markøren. Vælg med F1–F5, med musen eller med ↓ ↑ og Tab. Der skal ikke sættes noget op i Windows |
-| Læs mens du skriver | Ordet læses ved mellemrum og sætningen ved punktum, ! og ? |
-| Læs ved markering | Træk med musen, dobbeltklik (et ord), trippelklik (en linje) eller Shift+piletaster, så læses det markerede op |
-| Læs under musen | Peg og tryk Ctrl+Alt+1 (ordet), Ctrl+Alt+2 (sætningen) eller Ctrl+Alt+3 (herfra). Kræver UI Automation, fx Word, Edge og Notesblok |
-
-Ordforslag virker ikke i programmer, der kører som administrator (det tillader Windows ikke).
-Nogle programmer (fx Chrome og Word) fortæller ikke, hvor markøren står. Så vises
-forslagene ved musen i stedet.
-
-Bemærk: når Ctrl+C bruges, kan udklipsholderens historik (Win+V) vise den tekst, der er læst op.
 
 ## Kommandoer
 
