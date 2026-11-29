@@ -78,6 +78,9 @@ ikke tænkes ind. En Mac-version kan komme senere. Alt styresystemspecifikt ligg
   test. Kør med `LAESMED_ATSPI_TEST=1`.
 - På en privat D-Bus skal testen selv starte `at-spi2-registryd`. Ellers forsøger bussen
   at starte den via systemd, som hører til brugerens rigtige session, og det fejler.
+- Testen skal have sin egen `XDG_RUNTIME_DIR`. AT-SPI-bussen lægger sin sokkel i
+  `$XDG_RUNTIME_DIR/at-spi/bus_0` og overskriver ellers brugerens rigtige. Så holder
+  læs under musen op med at virke i brugerens session, indtil AT-SPI genstartes.
 
 ### Brugerflade (Qt)
 - **Brug aldrig `QLabel.setWordWrap(True)`** i indstillingsvinduet. Qt gætter så vinduets
