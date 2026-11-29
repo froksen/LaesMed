@@ -333,7 +333,7 @@ scripts/tjek.sh                   # alt det, GitHub Actions kører på Linux (f�
 uv run pytest                     # tests
 uv run ruff check . && uv run ruff format .
 LAESMED_IBUS_TEST=1 uv run pytest tests/integration   # IBus-test med privat ibus-daemon
-LAESMED_ATSPI_TEST=1 uv run pytest tests/integration/test_atspi.py   # læs under musen (Xvfb + AT-SPI)
+LAESMED_ATSPI_TEST=1 uv run pytest tests/integration/test_atspi.py   # læs under musen (hovedløs KWin + AT-SPI)
 ```
 
 **Windows-installationsprogrammet** og zip-filen, som PowerShell-kommandoen henter, bygges af

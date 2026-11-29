@@ -1,10 +1,11 @@
-"""Integrationstest af læs under musen mod en rigtig AT-SPI-bus.
+"""Integrationstest af læs under musen på Wayland mod en rigtig AT-SPI-bus.
 
-Starter en privat skærm (Xvfb), en privat D-Bus med AT-SPI og et GTK-vindue med
-kendt tekst. Musen flyttes med xdotool. Wayland-vejen afprøves med en falsk
-KWin, der svarer som den rigtige på KWin-scriptet.
+Starter en hovedløs KWin (kwin_wayland --virtual) som skærm, en privat D-Bus med
+AT-SPI og et GTK-vindue med kendt tekst på Wayland. Musens position kommer fra en
+falsk KWin på testens D-Bus, der svarer som den rigtige på KWin-scriptet. Den
+hovedløse KWin har sin egen D-Bus, så de to ikke støder sammen.
 
-Kræver Xvfb, xdotool, dbus-launch, at-spi2-core og systemets python3-gobject med GTK 3.
+Kræver kwin_wayland, dbus-daemon, at-spi2-core og systemets python3-gobject med GTK 3.
 Køres med:
     LAESMED_ATSPI_TEST=1 pytest tests/integration/test_atspi.py
 """
@@ -15,124 +16,84 @@ import os
 import re
 import shutil
 import subprocess
-import sys
+import tempfile
 import threading
 import time
 from pathlib import Path
 
 import pytest
+from atspi_miljoe import (
+    BUS_LAUNCHER,
+    REGISTRYD,
+    Window,
+    atspi_with_window,
+    private_bus,
+    stop_bus,
+)
 
-APP = Path(__file__).with_name("gtk_text_window.py")
-BUS_LAUNCHER = "/usr/libexec/at-spi-bus-launcher"
-TOOLS = ("Xvfb", "xdotool", "dbus-launch")
+TOOLS = ("kwin_wayland", "dbus-daemon")
 
 pytestmark = pytest.mark.skipif(
     not os.environ.get("LAESMED_ATSPI_TEST")
     or not all(shutil.which(t) for t in TOOLS)
-    or not Path(BUS_LAUNCHER).exists(),
-    reason="sæt LAESMED_ATSPI_TEST=1 (kræver Xvfb, xdotool, dbus-launch og at-spi2-core)",
+    or not Path(BUS_LAUNCHER).exists()
+    or not Path(REGISTRYD).exists(),
+    reason="sæt LAESMED_ATSPI_TEST=1 (kræver kwin_wayland, dbus-daemon og at-spi2-core)",
 )
-
-# Musens placering over ordet "var" i første afsnit og "Næste" i andet
-OVER_VAR = (150, 20)
-OVER_NAESTE = (40, 60)
-
-
-def _system_python() -> str:
-    for name in ("python3", "python3.13", "python3.12", "python3.11"):
-        for exe in (f"/usr/bin/{name}", shutil.which(name)):
-            if exe and Path(exe).exists() and exe != sys.executable:
-                ok = subprocess.run([exe, "-c", "import gi"], capture_output=True).returncode
-                if ok == 0:
-                    return exe
-    pytest.skip("systemets python3-gobject mangler")
 
 
 @pytest.fixture(scope="module")
 def desktop():
-    display = ":97"
-    procs = [
-        subprocess.Popen(
-            ["Xvfb", display, "-screen", "0", "1024x768x24"],
-            stdout=subprocess.DEVNULL,
-            stderr=subprocess.DEVNULL,
-        )
-    ]
-    out = subprocess.run(["dbus-launch", "--sh-syntax"], capture_output=True, text=True).stdout
-    env_dbus = dict(re.findall(r"(\w+)='([^']*)'", out))
-    old = {
-        k: os.environ.get(k)
-        for k in ("DISPLAY", "DBUS_SESSION_BUS_ADDRESS", "XDG_SESSION_TYPE", "WAYLAND_DISPLAY")
+    runtime = os.environ.get("XDG_RUNTIME_DIR") or tempfile.mkdtemp(prefix="laesmed-xdg-")
+    socket = f"laesmed-test-{os.getpid()}"
+    config = tempfile.TemporaryDirectory(prefix="laesmed-kwin-")
+    # KWin får sin egen bus og en tom opsætning, så brugerens rigtige session og
+    # indstillinger (fx inputmetode) ikke blandes ind.
+    base = {k: v for k, v in os.environ.items() if k not in ("DISPLAY", "WAYLAND_DISPLAY")}
+    base["XDG_RUNTIME_DIR"] = runtime
+    base.pop("DBUS_SESSION_BUS_ADDRESS", None)
+    kwin_bus = private_bus(base)
+    kwin_env = {
+        **base,
+        "DBUS_SESSION_BUS_ADDRESS": kwin_bus["DBUS_SESSION_BUS_ADDRESS"],
+        "XDG_CONFIG_HOME": config.name,
     }
-    os.environ.update(
-        DISPLAY=display,
-        XDG_SESSION_TYPE="x11",
-        DBUS_SESSION_BUS_ADDRESS=env_dbus["DBUS_SESSION_BUS_ADDRESS"],
+    kwin = subprocess.Popen(
+        ["kwin_wayland", "--virtual", "--no-lockscreen", "--socket", socket]
+        + ["--width", "1024", "--height", "768"],
+        env=kwin_env,
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
     )
-    os.environ.pop("WAYLAND_DISPLAY", None)
+    test_bus = private_bus(base)
     try:
-        time.sleep(1)
-        procs.append(
-            subprocess.Popen(
-                [BUS_LAUNCHER, "--launch-immediately"],
-                stdout=subprocess.DEVNULL,
-                stderr=subprocess.DEVNULL,
-            )
-        )
-        time.sleep(1)
-        from laesmed.platform.linux.pointer import LinuxPointerText
-
-        LinuxPointerText().prepare()  # slå tilgængelighed til, før vinduet åbnes
-        app = subprocess.Popen(
-            [_system_python(), str(APP)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL
-        )
-        procs.append(app)
-        time.sleep(2)
-        yield app.pid
+        deadline = time.monotonic() + 15
+        while not (Path(runtime) / socket).exists():
+            if kwin.poll() is not None or time.monotonic() > deadline:
+                pytest.fail("den hovedløse KWin startede ikke")
+            time.sleep(0.2)
+        env = {
+            "DBUS_SESSION_BUS_ADDRESS": test_bus["DBUS_SESSION_BUS_ADDRESS"],
+            "XDG_RUNTIME_DIR": runtime,
+            "XDG_SESSION_TYPE": "wayland",
+            "WAYLAND_DISPLAY": socket,
+        }
+        with atspi_with_window(env, {"GDK_BACKEND": "wayland", "DISPLAY": ""}) as window:
+            yield window
     finally:
-        for proc in reversed(procs):
-            proc.terminate()
-        if env_dbus.get("DBUS_SESSION_BUS_PID"):
-            subprocess.run(["kill", env_dbus["DBUS_SESSION_BUS_PID"]], check=False)
-        for key, value in old.items():
-            if value is None:
-                os.environ.pop(key, None)
-            else:
-                os.environ[key] = value
-
-
-def _move(x: int, y: int) -> None:
-    subprocess.run(["xdotool", "mousemove", str(x), str(y)], check=True)
-
-
-def test_x11_word_sentence_and_from_here(desktop) -> None:
-    from laesmed.platform.linux.pointer import LinuxPointerText
-
-    pointer = LinuxPointerText()
-    _move(*OVER_VAR)
-    assert pointer.text_at_pointer("ord") == "var"
-    assert pointer.text_at_pointer("saetning") == "Den var træt!"
-    assert pointer.text_at_pointer("herfra") == (
-        "var træt! Så sov den. Næste afsnit kommer her. Og det sidste afsnit."
-    )
-    _move(*OVER_NAESTE)
-    assert pointer.text_at_pointer("ord") == "Næste"
-
-
-def test_x11_nothing_under_pointer(desktop) -> None:
-    from laesmed.platform.linux.pointer import LinuxPointerText
-
-    _move(900, 700)
-    assert LinuxPointerText().text_at_pointer("ord") is None
+        kwin.terminate()
+        kwin.wait(10)
+        stop_bus(test_bus)
+        stop_bus(kwin_bus)
+        config.cleanup()
 
 
 class _FakeKWin:
     """Svarer på loadScript/run som KWin: kalder scriptets callDBus med en position."""
 
-    def __init__(self, report: dict) -> None:
-        self.report = report
+    def __init__(self) -> None:
+        self.report: dict = {}
         self.unloaded: list[str] = []
-        self.ready = threading.Event()
         self._loop = asyncio.new_event_loop()
         threading.Thread(target=self._loop.run_forever, daemon=True).start()
         asyncio.run_coroutine_threadsafe(self._start(), self._loop).result(5)
@@ -146,6 +107,17 @@ class _FakeKWin:
         self._bus.export("/Scripting", fake_kwin.Scripting(self))
         await self._bus.request_name("org.kde.KWin")
         self._Message = Message
+
+    def point_at(self, window: Window, name: str) -> None:
+        x, y = window.window_point(name)
+        self.report = {
+            "x": x + 0.4,  # KWin giver brøkdele af punkter
+            "y": y,
+            "pid": window.pid,
+            "caption": "LæsMed testvindue",
+            "clientX": 0,
+            "clientY": 0,
+        }
 
     def script_run(self, script: str) -> None:
         service, path, iface = re.search(
@@ -165,25 +137,30 @@ class _FakeKWin:
         self._loop.call_soon_threadsafe(self._bus.disconnect)
 
 
-def test_wayland_path_with_fake_kwin(desktop, monkeypatch) -> None:
+@pytest.fixture(scope="module")
+def kwin(desktop):
+    fake = _FakeKWin()
+    yield fake
+    fake.close()
+
+
+def test_word_sentence_and_from_here(desktop, kwin) -> None:
     from laesmed.platform.linux.pointer import LinuxPointerText
 
-    x, y = OVER_VAR
-    kwin = _FakeKWin(
-        {
-            "x": x + 0.4,
-            "y": y,
-            "pid": desktop,
-            "caption": "LæsMed testvindue",
-            "clientX": 0,
-            "clientY": 0,
-        }
+    pointer = LinuxPointerText()
+    kwin.point_at(desktop, "var")
+    assert pointer.text_at_pointer("ord") == "var"
+    assert pointer.text_at_pointer("saetning") == "Den var træt!"
+    assert pointer.text_at_pointer("herfra") == (
+        "var træt! Så sov den. Næste afsnit kommer her. Og det sidste afsnit."
     )
-    monkeypatch.setenv("XDG_SESSION_TYPE", "wayland")
-    monkeypatch.setenv("WAYLAND_DISPLAY", "falsk")
-    try:
-        _move(900, 700)  # musen på X11 må ikke bruges: positionen skal komme fra KWin
-        assert LinuxPointerText().text_at_pointer("saetning") == "Den var træt!"
-        assert kwin.unloaded and kwin.unloaded[0].startswith("laesmed-mus-")
-    finally:
-        kwin.close()
+    kwin.point_at(desktop, "naeste")
+    assert pointer.text_at_pointer("ord") == "Næste"
+    assert kwin.unloaded and kwin.unloaded[0].startswith("laesmed-mus-")
+
+
+def test_nothing_under_pointer(desktop, kwin) -> None:
+    from laesmed.platform.linux.pointer import LinuxPointerText
+
+    kwin.point_at(desktop, "tom")
+    assert LinuxPointerText().text_at_pointer("ord") is None
