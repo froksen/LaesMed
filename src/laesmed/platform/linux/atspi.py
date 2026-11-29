@@ -219,24 +219,6 @@ class Atspi:
                     return frames[0]
         return None
 
-    async def frame_at_screen_point(self, x: int, y: int) -> Ref | None:
-        """X11: find det vindue, der indeholder punktet (skærmkoordinater virker her)."""
-        hits: list[tuple[bool, Ref]] = []
-        for app in await self.applications():
-            for frame in await self.frames(app):
-                states = await self._safe_states(frame)
-                if not _has_state(states, STATE_SHOWING):
-                    continue
-                try:
-                    if await self.contains(frame, x, y, COORD_SCREEN):
-                        hits.append((_has_state(states, STATE_ACTIVE), frame))
-                except AtspiError:
-                    continue
-        if not hits:
-            return None
-        hits.sort(key=lambda hit: not hit[0])  # det aktive vindue først
-        return hits[0][1]
-
     async def _safe_name(self, ref: Ref) -> str:
         try:
             return await self.name(ref)

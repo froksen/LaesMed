@@ -307,7 +307,7 @@ testes på alle systemer.
 Kør fra kildekoden på Fedora KDE:
 
 ```bash
-sudo dnf install wl-clipboard portaudio tesseract tesseract-langpack-dan ibus at-spi2-core xdotool
+sudo dnf install wl-clipboard portaudio tesseract tesseract-langpack-dan ibus at-spi2-core
 pip install --user uv
 git clone https://github.com/froksen/LaesMed.git laesmed && cd laesmed
 uv sync

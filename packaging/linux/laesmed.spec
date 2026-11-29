@@ -28,9 +28,8 @@ Requires:       ibus
 Requires:       ibus-panel
 Requires:       python3-gobject
 Requires:       xdg-desktop-portal
-# Læs under musen: tilgængelighedsbussen (Wayland og X11) og musens position på X11
+# Læs under musen: tilgængelighedsbussen
 Requires:       at-spi2-core
-Recommends:     xdotool
 # Hjælp til opsætning af ordforslag på KDE: læs valgt virtuelt tastatur, åbn indstillingssiden
 Recommends:     kf6-kconfig
 Recommends:     kf6-kcmutils

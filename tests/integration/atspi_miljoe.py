@@ -23,15 +23,11 @@ class Window:
     """GTK-testvinduet: dets pid, og hvor testordene står (se gtk_text_window.py)."""
 
     pid: int
-    points: dict[str, dict[str, list[float]]]
+    points: dict[str, list[float]]
 
     def window_point(self, name: str) -> tuple[float, float]:
-        x, y = self.points[name]["vindue"]
+        x, y = self.points[name]
         return x, y
-
-    def screen_point(self, name: str) -> tuple[int, int]:
-        x, y = self.points[name]["skaerm"]
-        return round(x), round(y)
 
 
 def system_python() -> str:
