@@ -281,3 +281,13 @@ def test_no_label_is_clipped(app, hooks, small: bool, typing: bool) -> None:
             assert any(s.viewport().height() < c.sizeHint().height() for s, c in d._pages)
     finally:
         d.close()
+
+
+def test_show_text_checkbox_saves_and_restarts(app, hooks) -> None:
+    h, calls, tmp = hooks
+    d = SettingsDialog(h)
+    assert d.show_text.isChecked() is False  # slået fra som standard
+    d.show_text.setChecked(True)
+    d.accept()
+    assert Config.from_toml((tmp / "config.toml").read_text()).show_text_while_reading is True
+    assert calls["restart"] == 1  # stemmen indlæses med ordtider ved start

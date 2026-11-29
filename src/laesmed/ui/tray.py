@@ -68,6 +68,7 @@ class _Bridge(QObject):
     screen_requested = Signal()
     screenshot_ready = Signal(object)  # bytes eller None
     screen_done = Signal()
+    reading_progress = Signal(object)  # ReadingProgress: teksten, der læses op
 
 
 class TrayApp:
@@ -157,6 +158,14 @@ class TrayApp:
         self._bridge.speaking_changed.connect(self._set_speaking)
         service.add_listener(self._bridge.speaking_changed.emit)
         self._bridge.message.connect(self.show_message)
+        # Vis teksten, mens den læses op (slås til i indstillingerne, kræver genstart)
+        self.reading_window = None
+        if settings is not None and settings.config.show_text_active:
+            from laesmed.ui.reading_window import ReadingWindow
+
+            self.reading_window = ReadingWindow(stop=service.stop)
+            self._bridge.reading_progress.connect(self.reading_window.update_progress)
+            service.add_progress_listener(self._bridge.reading_progress.emit)
         if ui_actions is not None:
             ui_actions["besked"] = self._bridge.message.emit  # kaldes fra baggrundstråde
 

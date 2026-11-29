@@ -144,3 +144,70 @@ def test_read_new_selection_skips_very_long_text() -> None:
     assert not svc.read_new_selection(max_chars=3000)
     svc.wait(2)
     assert tts.texts == []
+
+
+# -- vis teksten, mens der læses op --------------------------------------------
+from laesmed.services.read_aloud import ReadingProgress  # noqa: E402
+from laesmed.tts.word_timing import WordTiming  # noqa: E402
+
+
+class TimedTTS:
+    """Én sætning med to ord: "Hej" (lydprøve 0-100) og "du" (120-200)."""
+
+    def synthesize(self, text: str) -> Iterable[SpeechChunk]:
+        yield SpeechChunk(
+            audio=np.zeros(200, dtype=np.int16),
+            sample_rate=22050,
+            span=(0, len(text)),
+            words=[WordTiming(0, 3, 0, 100), WordTiming(4, 6, 120, 200)],
+        )
+
+
+class PositionPlayer:
+    """Melder positioner som den rigtige afspiller (nogle gange den samme to gange)."""
+
+    def __init__(self) -> None:
+        self.followed = False
+
+    def play(self, chunks, stop, on_position=None) -> None:  # noqa: ANN001
+        for c in chunks:
+            if on_position is None:
+                continue
+            self.followed = True
+            for sample in (10, 50, 150, 190):
+                on_position(c, sample)
+
+
+def make_timed(selected="Hej du"):
+    player = PositionPlayer()
+    svc = ReadAloudService(TimedTTS(), player, FakeSelection(selected), False)
+    seen: list[ReadingProgress] = []
+    svc.add_progress_listener(seen.append)
+    return svc, player, seen
+
+
+def test_progress_follows_the_words_of_the_selection() -> None:
+    svc, _, seen = make_timed()
+    assert svc.read_selection()
+    svc.wait(2)
+    assert seen == [
+        ReadingProgress("Hej du"),
+        ReadingProgress("Hej du", (0, 6), (0, 3)),
+        ReadingProgress("Hej du", (0, 6), (4, 6)),  # kun når ordet skifter
+        ReadingProgress(None),
+    ]
+
+
+def test_messages_and_typed_words_are_not_shown() -> None:
+    svc, player, seen = make_timed()
+    assert svc.say("Markér noget tekst først.")
+    svc.wait(2)
+    assert seen == []
+    assert player.followed is False  # afspilleren skal ikke følge med
+
+
+def test_read_text_is_shown() -> None:
+    svc, _, seen = make_timed()
+    assert svc.read_text("Hej du")
+    svc.wait(2)
+    assert seen[0] == ReadingProgress("Hej du")

@@ -1,0 +1,101 @@
+"""Vinduet, der viser teksten, mens den læses op. Ordet, der læses, lyser gult.
+
+Vinduet tager ikke fokus fra elevens program, når det dukker op. Så skriver
+diktering stadig det rigtige sted, og markeringen i dokumentet bliver stående.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Callable
+
+from PySide6.QtCore import Qt
+from PySide6.QtGui import QColor, QFont, QTextBlockFormat, QTextCharFormat, QTextCursor
+from PySide6.QtWidgets import QHBoxLayout, QPushButton, QTextEdit, QVBoxLayout, QWidget
+
+from laesmed.services.read_aloud import ReadingProgress
+from laesmed.tts.word_timing import utf16_offset
+
+SENTENCE_COLOR = QColor("#FFF4C2")  # lys gul: sætningen
+WORD_COLOR = QColor("#FFD54A")  # gul: ordet
+TEXT_POINT_SIZE = 20
+LINE_HEIGHT = 150  # procent: luft mellem linjerne gør teksten lettere at følge
+
+
+class ReadingWindow(QWidget):
+    def __init__(self, stop: Callable[[], None]) -> None:
+        super().__init__()
+        self.setWindowTitle("LæsMed – teksten")
+        self.setAttribute(Qt.WidgetAttribute.WA_ShowWithoutActivating)
+        self._text = ""
+
+        self.view = QTextEdit()
+        self.view.setReadOnly(True)
+        font = QFont(self.view.font())
+        font.setPointSize(TEXT_POINT_SIZE)
+        self.view.setFont(font)
+        self.view.document().setDocumentMargin(16)
+
+        self.stop_button = QPushButton("■  Stop")
+        self.stop_button.clicked.connect(stop)
+        self.stop_button.setEnabled(False)
+        close = QPushButton("Luk")
+        close.clicked.connect(self.hide)
+
+        buttons = QHBoxLayout()
+        buttons.addWidget(self.stop_button)
+        buttons.addStretch()
+        buttons.addWidget(close)
+        layout = QVBoxLayout(self)
+        layout.addWidget(self.view, 1)
+        layout.addLayout(buttons)
+        self.resize(640, 360)
+
+    @property
+    def text(self) -> str:
+        return self._text
+
+    def update_progress(self, progress: ReadingProgress) -> None:
+        """Kaldes i Qt's hovedtråd for hver ændring i oplæsningen."""
+        if progress.text is None:  # oplæsningen er slut: teksten bliver stående
+            self.stop_button.setEnabled(False)
+            self.view.setExtraSelections([])
+            return
+        if progress.text != self._text:
+            self._set_text(progress.text)
+        self.stop_button.setEnabled(True)
+        if not self.isVisible():
+            self.show()
+        self._highlight(progress.sentence, progress.word)
+
+    def _set_text(self, text: str) -> None:
+        self._text = text
+        self.view.setPlainText(text)
+        cursor = QTextCursor(self.view.document())
+        cursor.select(QTextCursor.SelectionType.Document)
+        block = QTextBlockFormat()
+        block.setLineHeight(LINE_HEIGHT, QTextBlockFormat.LineHeightTypes.ProportionalHeight.value)
+        cursor.mergeBlockFormat(block)
+        self.view.moveCursor(QTextCursor.MoveOperation.Start)
+
+    def _highlight(self, sentence: tuple[int, int] | None, word: tuple[int, int] | None) -> None:
+        selections = []
+        for span, color in ((sentence, SENTENCE_COLOR), (word, WORD_COLOR)):
+            if span is None:
+                continue
+            selection = QTextEdit.ExtraSelection()
+            selection.cursor = self._cursor(*span)
+            fmt = QTextCharFormat()
+            fmt.setBackground(color)
+            selection.format = fmt
+            selections.append(selection)
+        self.view.setExtraSelections(selections)
+        current = word or sentence
+        if current is not None:  # rul, så det, der læses, kan ses
+            self.view.setTextCursor(self._cursor(current[1], current[1]))
+            self.view.ensureCursorVisible()
+
+    def _cursor(self, start: int, end: int) -> QTextCursor:
+        cursor = QTextCursor(self.view.document())
+        cursor.setPosition(utf16_offset(self._text, start))
+        cursor.setPosition(utf16_offset(self._text, end), QTextCursor.MoveMode.KeepAnchor)
+        return cursor

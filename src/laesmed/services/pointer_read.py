@@ -78,9 +78,16 @@ def extract(text: str, offset: int, unit: str) -> str:
 
 
 class PointerReadService:
-    def __init__(self, provider: PointerText, say: Callable[[str], object]) -> None:
+    def __init__(
+        self,
+        provider: PointerText,
+        say: Callable[[str], object],
+        read: Callable[[str], object] | None = None,
+    ) -> None:
+        """`say` læser beskeder op. `read` læser den fundne tekst (og må vise den)."""
         self._provider = provider
         self._say = say
+        self._read = read or say
 
     def read(self, unit: str) -> bool:
         """Læs ord, sætning eller herfra under musen op. Returnerer True, hvis der var tekst."""
@@ -97,5 +104,5 @@ class PointerReadService:
         # Selve teksten kun ved fejlfinding (-v): loggen må ikke gemme elevens tekst
         log.info("Under musen (%s): %d tegn", unit, len(text))
         log.debug("Under musen (%s): %r", unit, text[:200])
-        self._say(text)
+        self._read(text)
         return True

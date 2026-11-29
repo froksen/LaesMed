@@ -89,3 +89,12 @@ def test_pdf_is_one_setting_and_old_menu_setting_is_ignored() -> None:
     old = Config.from_toml("[pdf]\nsoegbar = false\n[ikoner]\npdf = true\n")
     assert old.show_icons["pdf"] is True
     assert not hasattr(old, "pdf_ocr_enabled")
+
+
+def test_show_text_is_off_by_default_and_roundtrips() -> None:
+    assert Config.from_toml(DEFAULT_CONFIG).show_text_while_reading is False
+    cfg = Config(show_text_while_reading=True)
+    assert Config.from_toml(cfg.to_toml()).show_text_while_reading is True
+    assert Config.from_toml("[oplaesning]\nvis_teksten = true\n").show_text_active
+    # Kun diktering: der læses ikke op, så der vises heller ingen tekst
+    assert not Config(show_text_while_reading=True, usage="diktering").show_text_active

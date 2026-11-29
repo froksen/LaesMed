@@ -80,7 +80,8 @@ class SettingsHooks:
 def needs_restart(old: Config, new: Config) -> bool:
     """Ændringer, der kun kan træde i kraft ved en genstart."""
 
-    # Læs under musen bruger genveje, som kun kan registreres ved start. Et andet brug
+    # Læs under musen bruger genveje, som kun kan registreres ved start. Vis teksten
+    # kræver, at stemmen indlæses med ordtider, og det sker ved start. Et andet brug
     # (kun læs op, kun diktering) ændrer knapper, genveje og måske hvilke modeller der
     # skal hentes: det sker ved start.
     def started_with(cfg: Config) -> tuple:
@@ -91,6 +92,7 @@ def needs_restart(old: Config, new: Config) -> bool:
             cfg.dictation_model,
             cfg.typing_help_enabled,
             cfg.read_at_pointer_active,
+            cfg.show_text_active,  # stemmen indlæses med ordtider (onnx) ved start
         )
 
     return started_with(old) != started_with(new)
@@ -165,6 +167,16 @@ class SettingsDialog(QDialog):
         prow.addStretch()
         prow.addWidget(preview)
         form.addRow("", prow)
+        layout.addWidget(box)
+
+        box = QGroupBox("Følg med i teksten")
+        col = QVBoxLayout(box)
+        self.show_text = QCheckBox("Vis teksten i et vindue, mens den læses op")
+        self.show_text.setChecked(cfg.show_text_while_reading)
+        col.addWidget(self.show_text)
+        col.addWidget(
+            _note("Ordet, der læses, lyser gult. LæsMed starter forfra, når det slås til.")
+        )
         layout.addWidget(box)
 
         box = QGroupBox("Andre måder at få læst op")
@@ -490,6 +502,7 @@ class SettingsDialog(QDialog):
         cfg.use_clipboard_fallback = self.clipboard.isChecked()
         cfg.read_on_select = self.read_on_select.isChecked()
         cfg.read_at_pointer = self.read_at_pointer.isChecked()
+        cfg.show_text_while_reading = self.show_text.isChecked()
         cfg.dictation_enabled = self.dictation.isChecked()
         cfg.dictation_model = str(self.model.currentData() or cfg.dictation_model)
         # Ingen talemodel hentet: diktering forbliver valgt, og LæsMed spørger, om
