@@ -41,9 +41,9 @@ def test_window_appears_and_highlights_sentence_and_word(app) -> None:
         ("Hunden løb hjem.", SENTENCE_COLOR.name().upper()),
         ("løb", WORD_COLOR.name().upper()),
     ]
-    assert w.stop_button.isEnabled()
-    w.stop_button.click()
+    w.close_button.click()  # én knap: stop og luk
     assert stops == [1]
+    assert not w.isVisible()
 
 
 def test_end_of_reading_keeps_the_text_and_removes_highlight(app) -> None:
@@ -52,7 +52,17 @@ def test_end_of_reading_keeps_the_text_and_removes_highlight(app) -> None:
     w.update_progress(ReadingProgress(None))
     assert w.view.toPlainText() == TEXT
     assert highlighted(w) == []
-    assert not w.stop_button.isEnabled()
+
+
+def test_only_one_button_and_closing_stops_reading(app) -> None:
+    from PySide6.QtWidgets import QPushButton
+
+    stops = []
+    w = ReadingWindow(stop=lambda: stops.append(1))
+    assert [b.text() for b in w.findChildren(QPushButton)] == ["■  Stop og luk"]
+    w.update_progress(ReadingProgress(TEXT))
+    w.close()  # som krydset i hjørnet
+    assert stops == [1]
 
 
 def test_closed_window_comes_back_with_the_next_text(app) -> None:

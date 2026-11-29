@@ -9,7 +9,7 @@ from __future__ import annotations
 from collections.abc import Callable
 
 from PySide6.QtCore import Qt
-from PySide6.QtGui import QColor, QFont, QTextBlockFormat, QTextCharFormat, QTextCursor
+from PySide6.QtGui import QCloseEvent, QColor, QFont, QTextBlockFormat, QTextCharFormat, QTextCursor
 from PySide6.QtWidgets import QHBoxLayout, QPushButton, QTextEdit, QVBoxLayout, QWidget
 
 from laesmed.services.read_aloud import ReadingProgress
@@ -35,16 +35,14 @@ class ReadingWindow(QWidget):
         self.view.setFont(font)
         self.view.document().setDocumentMargin(16)
 
-        self.stop_button = QPushButton("■  Stop")
-        self.stop_button.clicked.connect(stop)
-        self.stop_button.setEnabled(False)
-        close = QPushButton("Luk")
-        close.clicked.connect(self.hide)
+        self._stop = stop
+        # Én knap: stop oplæsningen og luk vinduet (krydset i hjørnet gør det samme)
+        self.close_button = QPushButton("■  Stop og luk")
+        self.close_button.clicked.connect(self.close)
 
         buttons = QHBoxLayout()
-        buttons.addWidget(self.stop_button)
         buttons.addStretch()
-        buttons.addWidget(close)
+        buttons.addWidget(self.close_button)
         layout = QVBoxLayout(self)
         layout.addWidget(self.view, 1)
         layout.addLayout(buttons)
@@ -57,15 +55,18 @@ class ReadingWindow(QWidget):
     def update_progress(self, progress: ReadingProgress) -> None:
         """Kaldes i Qt's hovedtråd for hver ændring i oplæsningen."""
         if progress.text is None:  # oplæsningen er slut: teksten bliver stående
-            self.stop_button.setEnabled(False)
             self.view.setExtraSelections([])
             return
         if progress.text != self._text:
             self._set_text(progress.text)
-        self.stop_button.setEnabled(True)
         if not self.isVisible():
             self.show()
         self._highlight(progress.sentence, progress.word)
+
+    def closeEvent(self, event: QCloseEvent) -> None:  # noqa: N802 - Qt's navn
+        """Lukkes vinduet (knappen eller krydset), stopper oplæsningen også."""
+        self._stop()
+        event.accept()
 
     def _set_text(self, text: str) -> None:
         self._text = text
