@@ -36,12 +36,13 @@ Dobbeltklik på LaesMed-test.msix → Installér.
 7. I en terminal: "laesmed afinstaller" siger, at Windows klarer det.
 
 Går noget galt, ligger loggen (laesmed.log) under
-%LOCALAPPDATA%\Packages\LaesMedTest_…\
+%LOCALAPPDATA%\Packages\olefrandsen.LsMed_…\
 
 4. Ryd op bagefter (vigtigt)
 ----------------------------
 1. Afinstallér LæsMed under Indstillinger → Apps. Tjek, at sprogmodellerne
-   forsvinder med den.
+   forsvinder med den. Testudgaven har samme navn som Store-udgaven, så
+   Store-udgaven kan ikke installeres, før testudgaven er væk.
 2. Fjern testcertifikatet: tryk Windows+R, skriv certlm.msc, åbn
-   "Betroede personer" → "Certifikater", og slet "LaesMed Test".
+   "Betroede personer" → "Certifikater", og slet "A2BDF8BB-F362-…".
    Ellers stoler computeren fortsat på alt, der er signeret med det.
