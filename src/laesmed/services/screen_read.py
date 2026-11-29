@@ -34,10 +34,13 @@ class ScreenReadService:
         ocr: OCR,
         say: Callable[[str], object],
         stop_reading: Callable[[], None] | None = None,
+        read: Callable[[str], object] | None = None,
     ) -> None:
+        """`say` læser beskeder op. `read` læser den fundne tekst (og må vise den)."""
         self._capture = capture
         self._ocr = ocr
         self._say = say
+        self._read = read or say
         self._stop_reading = stop_reading
 
     def take_screenshot(self) -> bytes | None:
@@ -66,5 +69,8 @@ class ScreenReadService:
         # Selve teksten kun ved fejlfinding (-v): loggen må ikke gemme elevens tekst
         log.info("Fundet %d tegn på skærmen", len(text))
         log.debug("Fundet på skærmen: %r", text[:200])
-        self._say(text or MSG_NO_TEXT)
+        if text:
+            self._read(text)
+        else:
+            self._say(MSG_NO_TEXT)
         return text

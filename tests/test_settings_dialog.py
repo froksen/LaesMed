@@ -281,3 +281,35 @@ def test_no_label_is_clipped(app, hooks, small: bool, typing: bool) -> None:
             assert any(s.viewport().height() < c.sizeHint().height() for s, c in d._pages)
     finally:
         d.close()
+
+
+def test_show_text_checkbox_saves_and_restarts(app, hooks) -> None:
+    h, calls, tmp = hooks
+    d = SettingsDialog(h)
+    assert d.show_text.isChecked() is False  # slået fra som standard
+    d.show_text.setChecked(True)
+    d.accept()
+    assert Config.from_toml((tmp / "config.toml").read_text()).show_text_while_reading is True
+    assert calls["restart"] == 1  # stemmen indlæses med ordtider ved start
+
+
+def test_close_text_when_done_saves_live_and_updates_the_window(app, hooks) -> None:
+    h, calls, tmp = hooks
+    window = []
+    h.set_close_text_when_done = window.append
+    h.config.show_text_while_reading = True
+    d = SettingsDialog(h)
+    assert d.close_text.isChecked() is False  # vinduet bliver åbent som standard
+    d.close_text.setChecked(True)
+    d.accept()
+    assert Config.from_toml((tmp / "config.toml").read_text()).close_text_when_done is True
+    assert window == [True]
+    assert calls["restart"] == 0  # virker med det samme
+
+
+def test_close_text_follows_show_text(app, hooks) -> None:
+    h, _, _ = hooks
+    d = SettingsDialog(h)
+    assert not d.close_text.isEnabled()  # vis teksten er slået fra
+    d.show_text.setChecked(True)
+    assert d.close_text.isEnabled()

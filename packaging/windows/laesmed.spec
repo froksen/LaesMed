@@ -19,6 +19,8 @@ ROOT = HERE.parent.parent
 hiddenimports = collect_submodules(
     "laesmed", filter=lambda name: not name.startswith("laesmed.platform.linux")
 )
+# Vis teksten, mens der læses op: Piper henter onnx inde i en funktion for at få ordtider
+hiddenimports += ["onnx", "piper.patch_voice_with_alignment"]
 
 datas = []
 datas += collect_data_files("laesmed", excludes=["platform/linux/**"])  # ikonerne

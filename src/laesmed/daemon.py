@@ -298,7 +298,7 @@ def _make_tts(cfg: Config):  # noqa: ANN202
         return SilentTTS(cfg.speed)
     model = ensure_voice(cfg.voice, voices_dir())
     log.info("Indlæser stemmen %s", cfg.voice)
-    return PiperEngine(model, speed=cfg.speed)
+    return PiperEngine(model, speed=cfg.speed, word_timing=cfg.show_text_active)
 
 
 def _make_tell_user(
@@ -359,7 +359,7 @@ def _make_pointer_reader(service: ReadAloudService) -> PointerReadService | None
         log.warning("Læs under musen er ikke tilgængelig: %s", exc)
         return None
     threading.Thread(target=provider.prepare, daemon=True, name="pointer-prepare").start()
-    return PointerReadService(provider, say=service.say)
+    return PointerReadService(provider, say=service.say, read=service.read_text)
 
 
 def _make_screen_reader(service: ReadAloudService) -> ScreenReadService | None:
@@ -377,7 +377,9 @@ def _make_screen_reader(service: ReadAloudService) -> ScreenReadService | None:
     except Exception as exc:  # noqa: BLE001
         log.warning("Læs fra skærmen er ikke tilgængelig: %s", exc)
         return None
-    return ScreenReadService(capture, TesseractOCR(), say=service.say, stop_reading=service.stop)
+    return ScreenReadService(
+        capture, TesseractOCR(), say=service.say, stop_reading=service.stop, read=service.read_text
+    )
 
 
 def _run_tray(

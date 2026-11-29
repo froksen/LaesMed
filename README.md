@@ -47,6 +47,7 @@ LæsMed er et gratis læse- og skriveværktøj (LST) til danske elever. Det kør
 | ⬚ | **Læs fra skærmen** | Klik på den **lilla knap** (eller **Ctrl+Alt+B**), og træk en firkant om tekst i et billede, en PDF eller et spil |
 | ✍️ | **Ordforslag** | Forslag ved markøren, mens der skrives – også ved lydret stavning |
 | 🖱️ | **Læs under musen** | Peg med musen og tryk **Ctrl+Alt+1** (ordet), **Ctrl+Alt+2** (sætningen) eller **Ctrl+Alt+3** (herfra og videre). Slås til i indstillingerne |
+| 👀 | **Vis teksten** | Teksten vises i et vindue, mens den læses op, og ordet, der læses, lyser gult (slås til i indstillingerne) |
 | 🗣️ | **Læs mens du skriver** | Ordet læses op ved mellemrum og/eller sætningen ved punktum (slås til i indstillingerne) |
 | 🖱️ | **Læs ved markering** | Dobbeltklik på et ord, og det læses op. Trippelklik læser linjen eller afsnittet (slås til i indstillingerne) |
 | 📄 | **Gør en PDF søgbar** | Klik på den **orange knap**, og vælg en scannet PDF. Der kommer en kopi, hvor teksten kan markeres og læses op. Den gamle PDF bliver ikke ændret |
@@ -123,7 +124,7 @@ Klik på **⋯** i knaplinjen (eller højreklik på det blå ikon ved uret, hvis
 | Fane | Indhold |
 |---|---|
 | **Brug** | Læse op, diktere eller begge dele, og om beskeder fra diktering læses op eller vises på skærmen |
-| **Læs op** | Taletempo (med "Prøv stemmen"), læs ved markering, læs under musen, udklipsholderen |
+| **Læs op** | Taletempo (med "Prøv stemmen"), vis teksten, læs ved markering, læs under musen, udklipsholderen |
 | **Skriv** | Diktering og talemodel, ordforslag, læs mens du skriver |
 | **Knapper** | Knaplinje eller ikoner ved uret, og hvilke knapper der vises |
 | **Start og genveje** | Autostart ved login og oversigt over genvejene |

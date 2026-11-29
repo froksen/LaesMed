@@ -4,10 +4,12 @@ from __future__ import annotations
 
 import logging
 from collections.abc import Iterator
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 
 import numpy as np
+
+from laesmed.tts.word_timing import WordMapper, WordTiming, count_phoneme_words, spoken_words
 
 log = logging.getLogger(__name__)
 
@@ -18,6 +20,9 @@ class SpeechChunk:
 
     audio: np.ndarray  # int16, mono
     sample_rate: int
+    # Kun når ordene skal fremhæves: sætningens tegn i teksten og hvornår hvert ord siges
+    span: tuple[int, int] | None = None
+    words: list[WordTiming] = field(default_factory=list)
 
 
 def ensure_voice(voice: str, directory: Path) -> Path:
@@ -33,11 +38,17 @@ def ensure_voice(voice: str, directory: Path) -> Path:
 
 
 class PiperEngine:
-    def __init__(self, model_path: Path, speed: float = 1.0) -> None:
+    def __init__(self, model_path: Path, speed: float = 1.0, word_timing: bool = False) -> None:
+        """`word_timing`: find ud af, hvornår hvert ord siges (vis teksten, mens der læses).
+
+        Det kræver pakken onnx og gør indlæsningen et halvt sekund langsommere, så det
+        sker kun, når funktionen er slået til. Uden onnx fremhæves kun sætningen.
+        """
         from piper import PiperVoice, SynthesisConfig
 
-        self._voice = PiperVoice.load(model_path)
+        self._voice = PiperVoice.load(model_path, include_alignments=word_timing)
         self._make_config = SynthesisConfig
+        self.word_timing = word_timing
         self.speed = speed
 
     @property
@@ -59,8 +70,26 @@ class PiperEngine:
 
     def synthesize(self, text: str) -> Iterator[SpeechChunk]:
         """Giv lyd sætning for sætning, så oplæsningen kan starte med det samme."""
-        for chunk in self._voice.synthesize(text, syn_config=self._config):
+        if not self.word_timing:
+            for chunk in self._voice.synthesize(text, syn_config=self._config):
+                yield SpeechChunk(audio=chunk.audio_int16_array, sample_rate=chunk.sample_rate)
+            return
+        mapper = WordMapper(text, self._count_spoken)
+        chunks = self._voice.synthesize(text, syn_config=self._config, include_alignments=True)
+        for chunk in chunks:
+            alignments = chunk.phoneme_alignments
+            if alignments:
+                words = spoken_words((a.phoneme, a.num_samples) for a in alignments)
+                span, timings = mapper.next_sentence(words)
+            else:  # stemmen gav ingen tider (fx uden onnx): kun sætningen
+                span, timings = mapper.next_sentence(None, count_phoneme_words([chunk.phonemes]))
             yield SpeechChunk(
                 audio=chunk.audio_int16_array,
                 sample_rate=chunk.sample_rate,
+                span=span,
+                words=timings,
             )
+
+    def _count_spoken(self, word: str) -> int:
+        """Hvor mange ord stemmen gør et ord i teksten til ("123" bliver til tre)."""
+        return count_phoneme_words(self._voice.phonemize(word))

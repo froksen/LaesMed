@@ -43,6 +43,7 @@ from laesmed.config import (
 from laesmed.models.catalog import Kind, of_kind, size_text
 from laesmed.models.store import ModelStore
 from laesmed.platform.base import Autostart, TypingSetup
+from laesmed.ui.reading_window import CLOSE_TEXT_LABEL
 from laesmed.ui.shortcuts import POINTER_ACTIONS, shortcut_for
 from laesmed.ui.typing_setup import OK_COLOR, TypingSetupDialog, all_ok, summary
 
@@ -75,12 +76,14 @@ class SettingsHooks:
     set_read_on_select: Callable[[bool], None] | None = None
     typing_setup: TypingSetup | None = None
     set_view: Callable[[str], None] | None = None  # knaplinje eller ikoner ved uret
+    set_close_text_when_done: Callable[[bool], None] | None = None  # fluebenet i vinduet
 
 
 def needs_restart(old: Config, new: Config) -> bool:
     """Ændringer, der kun kan træde i kraft ved en genstart."""
 
-    # Læs under musen bruger genveje, som kun kan registreres ved start. Et andet brug
+    # Læs under musen bruger genveje, som kun kan registreres ved start. Vis teksten
+    # kræver, at stemmen indlæses med ordtider, og det sker ved start. Et andet brug
     # (kun læs op, kun diktering) ændrer knapper, genveje og måske hvilke modeller der
     # skal hentes: det sker ved start.
     def started_with(cfg: Config) -> tuple:
@@ -91,6 +94,7 @@ def needs_restart(old: Config, new: Config) -> bool:
             cfg.dictation_model,
             cfg.typing_help_enabled,
             cfg.read_at_pointer_active,
+            cfg.show_text_active,  # stemmen indlæses med ordtider (onnx) ved start
         )
 
     return started_with(old) != started_with(new)
@@ -165,6 +169,22 @@ class SettingsDialog(QDialog):
         prow.addStretch()
         prow.addWidget(preview)
         form.addRow("", prow)
+        layout.addWidget(box)
+
+        box = QGroupBox("Følg med i teksten")
+        col = QVBoxLayout(box)
+        self.show_text = QCheckBox("Vis teksten i et vindue, mens den læses op")
+        self.show_text.setChecked(cfg.show_text_while_reading)
+        col.addWidget(self.show_text)
+        col.addWidget(
+            _note("Ordet, der læses, lyser gult. LæsMed starter forfra, når det slås til.")
+        )
+        self.close_text = QCheckBox(CLOSE_TEXT_LABEL)
+        self.close_text.setChecked(cfg.close_text_when_done)
+        self.close_text.setEnabled(cfg.show_text_while_reading)
+        self.show_text.toggled.connect(self.close_text.setEnabled)
+        col.addWidget(self.close_text)
+        col.addWidget(_note("Det kan også vælges nederst i vinduet med teksten."))
         layout.addWidget(box)
 
         box = QGroupBox("Andre måder at få læst op")
@@ -490,6 +510,8 @@ class SettingsDialog(QDialog):
         cfg.use_clipboard_fallback = self.clipboard.isChecked()
         cfg.read_on_select = self.read_on_select.isChecked()
         cfg.read_at_pointer = self.read_at_pointer.isChecked()
+        cfg.show_text_while_reading = self.show_text.isChecked()
+        cfg.close_text_when_done = self.close_text.isChecked()
         cfg.dictation_enabled = self.dictation.isChecked()
         cfg.dictation_model = str(self.model.currentData() or cfg.dictation_model)
         # Ingen talemodel hentet: diktering forbliver valgt, og LæsMed spørger, om
@@ -511,6 +533,8 @@ class SettingsDialog(QDialog):
         if hooks.set_read_on_select is not None:
             hooks.set_read_on_select(new.read_on_select_active)
         hooks.config.view = new.view  # set_icon_visible ser på den valgte visning
+        if hooks.set_close_text_when_done is not None:
+            hooks.set_close_text_when_done(new.close_text_when_done)
         if hooks.set_view is not None and new.view != self._original.view:
             hooks.set_view(new.view)
         for name in ("dikter", "skaerm", "pdf"):

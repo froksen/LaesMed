@@ -5,11 +5,13 @@ from __future__ import annotations
 import logging
 import threading
 from collections.abc import Callable, Iterable
+from dataclasses import dataclass
 from typing import Protocol
 
 from laesmed.platform.base import SelectionProvider
 from laesmed.textutil import normalize_for_speech
 from laesmed.tts.piper_engine import SpeechChunk
+from laesmed.tts.word_timing import word_at
 
 log = logging.getLogger(__name__)
 
@@ -23,7 +25,25 @@ class Synthesizer(Protocol):
 
 
 class AudioPlayer(Protocol):
-    def play(self, chunks: Iterable[SpeechChunk], stop: threading.Event) -> None: ...
+    def play(
+        self,
+        chunks: Iterable[SpeechChunk],
+        stop: threading.Event,
+        on_position: Callable[[SpeechChunk, int], None] | None = None,
+    ) -> None: ...
+
+
+@dataclass(frozen=True)
+class ReadingProgress:
+    """Til vinduet, der viser teksten: hvad der læses, og hvor langt oplæsningen er.
+
+    `text` er None, når oplæsningen er slut. `sentence` og `word` er (start, slut) i
+    `text` (Pythons tegnindeks), eller None, når de ikke kendes endnu.
+    """
+
+    text: str | None
+    sentence: tuple[int, int] | None = None
+    word: tuple[int, int] | None = None
 
 
 class ReadAloudService:
@@ -44,6 +64,7 @@ class ReadAloudService:
         self._worker: threading.Thread | None = None
         self._hint = nothing_selected_hint
         self._listeners: list[Callable[[bool], None]] = []
+        self._progress_listeners: list[Callable[[ReadingProgress], None]] = []
 
     def add_listener(self, callback: Callable[[bool], None]) -> None:
         """Kaldes med True når oplæsning starter og False når den slutter.
@@ -51,6 +72,14 @@ class ReadAloudService:
         Bemærk: kaldes fra en baggrundstråd.
         """
         self._listeners.append(callback)
+
+    def add_progress_listener(self, callback: Callable[[ReadingProgress], None]) -> None:
+        """Følg teksten, mens den læses (vis teksten, mens der læses op).
+
+        Kaldes kun for tekst, eleven har valgt at få læst (ikke beskeder som
+        "Markér noget tekst først"). Bemærk: kaldes fra en baggrundstråd.
+        """
+        self._progress_listeners.append(callback)
 
     @property
     def use_clipboard_fallback(self) -> bool:
@@ -64,8 +93,14 @@ class ReadAloudService:
     def speaking(self) -> bool:
         return self._worker is not None and self._worker.is_alive()
 
-    def say(self, text: str, on_done: Callable[[], None] | None = None) -> bool:
-        """Læs tekst op i baggrunden. Afbryder evt. igangværende oplæsning."""
+    def say(
+        self, text: str, on_done: Callable[[], None] | None = None, show_text: bool = False
+    ) -> bool:
+        """Læs tekst op i baggrunden. Afbryder evt. igangværende oplæsning.
+
+        `show_text`: teksten er valgt af eleven og må vises i vinduet med teksten.
+        Beskeder og ord, der læses mens der skrives, vises ikke.
+        """
         text = normalize_for_speech(text)
         if not text:
             return False
@@ -74,7 +109,10 @@ class ReadAloudService:
             self._stop = threading.Event()
             stop = self._stop
             self._worker = threading.Thread(
-                target=self._run, args=(text, stop, on_done), daemon=True, name="read-aloud"
+                target=self._run,
+                args=(text, stop, on_done, show_text),
+                daemon=True,
+                name="read-aloud",
             )
             self._worker.start()
         return True
@@ -88,7 +126,11 @@ class ReadAloudService:
             if self._hint:
                 self.say(self._hint)
             return False
-        return self.say(text)
+        return self.say(text, show_text=True)
+
+    def read_text(self, text: str) -> bool:
+        """Læs tekst op, som eleven har valgt (fx under musen eller fra skærmen)."""
+        return self.say(text, show_text=True)
 
     def read_new_selection(self, max_chars: int = AUTO_READ_MAX_CHARS) -> bool:
         """Læs en ny markering op uden hjælpebesked og uden udklipsholderen.
@@ -101,7 +143,7 @@ class ReadAloudService:
         if len(text) > max_chars:
             log.info("Markeringen er for lang til at blive læst automatisk (%d tegn)", len(text))
             return False
-        return self.say(text)
+        return self.say(text, show_text=True)
 
     def toggle(self) -> bool:
         """Læs markeret tekst – eller stop, hvis der allerede læses op."""
@@ -124,10 +166,23 @@ class ReadAloudService:
         if self._worker and self._worker is not threading.current_thread():
             self._worker.join(timeout=2)
 
-    def _run(self, text: str, stop: threading.Event, on_done: Callable[[], None] | None) -> None:
+    def _run(
+        self,
+        text: str,
+        stop: threading.Event,
+        on_done: Callable[[], None] | None,
+        show_text: bool = False,
+    ) -> None:
         self._notify(True)
+        follow = show_text and bool(self._progress_listeners)
         try:
-            self._player.play(self._tts.synthesize(text), stop)
+            if follow:
+                self._progress(ReadingProgress(text))
+                self._player.play(
+                    self._tts.synthesize(text), stop, on_position=self._follower(text, stop)
+                )
+            else:
+                self._player.play(self._tts.synthesize(text), stop)
         except Exception:
             log.exception("Fejl under oplæsning")
         finally:
@@ -135,7 +190,32 @@ class ReadAloudService:
                 on_done()
             # Meld kun "slut", hvis ingen nyere oplæsning har overtaget
             if self._stop is stop:
+                if follow:
+                    self._progress(ReadingProgress(None))
                 self._notify(False)
+
+    def _follower(self, text: str, stop: threading.Event) -> Callable[[SpeechChunk, int], None]:
+        """Omsæt afspillerens position til sætning og ord. Meld kun, når de skifter."""
+        last: list[ReadingProgress | None] = [None]
+
+        def on_position(chunk: SpeechChunk, sample: int) -> None:
+            if stop.is_set():
+                return
+            timing = word_at(chunk.words, sample)
+            word = (timing.start, timing.end) if timing else None
+            progress = ReadingProgress(text, chunk.span, word)
+            if progress != last[0]:
+                last[0] = progress
+                self._progress(progress)
+
+        return on_position
+
+    def _progress(self, progress: ReadingProgress) -> None:
+        for callback in self._progress_listeners:
+            try:
+                callback(progress)
+            except Exception:
+                log.exception("Fejl i lytter")
 
     def _notify(self, speaking: bool) -> None:
         for callback in self._listeners:
