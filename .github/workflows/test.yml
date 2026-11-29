@@ -48,6 +48,7 @@ jobs:
           Invoke-WebRequest -OutFile (Join-Path $tessdata "dan.traineddata") `
             -Uri "https://github.com/tesseract-ocr/tessdata_fast/raw/4.1.0/dan.traineddata"
           "TESSDATA_PREFIX=$tessdata" | Out-File -Append -Encoding utf8 $env:GITHUB_ENV
+          "C:\msys64\mingw64in" | Out-File -Append -Encoding utf8 $env:GITHUB_PATH
       - run: uv sync
       - run: uv run pytest -q
         env:
