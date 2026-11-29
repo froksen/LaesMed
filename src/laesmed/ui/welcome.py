@@ -202,6 +202,8 @@ class FirstRunDialog(QDialog):
         row.addWidget(self.speed, 1)
         row.addWidget(QLabel("Hurtig"))
         box.addLayout(row)
+        self.show_text = QCheckBox("Vis teksten i et vindue, mens den læses op")
+        self.show_text.setChecked(cfg.show_text_while_reading)  # slået fra som standard
         self.read_on_select = QCheckBox("Læs op, så snart der markeres tekst med musen")
         self.read_on_select.setChecked(cfg.read_on_select)
         self.read_at_pointer = QCheckBox("Læs under musen med genveje")
@@ -212,6 +214,7 @@ class FirstRunDialog(QDialog):
         self.read_sentence.setChecked(cfg.read_sentence_on_period)
         self.read_typing_note = _note(KEYBOARD_PRIVACY_NOTE)
         for widget in (
+            self.show_text,
             self.read_on_select,
             self.read_at_pointer,
             self.read_word,
@@ -310,6 +313,7 @@ class FirstRunDialog(QDialog):
         cfg.usage = self.usage
         cfg.messages = MESSAGES_SPEAK if self.messages_speak.isChecked() else MESSAGES_SCREEN
         cfg.speed = self.speed.value() / 100
+        cfg.show_text_while_reading = self.show_text.isChecked()
         cfg.read_on_select = self.read_on_select.isChecked()
         cfg.read_at_pointer = self.read_at_pointer.isChecked()
         cfg.read_word_on_space = self.read_word.isChecked()

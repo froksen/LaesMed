@@ -287,6 +287,8 @@ def test_guide_saves_settings(app, tmp_path) -> None:
     autostart = FakeAutostart()
     dialog = Wizard(FakeStore({VOICE.id, "dansk-hurtig"}), cfg, autostart)
     assert dialog.autostart.isChecked()  # foreslået som standard
+    assert not dialog.show_text.isChecked()  # vis teksten er slået fra som standard
+    dialog.show_text.setChecked(True)
     dialog.prediction.setChecked(False)
     dialog.read_sentence.setChecked(True)
     dialog.read_on_select.setChecked(True)
@@ -299,6 +301,7 @@ def test_guide_saves_settings(app, tmp_path) -> None:
     assert not cfg_saved.prediction_enabled and cfg_saved.speed == 0.8
     assert cfg_saved.read_sentence_on_period and cfg_saved.read_on_select
     assert cfg_saved.read_at_pointer and cfg_saved.view == VIEW_TRAY
+    assert cfg_saved.show_text_while_reading
     assert cfg.read_at_pointer  # LæsMed starter med det samme med valgene
 
 
