@@ -1,11 +1,14 @@
 """Fælles hjælp til AT-SPI-testene: en privat D-Bus med AT-SPI og et GTK-testvindue."""
 
+import json
 import os
 import shutil
 import subprocess
 import sys
+import tempfile
 import time
 from contextlib import contextmanager
+from dataclasses import dataclass
 from pathlib import Path
 
 import pytest
@@ -14,10 +17,21 @@ APP = Path(__file__).with_name("gtk_text_window.py")
 BUS_LAUNCHER = "/usr/libexec/at-spi-bus-launcher"
 REGISTRYD = "/usr/libexec/at-spi2-registryd"
 
-# Musens placering (i vinduets koordinater) over ordet "var" i første afsnit og
-# "Næste" i andet
-OVER_VAR = (150, 20)
-OVER_NAESTE = (40, 60)
+
+@dataclass
+class Window:
+    """GTK-testvinduet: dets pid, og hvor testordene står (se gtk_text_window.py)."""
+
+    pid: int
+    points: dict[str, dict[str, list[float]]]
+
+    def window_point(self, name: str) -> tuple[float, float]:
+        x, y = self.points[name]["vindue"]
+        return x, y
+
+    def screen_point(self, name: str) -> tuple[int, int]:
+        x, y = self.points[name]["skaerm"]
+        return round(x), round(y)
 
 
 def system_python() -> str:
@@ -52,7 +66,7 @@ def stop_bus(bus: dict[str, str]) -> None:
 
 @contextmanager
 def atspi_with_window(env: dict[str, str], app_env: dict[str, str]):
-    """Sætter os.environ til `env`, starter AT-SPI og GTK-vinduet og giver vinduets pid.
+    """Sætter os.environ til `env`, starter AT-SPI og GTK-vinduet og giver et `Window`.
 
     `app_env` er de ekstra variabler, kun GTK-vinduet skal have (fx hvilken skærm).
     """
@@ -70,10 +84,16 @@ def atspi_with_window(env: dict[str, str], app_env: dict[str, str]):
         from laesmed.platform.linux.pointer import LinuxPointerText
 
         LinuxPointerText().prepare()  # slå tilgængelighed til, før vinduet åbnes
-        app = subprocess.Popen([system_python(), str(APP)], env={**os.environ, **app_env}, **quiet)
+        positions = Path(tempfile.mkdtemp(prefix="laesmed-gtk-")) / "positioner.json"
+        app_env = {**os.environ, **app_env, "LAESMED_TEST_POSITIONER": str(positions)}
+        app = subprocess.Popen([system_python(), str(APP)], env=app_env, **quiet)
         procs.append(app)
-        time.sleep(2)
-        yield app.pid
+        deadline = time.monotonic() + 15
+        while not positions.exists():
+            if app.poll() is not None or time.monotonic() > deadline:
+                pytest.fail("GTK-testvinduet blev ikke vist")
+            time.sleep(0.2)
+        yield Window(app.pid, json.loads(positions.read_text(encoding="utf-8")))
     finally:
         for proc in reversed(procs):
             proc.terminate()

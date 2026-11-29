@@ -24,9 +24,8 @@ from pathlib import Path
 import pytest
 from atspi_miljoe import (
     BUS_LAUNCHER,
-    OVER_NAESTE,
-    OVER_VAR,
     REGISTRYD,
+    Window,
     atspi_with_window,
     private_bus,
     stop_bus,
@@ -79,8 +78,8 @@ def desktop():
             "XDG_SESSION_TYPE": "wayland",
             "WAYLAND_DISPLAY": socket,
         }
-        with atspi_with_window(env, {"GDK_BACKEND": "wayland", "DISPLAY": ""}) as pid:
-            yield pid
+        with atspi_with_window(env, {"GDK_BACKEND": "wayland", "DISPLAY": ""}) as window:
+            yield window
     finally:
         kwin.terminate()
         kwin.wait(10)
@@ -109,11 +108,12 @@ class _FakeKWin:
         await self._bus.request_name("org.kde.KWin")
         self._Message = Message
 
-    def point_at(self, pid: int, x: float, y: float) -> None:
+    def point_at(self, window: Window, name: str) -> None:
+        x, y = window.window_point(name)
         self.report = {
-            "x": x,
+            "x": x + 0.4,  # KWin giver brøkdele af punkter
             "y": y,
-            "pid": pid,
+            "pid": window.pid,
             "caption": "LæsMed testvindue",
             "clientX": 0,
             "clientY": 0,
@@ -148,14 +148,13 @@ def test_word_sentence_and_from_here(desktop, kwin) -> None:
     from laesmed.platform.linux.pointer import LinuxPointerText
 
     pointer = LinuxPointerText()
-    x, y = OVER_VAR
-    kwin.point_at(desktop, x + 0.4, y)  # KWin giver brøkdele af punkter
+    kwin.point_at(desktop, "var")
     assert pointer.text_at_pointer("ord") == "var"
     assert pointer.text_at_pointer("saetning") == "Den var træt!"
     assert pointer.text_at_pointer("herfra") == (
         "var træt! Så sov den. Næste afsnit kommer her. Og det sidste afsnit."
     )
-    kwin.point_at(desktop, *OVER_NAESTE)
+    kwin.point_at(desktop, "naeste")
     assert pointer.text_at_pointer("ord") == "Næste"
     assert kwin.unloaded and kwin.unloaded[0].startswith("laesmed-mus-")
 
@@ -163,5 +162,5 @@ def test_word_sentence_and_from_here(desktop, kwin) -> None:
 def test_nothing_under_pointer(desktop, kwin) -> None:
     from laesmed.platform.linux.pointer import LinuxPointerText
 
-    kwin.point_at(desktop, 700, 250)  # tom plads i vinduet
+    kwin.point_at(desktop, "tom")
     assert LinuxPointerText().text_at_pointer("ord") is None

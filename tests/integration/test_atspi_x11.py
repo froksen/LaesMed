@@ -18,8 +18,6 @@ from pathlib import Path
 import pytest
 from atspi_miljoe import (
     BUS_LAUNCHER,
-    OVER_NAESTE,
-    OVER_VAR,
     REGISTRYD,
     atspi_with_window,
     private_bus,
@@ -55,8 +53,8 @@ def desktop():
         }
         wayland = os.environ.pop("WAYLAND_DISPLAY", None)
         try:
-            with atspi_with_window(env, {"GDK_BACKEND": "x11"}) as pid:
-                yield pid
+            with atspi_with_window(env, {"GDK_BACKEND": "x11"}) as window:
+                yield window
         finally:
             if wayland is not None:
                 os.environ["WAYLAND_DISPLAY"] = wayland
@@ -73,18 +71,18 @@ def test_x11_word_sentence_and_from_here(desktop) -> None:
     from laesmed.platform.linux.pointer import LinuxPointerText
 
     pointer = LinuxPointerText()
-    _move(*OVER_VAR)
+    _move(*desktop.screen_point("var"))
     assert pointer.text_at_pointer("ord") == "var"
     assert pointer.text_at_pointer("saetning") == "Den var træt!"
     assert pointer.text_at_pointer("herfra") == (
         "var træt! Så sov den. Næste afsnit kommer her. Og det sidste afsnit."
     )
-    _move(*OVER_NAESTE)
+    _move(*desktop.screen_point("naeste"))
     assert pointer.text_at_pointer("ord") == "Næste"
 
 
 def test_x11_nothing_under_pointer(desktop) -> None:
     from laesmed.platform.linux.pointer import LinuxPointerText
 
-    _move(900, 700)
+    _move(*desktop.screen_point("tom"))
     assert LinuxPointerText().text_at_pointer("ord") is None
