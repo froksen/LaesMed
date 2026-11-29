@@ -1,7 +1,7 @@
 """Et lille GTK-vindue med kendt dansk tekst til AT-SPI-testen (kører med systemets Python).
 
 Når vinduet er tegnet, skriver det som JSON, hvor testordene står, til filen i
-LAESMED_TEST_POSITIONER: både i vinduets koordinater (Wayland) og på skærmen (X11).
+LAESMED_TEST_POSITIONER, i vinduets koordinater.
 Så afhænger testen ikke af skrifttype, tema og vinduesramme.
 """
 
@@ -52,16 +52,12 @@ def _report(*_args) -> bool:
     path = os.environ.get("LAESMED_TEST_POSITIONER")
     if not path:
         return False
-    origin = window.get_window().get_origin()
     labels = box.get_children()
     alloc = box.get_allocation()
     points = {name: _word_center(labels[i], word) for name, (i, word) in TARGETS.items()}
     # Tom plads: nederst til højre i vinduets indhold, langt fra teksten
     points["tom"] = box.translate_coordinates(window, alloc.width - 40, alloc.height - 40)
-    data = {
-        name: {"vindue": [x, y], "skaerm": [origin.x + x, origin.y + y]}
-        for name, (x, y) in points.items()
-    }
+    data = {name: [x, y] for name, (x, y) in points.items()}
     tmp = path + ".tmp"
     with open(tmp, "w", encoding="utf-8") as f:
         json.dump(data, f)
