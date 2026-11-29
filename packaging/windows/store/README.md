@@ -8,7 +8,7 @@ certifikat (det skal der til den almindelige Setup.exe).
 
 | Fil | Hvad |
 |---|---|
-| `identitet.toml` | Pakkens navn, udgiver og visningsnavn. **Pladsholdere**, til navnet er reserveret |
+| `identitet.toml` | Pakkens navn, udgiver og visningsnavn fra Partner Center |
 | `AppxManifest.xml.in` | Manifestet: mikrofon, `runFullTrust`, start ved login (StartupTask) og kommandoen `laesmed` |
 | `make_msix.py` | Udfylder manifestet, laver logoerne og omsætter versionen (Store kræver, at sidste tal er 0) |
 | `../build-msix.ps1` | Bygger `dist\LaesMed-<version>.msix` ud fra `dist\LaesMed` |
