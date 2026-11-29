@@ -1,0 +1,37 @@
+name: Ordliste
+
+# Bygger ordlisten til ordforslag (src/laesmed/ordmotor/data/ordliste.json) med
+# Hunspell og den danske ordbog fra LibreOffice (samme som Windows fik før).
+# Hent artefaktet "ordliste", læg filen i repoet, og commit den.
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "scripts/byg_ordliste.py"
+      - "src/laesmed/ordmotor/lexicon.py"
+      - ".github/workflows/ordliste.yml"
+
+jobs:
+  byg:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - name: Hunspell og den danske ordbog
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q hunspell
+          mkdir -p "$RUNNER_TEMP/ordbog"
+          for ext in aff dic; do
+            curl -fsSL -o "$RUNNER_TEMP/ordbog/da_DK.$ext" \
+              "https://raw.githubusercontent.com/LibreOffice/dictionaries/master/da_DK/da_DK.$ext"
+          done
+          echo "DICPATH=$RUNNER_TEMP/ordbog" >> "$GITHUB_ENV"
+      - run: uv sync
+      - run: uv run python scripts/byg_ordliste.py
+      - name: Er den i repoet den samme?
+        run: test -z "$(git status --porcelain -- src/laesmed/ordmotor/data)" || echo "::notice::Ordlisten er ændret. Hent artefaktet og commit det."
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ordliste
+          path: src/laesmed/ordmotor/data/ordliste.json

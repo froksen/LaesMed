@@ -177,7 +177,7 @@ winget bruger det samme installationsprogram og kan også opdatere LæsMed
 (`winget upgrade OleFrandsen.LaesMed`). Det er praktisk for skolens IT, fordi det kan
 køres på mange computere på én gang.
 
-- Hunspell (dansk ordbog) og Tesseract (læs fra skærmen) følger med. Der skal ikke
+- Tesseract (læs fra skærmen) og ordlisten til ordforslag følger med. Der skal ikke
   installeres andet.
 - LæsMed er ikke signeret endnu. Windows kan derfor vise "Windows beskyttede din pc".
   Klik på **Flere oplysninger** og derefter **Kør alligevel**. Er Smart App Control slået til,
@@ -194,7 +194,7 @@ sudo dnf install ./laesmed-*.x86_64.rpm
 ```
 
 RPM'en medbringer sin egen Python 3.13 og alle Python-pakker i `/opt/laesmed`, og den
-trækker systemværktøjerne (Tesseract, Hunspell, IBus, wl-clipboard m.fl.) ind via dnf.
+trækker systemværktøjerne (Tesseract, IBus, wl-clipboard m.fl.) ind via dnf.
 Start **LæsMed** fra programmenuen.
 
 Efter velkomstguiden (se [Første start](#første-start)):
@@ -307,7 +307,7 @@ testes på alle systemer.
 Kør fra kildekoden på Fedora KDE:
 
 ```bash
-sudo dnf install wl-clipboard portaudio tesseract tesseract-langpack-dan hunspell-da ibus at-spi2-core xdotool
+sudo dnf install wl-clipboard portaudio tesseract tesseract-langpack-dan ibus at-spi2-core xdotool
 pip install --user uv
 git clone https://github.com/froksen/LaesMed.git laesmed && cd laesmed
 uv sync
@@ -341,7 +341,7 @@ GitHub Actions ved en tag (`v0.3.0`) og lægges på udgivelsen. **RPM'en** bygge
 GitHub Actions i en Fedora-container, der afprøver, at den kan installeres med dnf. Lokalt:
 `packaging/linux/build-rpm.sh` (kræver `rpm-build`).
 
-Windows lokalt (kræver Inno Setup 6, og MSYS2 for at få Hunspell og Tesseract med):
+Windows lokalt (kræver Inno Setup 6, og MSYS2 for at få Tesseract med):
 
 ```powershell
 powershell -File packaging\windows\build-installer.ps1                            # Setup.exe og zip-filen i dist\

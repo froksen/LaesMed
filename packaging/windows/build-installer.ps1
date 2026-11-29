@@ -4,7 +4,7 @@
 # Kræver uv og Inno Setup 6 (winget install JRSoftware.InnoSetup).
 # Brug (fra repoets rod eller herfra):  powershell -File packaging\windows\build-installer.ps1
 # -SkipInstaller bygger kun programmappen dist\LaesMed\ (uden Inno Setup).
-# Hunspell og Tesseract kommer med, hvis MSYS2 findes (se fetch-tools.ps1). -NoTools springer dem over.
+# Tesseract kommer med, hvis MSYS2 findes (se fetch-tools.ps1). -NoTools springer det over.
 param([switch]$SkipInstaller, [switch]$NoTools, [string]$Msys = "C:\msys64")
 
 $ErrorActionPreference = "Stop"
@@ -51,12 +51,12 @@ uv run --group windows-build python -m PyInstaller --noconfirm --clean `
   --distpath dist --workpath (Join-Path $build "pyinstaller") packaging\windows\laesmed.spec
 if ($LASTEXITCODE) { throw "PyInstaller fejlede" }
 
-Write-Host "== Hunspell og Tesseract"
+Write-Host "== Tesseract"
 if (-not $NoTools -and (Test-Path (Join-Path $Msys "usr\bin\pacman.exe"))) {
   & (Join-Path $here "fetch-tools.ps1") -Msys $Msys
   Copy-Item -Recurse (Join-Path $build "tools") (Join-Path $root "dist\LaesMed\tools")
 } else {
-  Write-Warning "Uden Hunspell og Tesseract: ordforslag uden navne med stort, og læs fra skærmen kræver, at Tesseract installeres"
+  Write-Warning "Uden Tesseract: læs fra skærmen kræver, at Tesseract installeres"
 }
 
 Write-Host "== Røgtest: kan programmet starte og svare?"

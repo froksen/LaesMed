@@ -1,6 +1,6 @@
 # Installer LaesMed paa Windows uden administrator: hent zip-filen fra den nyeste
 # udgivelse, pak den ud i %LOCALAPPDATA%\Programs\LaesMed, og laeg en genvej i
-# startmenuen. Hunspell og Tesseract foelger med i zip-filen.
+# startmenuen. Tesseract foelger med i zip-filen.
 #
 # Installer (i PowerShell):
 #   irm https://github.com/froksen/LaesMed/releases/latest/download/install.ps1 | iex

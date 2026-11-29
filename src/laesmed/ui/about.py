@@ -128,7 +128,7 @@ PROJECTS: list[tuple[str, list[Project]]] = [
             ),
             Project(
                 "Hunspell",
-                "slår ord op i ordbogen, fx navne som København",
+                "fandt de rigtige ord til ordlisten, fx navne som København",
                 "GPL-2.0+ / LGPL-2.1+ / MPL-1.1",
                 "https://hunspell.github.io",
             ),
@@ -227,7 +227,7 @@ PROJECTS: list[tuple[str, list[Project]]] = [
             ),
             Project(
                 "MSYS2",
-                "Hunspell og Tesseract til Windows",
+                "Tesseract til Windows",
                 "BSD-3-Clause",
                 "https://www.msys2.org",
             ),

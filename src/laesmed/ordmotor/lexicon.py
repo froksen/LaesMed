@@ -4,7 +4,10 @@
 * Filter og store bogstaver: den danske Hunspell-ordbog (Stavekontrolden.dk),
   så engelske ord, tal og stavefejl fra internettet ikke bliver foreslået.
 
-Listen bygges én gang og gemmes som JSON.
+Listen bygges, når LæsMed udgives (scripts/byg_ordliste.py), og følger med i
+pakken (data/ordliste.json). Så skal Hunspell ikke køre hos eleven, hvor fx
+Smart App Control på Windows kan blokere den. Mangler den medfølgende liste, eller
+er den fra en anden version af koden, bygges listen som før hos eleven og gemmes.
 """
 
 from __future__ import annotations
@@ -21,6 +24,11 @@ log = logging.getLogger(__name__)
 
 LEXICON_VERSION = 1
 MAX_WORDS = 100_000
+BUNDLED = Path(__file__).with_name("data") / "ordliste.json"
+SOURCES = (
+    "Hyppigheder fra wordfreq (data CC-BY-SA-4.0), filtreret med den danske ordbog "
+    "fra Stavekontrolden.dk (GPL-2.0+ / LGPL-2.1+ / MPL-1.1) og Hunspell."
+)
 _WORD = re.compile(r"[a-zæøåéü]+(?:-[a-zæøåéü]+)?")
 
 
@@ -94,31 +102,42 @@ def build_entries() -> list[Entry]:
     return entries
 
 
-def load_entries(cache: Path) -> list[Entry]:
+def _read(path: Path) -> tuple[list[Entry], bool] | None:
+    """Ordene og om de er filtreret med Hunspell (None = mangler eller forældet)."""
     try:
-        raw = json.loads(cache.read_text(encoding="utf-8"))
-        # En ordliste uden Hunspell bygges igen, når Hunspell er kommet til
-        stale = not raw.get("hunspell", True) and hunspell_command() is not None
-        if raw.get("version") == LEXICON_VERSION and not stale:
-            return [Entry(w, z) for w, z in raw["words"]]
-    except (OSError, ValueError, KeyError):
-        pass
+        raw = json.loads(path.read_text(encoding="utf-8"))
+        if raw.get("version") != LEXICON_VERSION:
+            return None
+        return [Entry(w, z) for w, z in raw["words"]], raw.get("hunspell", True)
+    except (OSError, ValueError, KeyError, TypeError):
+        return None
+
+
+def write_entries(path: Path, entries: list[Entry], filtered: bool) -> None:
+    """Gem listen med ét ord pr. linje, så ændringer kan læses i git."""
+    head = json.dumps(
+        {"version": LEXICON_VERSION, "hunspell": filtered, "kilder": SOURCES},
+        ensure_ascii=False,
+        indent=1,
+    )
+    words = ",\n".join(json.dumps([e.word, round(e.zipf, 2)], ensure_ascii=False) for e in entries)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_suffix(".tmp")
+    tmp.write_text(f'{head[:-2]},\n "words": [\n{words}\n ]\n}}\n', encoding="utf-8")
+    tmp.replace(path)
+
+
+def load_entries(cache: Path) -> list[Entry]:
+    bundled = _read(BUNDLED)
+    if bundled is not None and bundled[1]:
+        return bundled[0]
+    cached = _read(cache)
+    # En ordliste uden Hunspell bygges igen, når Hunspell er kommet til
+    if cached is not None and (cached[1] or hunspell_command() is None):
+        return cached[0]
     log.info("Bygger ordliste …")
     filtered = hunspell_command() is not None
     entries = build_entries()
-    cache.parent.mkdir(parents=True, exist_ok=True)
-    tmp = cache.with_suffix(".tmp")
-    tmp.write_text(
-        json.dumps(
-            {
-                "version": LEXICON_VERSION,
-                "hunspell": filtered,
-                "words": [[e.word, round(e.zipf, 2)] for e in entries],
-            },
-            ensure_ascii=False,
-        ),
-        encoding="utf-8",
-    )
-    tmp.replace(cache)
+    write_entries(cache, entries, filtered)
     log.info("Ordliste klar: %d ord", len(entries))
     return entries

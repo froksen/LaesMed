@@ -24,8 +24,6 @@ Requires:       wl-clipboard
 Requires:       portaudio
 Requires:       tesseract
 Requires:       tesseract-langpack-dan
-Requires:       hunspell
-Requires:       hunspell-da
 Requires:       ibus
 Requires:       ibus-panel
 Requires:       python3-gobject

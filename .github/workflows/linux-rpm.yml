@@ -12,6 +12,7 @@ on:
     paths:
       - "packaging/linux/**"
       - ".github/workflows/linux-rpm.yml"
+      - "src/laesmed/ordmotor/data/**"
       - "pyproject.toml"
       - "uv.lock"
   workflow_dispatch:
@@ -44,10 +45,12 @@ jobs:
       - name: Afprøv RPM-filen (installér med dnf og start)
         run: |
           rpm -qip build/rpm/*.rpm
-          # dnf henter også afhængighederne (tesseract, hunspell, ibus …), så de skal findes i Fedora
+          # dnf henter også afhængighederne (tesseract, ibus …), så de skal findes i Fedora
           dnf -y -q install build/rpm/*.rpm
           laesmed --help
           /opt/laesmed/python/bin/python3 -c "import laesmed.daemon, piper, faster_whisper, PySide6.QtCore; print('LæsMeds moduler kan indlæses')"
+          # Ordlisten til ordforslag følger med (Hunspell er ikke længere en afhængighed)
+          /opt/laesmed/python/bin/python3 -c "from laesmed.ordmotor import lexicon; assert lexicon._read(lexicon.BUNDLED)[1]; print('Ordlisten følger med')"
           test -f /usr/share/applications/dk.laesmed.LaesMed.desktop
       - uses: actions/upload-artifact@v4
         with:

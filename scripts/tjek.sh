@@ -18,7 +18,4 @@ else
   echo "== AT-SPI-testen springes over (Xvfb eller xdotool mangler)"
 fi
 
-if ! command -v hunspell >/dev/null; then
-  echo "ADVARSEL: hunspell mangler, så ordforslagstesten med København fejler her" >&2
-fi
 echo "Alt i orden"
