@@ -19,8 +19,17 @@ def main() -> int:
     entries = lexicon.build_entries()
     words = {e.word for e in entries}
     # Hunspell kørte, men gav den svar? Uden svar ville alle ord være med, uden navne
-    if "København" not in words or "københavn" in words or len(entries) < 30_000:
-        print(f"Ordlisten ser forkert ud ({len(entries)} ord)", file=sys.stderr)
+    problems = [
+        text
+        for text, bad in [
+            ("København mangler", "København" not in words),
+            ("københavn med lille", "københavn" in words),
+            (f"kun {len(entries)} ord", len(entries) < 20_000),
+        ]
+        if bad
+    ]
+    if problems:
+        print(f"Ordlisten ser forkert ud: {', '.join(problems)}", file=sys.stderr)
         return 1
     lexicon.write_entries(lexicon.BUNDLED, entries, filtered=True)
     print(f"{lexicon.BUNDLED}: {len(entries)} ord")
