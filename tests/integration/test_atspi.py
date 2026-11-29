@@ -44,7 +44,11 @@ pytestmark = pytest.mark.skipif(
 
 @pytest.fixture(scope="module")
 def desktop():
-    runtime = os.environ.get("XDG_RUNTIME_DIR") or tempfile.mkdtemp(prefix="laesmed-xdg-")
+    # En privat runtime-mappe. AT-SPI-bussen lægger sin sokkel i
+    # $XDG_RUNTIME_DIR/at-spi/bus_0 og ville ellers overskrive brugerens rigtige,
+    # så læs under musen holder op med at virke i brugerens session.
+    runtime = tempfile.mkdtemp(prefix="laesmed-xdg-")
+    real_atspi = _atspi_sockets(os.environ.get("XDG_RUNTIME_DIR"))
     socket = f"laesmed-test-{os.getpid()}"
     config = tempfile.TemporaryDirectory(prefix="laesmed-kwin-")
     # KWin får sin egen bus og en tom opsætning, så brugerens rigtige session og
@@ -86,6 +90,23 @@ def desktop():
         stop_bus(test_bus)
         stop_bus(kwin_bus)
         config.cleanup()
+        # Portaltjenester, som GTK har startet, kan have mapper monteret et øjeblik endnu
+        for _ in range(20):
+            shutil.rmtree(runtime, ignore_errors=True)
+            if not Path(runtime).exists():
+                break
+            time.sleep(0.25)
+    assert _atspi_sockets(os.environ.get("XDG_RUNTIME_DIR")) == real_atspi, (
+        "testen har rørt brugerens rigtige AT-SPI-bus"
+    )
+
+
+def _atspi_sockets(runtime: str | None) -> dict[str, int]:
+    """Soklerne i en runtime-mappes at-spi/ (navn og inode), så vi kan se, om de er rørt."""
+    folder = Path(runtime or "/nonexistent") / "at-spi"
+    if not folder.is_dir():
+        return {}
+    return {f.name: f.stat().st_ino for f in folder.iterdir()}
 
 
 class _FakeKWin:

@@ -69,6 +69,7 @@ def atspi_with_window(env: dict[str, str], app_env: dict[str, str]):
     old = {k: os.environ.get(k) for k in env}
     os.environ.update(env)
     procs: list[subprocess.Popen] = []
+    tmp = tempfile.TemporaryDirectory(prefix="laesmed-gtk-")
     try:
         quiet = {"stdout": subprocess.DEVNULL, "stderr": subprocess.DEVNULL}
         procs.append(subprocess.Popen([BUS_LAUNCHER, "--launch-immediately"], **quiet))
@@ -80,7 +81,7 @@ def atspi_with_window(env: dict[str, str], app_env: dict[str, str]):
         from laesmed.platform.linux.pointer import LinuxPointerText
 
         LinuxPointerText().prepare()  # slå tilgængelighed til, før vinduet åbnes
-        positions = Path(tempfile.mkdtemp(prefix="laesmed-gtk-")) / "positioner.json"
+        positions = Path(tmp.name) / "positioner.json"
         app_env = {**os.environ, **app_env, "LAESMED_TEST_POSITIONER": str(positions)}
         app = subprocess.Popen([system_python(), str(APP)], env=app_env, **quiet)
         procs.append(app)
@@ -93,6 +94,7 @@ def atspi_with_window(env: dict[str, str], app_env: dict[str, str]):
     finally:
         for proc in reversed(procs):
             proc.terminate()
+        tmp.cleanup()
         for key, value in old.items():
             if value is None:
                 os.environ.pop(key, None)
