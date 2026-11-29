@@ -47,6 +47,9 @@ testcertifikat, installerer den, kører `laesmed --help` og tjekker, at
    - **Skærmbilleder:** de seks billeder i `skaermbilleder/` (1720x960, Store kræver
      mindst 1366x768). Lav dem igen med `uv run python scripts/readme_billeder.py --store`
      på Windows, når brugerfladen ændres.
+   - **Store logos** (valgfrit): plakaten og boksen i `butikslogoer/`. Lav dem igen med
+     `uv run python packaging/windows/store/make_butikslogoer.py`, når ikonet ændres.
+     De mindre *Store display images* kan springes over: så bruges pakkens logoer.
    - **Begrundelse for `runFullTrust`** og **noter til kontrollanterne**: se nedenfor.
    - **Synlighed** (under *Priser og tilgængelighed*): vælg den første gang, at appen
      **ikke kan findes ved søgning**, men kun med et direkte link. Så kan Store-udgaven
