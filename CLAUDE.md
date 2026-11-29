@@ -72,8 +72,12 @@ ikke tænkes ind. En Mac-version kan komme senere. Alt styresystemspecifikt ligg
   annotationerne.
 - Genveje fra portalen kaldes i portal-trådens asyncio-løkke. Arbejde, der venter
   (AT-SPI, Ctrl+C), skal i en egen tråd, ellers fejler `asyncio.run`.
-- AT-SPI-integrationstesten kræver systemets Python med `gi` (ikke venv'ens), Xvfb,
-  xdotool, dbus-launch og at-spi2-core. Kør med `LAESMED_ATSPI_TEST=1`.
+- AT-SPI-integrationstesten (`tests/integration/test_atspi.py`) kører på Wayland med en
+  hovedløs KWin (`kwin_wayland --virtual`) og kræver systemets Python med `gi` (ikke
+  venv'ens), dbus-daemon og at-spi2-core. Brug ikke Xorg (Xvfb, xdotool, dbus-launch) i
+  test. Kør med `LAESMED_ATSPI_TEST=1`.
+- På en privat D-Bus skal testen selv starte `at-spi2-registryd`. Ellers forsøger bussen
+  at starte den via systemd, som hører til brugerens rigtige session, og det fejler.
 
 ### Brugerflade (Qt)
 - **Brug aldrig `QLabel.setWordWrap(True)`** i indstillingsvinduet. Qt gætter så vinduets

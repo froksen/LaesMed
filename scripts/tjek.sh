@@ -11,11 +11,11 @@ uv run ruff format --check .
 echo "== pytest (også vagten mod Windows-fejl i tests/test_platform_imports.py)"
 QT_QPA_PLATFORM=offscreen uv run pytest -q
 
-if command -v Xvfb >/dev/null && command -v xdotool >/dev/null; then
-  echo "== læs under musen mod rigtig AT-SPI"
+if command -v kwin_wayland >/dev/null; then
+  echo "== læs under musen mod rigtig AT-SPI på Wayland (hovedløs KWin)"
   LAESMED_ATSPI_TEST=1 uv run pytest -q tests/integration/test_atspi.py
 else
-  echo "== AT-SPI-testen springes over (Xvfb eller xdotool mangler)"
+  echo "== AT-SPI-testen springes over (kwin_wayland mangler)"
 fi
 
 echo "Alt i orden"
