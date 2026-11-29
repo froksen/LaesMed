@@ -10,6 +10,7 @@ on:
     paths:
       - "packaging/windows/**"
       - "src/laesmed/platform/windows/store.py"
+      - "src/laesmed/ordmotor/data/**"
       - ".github/workflows/windows-installer.yml"
       - "pyproject.toml"
       - "uv.lock"
@@ -46,9 +47,10 @@ jobs:
           if ($proc.ExitCode -ne 0) { throw "Installationen fejlede ($($proc.ExitCode))" }
           $exe = "$env:LOCALAPPDATA\Programs\LaesMed\LaesMed.exe"
           if (-not (Test-Path $exe)) { throw "LaesMed.exe blev ikke installeret i brugerens mappe" }
-          foreach ($tool in "hunspell\hunspell.exe", "tesseract\tesseract.exe") {
-            if (-not (Test-Path "$env:LOCALAPPDATA\Programs\LaesMed\tools\$tool")) { throw "$tool mangler" }
-          }
+          $tools = "$env:LOCALAPPDATA\Programs\LaesMed\tools"
+          if (-not (Test-Path "$tools\tesseract\tesseract.exe")) { throw "tesseract mangler" }
+          # Ordlisten følger med programmet, så Hunspell skal ikke køre hos eleven
+          if (Test-Path "$tools\hunspell") { throw "Hunspell skal ikke længere følge med" }
           $proc = Start-Process $exe -ArgumentList "--help" -PassThru -Wait
           if ($proc.ExitCode -ne 0) { throw "LaesMed.exe --help fejlede" }
           $uninstall = "$env:LOCALAPPDATA\Programs\LaesMed\unins000.exe"
@@ -60,7 +62,7 @@ jobs:
           $dest = Join-Path $env:RUNNER_TEMP "zip-test"
           Expand-Archive $zip.FullName -DestinationPath $dest
           $exe = Join-Path $dest "LaesMed\LaesMed.exe"
-          foreach ($file in "LaesMed.exe", "tools\hunspell\hunspell.exe", "tools\tesseract\tesseract.exe") {
+          foreach ($file in "LaesMed.exe", "tools\tesseract\tesseract.exe", "_internal\laesmed\ordmotor\data\ordliste.json") {
             if (-not (Test-Path (Join-Path $dest "LaesMed\$file"))) { throw "$file mangler i zip-filen" }
           }
           $proc = Start-Process $exe -ArgumentList "--help" -PassThru -Wait
@@ -73,7 +75,7 @@ jobs:
           # Windows PowerShell 5.1, ligesom på elevernes pc'er
           powershell -NoProfile -ExecutionPolicy Bypass -File packaging\windows\install.ps1 -Zip $zip -Mappe $dest -IkkeStart
           if ($LASTEXITCODE) { throw "install.ps1 fejlede" }
-          foreach ($file in "LaesMed.exe", "install.ps1", "tools\hunspell\hunspell.exe") {
+          foreach ($file in "LaesMed.exe", "install.ps1", "tools\tesseract\tesseract.exe") {
             if (-not (Test-Path (Join-Path $dest $file))) { throw "$file blev ikke installeret" }
           }
           $run = (Get-ItemProperty "HKCU:\Software\Microsoft\Windows\CurrentVersion\Run").LaesMed

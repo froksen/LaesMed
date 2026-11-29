@@ -80,6 +80,7 @@ def test_word_list_without_hunspell_is_rebuilt_when_hunspell_arrives(tmp_path, m
         encoding="utf-8",
     )
     built = [lexicon.Entry("skole", 5.0)]
+    monkeypatch.setattr(lexicon, "BUNDLED", tmp_path / "findes-ikke.json")
     monkeypatch.setattr(lexicon, "build_entries", lambda: built)
     monkeypatch.setattr(lexicon, "hunspell_command", lambda: None)
     assert [e.word for e in lexicon.load_entries(cache)] == ["hus"]  # stadig uden Hunspell

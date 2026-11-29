@@ -1,9 +1,12 @@
-"""Programmer, der følger med Windows-installeren (Hunspell og Tesseract).
+"""Programmer, der følger med Windows-installeren (Tesseract).
 
 Installeren lægger dem i en tools-mappe ved siden af LaesMed.exe:
 
-    tools\\hunspell\\hunspell.exe   + da_DK.aff og da_DK.dic
     tools\\tesseract\\tesseract.exe + tessdata\\dan.traineddata
+
+Hunspell følger ikke længere med: ordlisten til ordforslag er bygget på forhånd.
+Ældre installationer kan stadig have tools\\hunspell, og den bruges så, hvis
+ordlisten skal bygges igen.
 
 Uden installeren (udviklingsmappen, RPM) bruges systemets programmer som før.
 """

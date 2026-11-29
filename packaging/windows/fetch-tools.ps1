@@ -1,4 +1,7 @@
-﻿# Hent Hunspell og Tesseract med dansk ordbog og sprogmodel til Windows-installeren.
+﻿# Hent Tesseract med dansk sprogmodel til Windows-installeren.
+#
+# Hunspell følger ikke længere med: ordlisten til ordforslag bygges på forhånd
+# (scripts/byg_ordliste.py) og ligger i programmet.
 #
 # Programmerne hentes fra MSYS2 (findes på GitHubs Windows-maskiner i C:\msys64).
 # Hver .exe kopieres med de DLL'er, den bruger, til packaging\windows\build\tools\.
@@ -12,13 +15,12 @@ $bin = Join-Path $Msys "mingw64\bin"
 $pacman = Join-Path $Msys "usr\bin\pacman.exe"
 if (-not (Test-Path $pacman)) { throw "MSYS2 findes ikke i $Msys" }
 
-# Dansk ordbog fra LibreOffice og den hurtige danske sprogmodel til Tesseract
-$dictUrl = "https://raw.githubusercontent.com/LibreOffice/dictionaries/master/da_DK"
+# Den hurtige danske sprogmodel til Tesseract
 $tessdataUrl = "https://github.com/tesseract-ocr/tessdata_fast/raw/4.1.0"
 
 Write-Host "== MSYS2-pakker"
 & $pacman -Sy --noconfirm --needed `
-  mingw-w64-x86_64-hunspell mingw-w64-x86_64-tesseract-ocr mingw-w64-x86_64-ntldd
+  mingw-w64-x86_64-tesseract-ocr mingw-w64-x86_64-ntldd
 if ($LASTEXITCODE) { throw "pacman fejlede" }
 
 function Copy-WithDlls([string]$exe, [string]$dest) {
@@ -36,13 +38,6 @@ function Copy-WithDlls([string]$exe, [string]$dest) {
 
 if (Test-Path $tools) { Remove-Item -Recurse -Force $tools }
 
-Write-Host "== Hunspell + dansk ordbog"
-$hunspell = Join-Path $tools "hunspell"
-Copy-WithDlls "hunspell.exe" $hunspell
-foreach ($ext in "aff", "dic") {
-  Invoke-WebRequest -OutFile (Join-Path $hunspell "da_DK.$ext") -Uri "$dictUrl/da_DK.$ext"
-}
-
 Write-Host "== Tesseract + dansk sprogmodel"
 $tesseract = Join-Path $tools "tesseract"
 Copy-WithDlls "tesseract.exe" $tesseract
@@ -56,8 +51,6 @@ foreach ($lang in "dan", "osd") {
 @"
 Programmer, der følger med LæsMed, og deres licenser:
 
-hunspell\   Hunspell (MPL 1.1 / GPL 2 / LGPL 2.1) - https://hunspell.github.io
-            Dansk ordbog fra LibreOffice (GPL 2) - https://github.com/LibreOffice/dictionaries
 tesseract\  Tesseract OCR (Apache 2.0) - https://github.com/tesseract-ocr/tesseract
             Leptonica (BSD 2) og andre biblioteker fra MSYS2 - https://www.msys2.org
             Sprogmodeller fra tessdata_fast (Apache 2.0) - https://github.com/tesseract-ocr/tessdata_fast
@@ -67,8 +60,6 @@ tesseract\  Tesseract OCR (Apache 2.0) - https://github.com/tesseract-ocr/tesser
 
 Write-Host "== Røgtest uden MSYS2 i PATH"
 $env:PATH = "$env:SystemRoot\System32;$env:SystemRoot"
-$word = "hus" | & (Join-Path $hunspell "hunspell.exe") -d (Join-Path $hunspell "da_DK") -G
-if ($LASTEXITCODE -or "$word" -notmatch "hus") { throw "Hunspell virker ikke uden MSYS2 ($word)" }
 & (Join-Path $tesseract "tesseract.exe") --tessdata-dir $tessdata --list-langs
 if ($LASTEXITCODE) { throw "Tesseract virker ikke uden MSYS2" }
 Write-Host "Færdig: $tools"

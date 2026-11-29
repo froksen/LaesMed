@@ -63,7 +63,7 @@ testcertifikat, installerer den, kører `laesmed --help` og tjekker, at
 > LæsMed is a desktop application built with Python and Qt (not a UWP app). It needs
 > full trust to read selected text (UI Automation), insert dictated text into the active
 > application (SendInput), register global hotkeys, show a toolbar on top of other
-> windows and run the bundled Tesseract and Hunspell tools.
+> windows and run the bundled Tesseract tool.
 
 ## Noter til kontrollanterne (engelsk, til Partner Center)
 
@@ -136,7 +136,11 @@ gælder i alt 113 filer i pakken (LaesMed.exe, Hunspell, Tesseract og en del Pyt
 de fleste kender Windows og lader køre. Med Microsoft Stores signatur er det
 sandsynligvis anderledes, men det er ikke afprøvet. Gør appen *skjult* i Partner Center
 først, og afprøv Store-udgaven på en pc med Smart App Control, før den bliver offentlig.
-Bliver Hunspell og Tesseract stadig blokeret, skal de signeres eller erstattes.
+Bliver Tesseract stadig blokeret, skal den signeres eller erstattes.
+
+**Hunspell følger ikke længere med.** Ordlisten til ordforslag bygges, når LæsMed
+udgives (`scripts/byg_ordliste.py`), og ligger i pakken. Så filtreres den altid, også
+når Smart App Control er slået til.
 
 ## Ikke afprøvet endnu
 

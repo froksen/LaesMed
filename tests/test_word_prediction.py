@@ -44,6 +44,7 @@ def test_corrupt_learned_file_is_ignored(tmp_path, monkeypatch) -> None:
 
 
 def test_lexicon_cache_roundtrip(tmp_path, monkeypatch) -> None:
+    monkeypatch.setattr(lexicon, "BUNDLED", tmp_path / "findes-ikke.json")
     monkeypatch.setattr(lexicon, "build_entries", lambda: [Entry("hej", 5.0)])
     cache = tmp_path / "ordliste.json"
     assert lexicon.load_entries(cache) == [Entry("hej", 5.0)]
