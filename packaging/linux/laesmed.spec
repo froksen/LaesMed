@@ -57,6 +57,10 @@ cp -a %{stage}/. %{buildroot}/
 /usr/bin/gtk-update-icon-cache -q %{_datadir}/icons/hicolor &>/dev/null || :
 
 %changelog
+* Sun Nov 29 2026 Ole Frandsen - 0.4.1.1-1
+- Ordlisten til ordforslag følger med programmet. Hunspell er ikke længere en afhængighed
+- Microsoft Store: rigtig pakkeidentitet, start ved login uden pywinrt, skærmbilleder og logoer
+
 * Sat Nov 28 2026 Ole Frandsen - 0.4.1.0-1
 - Programmet hedder nu LæsMed (før Ordhjælp). Indstillinger og autostart flyttes med
 - Repoet hedder nu LaesMed (links og installationsscript)
