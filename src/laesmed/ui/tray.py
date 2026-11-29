@@ -163,7 +163,12 @@ class TrayApp:
         if settings is not None and settings.config.show_text_active:
             from laesmed.ui.reading_window import ReadingWindow
 
-            self.reading_window = ReadingWindow(stop=service.stop)
+            self.reading_window = ReadingWindow(
+                stop=service.stop,
+                close_when_done=settings.config.close_text_when_done,
+                on_close_when_done_changed=self._save_close_text_when_done,
+            )
+            settings.set_close_text_when_done = self.reading_window.set_close_when_done
             self._bridge.reading_progress.connect(self.reading_window.update_progress)
             service.add_progress_listener(self._bridge.reading_progress.emit)
         if ui_actions is not None:
@@ -393,6 +398,14 @@ class TrayApp:
         self.toolbar.set_button_visible(name, visible)
 
     # -- knaplinje eller ikoner ved uret ----------------------------------
+    def _save_close_text_when_done(self, enabled: bool) -> None:
+        """Fluebenet i vinduet med teksten: gem det, og vis det i en åben indstillingsdialog."""
+        self._settings.config.close_text_when_done = enabled
+        config.save_config(self._settings.config)
+        dialog = self._settings_dialog
+        if dialog is not None and dialog.isVisible():
+            dialog.close_text.setChecked(enabled)
+
     def set_view(self, view: str) -> None:
         """Skift mellem knaplinjen og ikonerne ved uret (uden genstart).
 

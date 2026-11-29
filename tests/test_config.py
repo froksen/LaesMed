@@ -98,3 +98,8 @@ def test_show_text_is_off_by_default_and_roundtrips() -> None:
     assert Config.from_toml("[oplaesning]\nvis_teksten = true\n").show_text_active
     # Kun diktering: der læses ikke op, så der vises heller ingen tekst
     assert not Config(show_text_while_reading=True, usage="diktering").show_text_active
+
+
+def test_close_text_when_done_roundtrips() -> None:
+    assert Config.from_toml(DEFAULT_CONFIG).close_text_when_done is False
+    assert Config.from_toml(Config(close_text_when_done=True).to_toml()).close_text_when_done

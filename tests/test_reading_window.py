@@ -72,3 +72,30 @@ def test_closed_window_comes_back_with_the_next_text(app) -> None:
     w.update_progress(ReadingProgress("Anden tekst."))
     assert w.isVisible()
     assert w.text == "Anden tekst."
+
+
+def test_window_stays_open_after_reading_by_default(app) -> None:
+    w = ReadingWindow(stop=lambda: None)
+    assert w.close_when_done.isChecked() is False
+    w.update_progress(ReadingProgress(TEXT))
+    w.update_progress(ReadingProgress(None))
+    assert w.isVisible()
+
+
+def test_window_closes_itself_after_reading_when_chosen(app) -> None:
+    stops = []
+    w = ReadingWindow(stop=lambda: stops.append(1), close_when_done=True)
+    w.update_progress(ReadingProgress(TEXT))
+    w.update_progress(ReadingProgress(None))
+    assert not w.isVisible()
+    assert stops == []  # oplæsningen var allerede slut
+
+
+def test_checkbox_in_the_window_is_saved_and_settings_update_it(app) -> None:
+    saved = []
+    w = ReadingWindow(stop=lambda: None, on_close_when_done_changed=saved.append)
+    w.close_when_done.click()  # eleven sætter fluebenet i vinduet
+    assert saved == [True]
+    w.set_close_when_done(False)  # ændret i indstillingerne
+    assert w.close_when_done.isChecked() is False
+    assert saved == [True]  # ikke gemt igen

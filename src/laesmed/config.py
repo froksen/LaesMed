@@ -72,6 +72,7 @@ class Config:
     read_on_select: bool = False
     read_at_pointer: bool = False
     show_text_while_reading: bool = False
+    close_text_when_done: bool = False  # luk vinduet med teksten, når oplæsningen er færdig
     dictation_enabled: bool = True
     dictation_model: str = "dansk-hurtig"
     prediction_enabled: bool = True
@@ -176,6 +177,7 @@ class Config:
         cfg.read_on_select = bool(reading.get("laes_ved_markering", False))
         cfg.read_at_pointer = bool(reading.get("laes_under_musen", False))
         cfg.show_text_while_reading = bool(reading.get("vis_teksten", False))
+        cfg.close_text_when_done = bool(reading.get("luk_teksten_efter_oplaesning", False))
         dictation = raw.get("diktering", {})
         cfg.dictation_enabled = bool(dictation.get("aktiv", cfg.dictation_enabled))
         cfg.dictation_model = str(dictation.get("model", cfg.dictation_model))
@@ -245,6 +247,8 @@ laes_ved_markering = {b(self.read_on_select)}
 laes_under_musen = {b(self.read_at_pointer)}
 # Vis teksten i et vindue, mens den læses op. Ordet, der læses, lyser op.
 vis_teksten = {b(self.show_text_while_reading)}
+# Luk vinduet med teksten af sig selv, når oplæsningen er færdig (ellers bliver det åbent)
+luk_teksten_efter_oplaesning = {b(self.close_text_when_done)}
 
 [diktering]
 aktiv = {b(self.dictation_enabled)}

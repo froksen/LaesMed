@@ -10,7 +10,7 @@ from collections.abc import Callable
 
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QCloseEvent, QColor, QFont, QTextBlockFormat, QTextCharFormat, QTextCursor
-from PySide6.QtWidgets import QHBoxLayout, QPushButton, QTextEdit, QVBoxLayout, QWidget
+from PySide6.QtWidgets import QCheckBox, QHBoxLayout, QPushButton, QTextEdit, QVBoxLayout, QWidget
 
 from laesmed.services.read_aloud import ReadingProgress
 from laesmed.tts.word_timing import utf16_offset
@@ -19,10 +19,17 @@ SENTENCE_COLOR = QColor("#FFF4C2")  # lys gul: sætningen
 WORD_COLOR = QColor("#FFD54A")  # gul: ordet
 TEXT_POINT_SIZE = 20
 LINE_HEIGHT = 150  # procent: luft mellem linjerne gør teksten lettere at følge
+CLOSE_TEXT_LABEL = "Luk vinduet, når oplæsningen er færdig"
 
 
 class ReadingWindow(QWidget):
-    def __init__(self, stop: Callable[[], None]) -> None:
+    def __init__(
+        self,
+        stop: Callable[[], None],
+        close_when_done: bool = False,
+        on_close_when_done_changed: Callable[[bool], None] | None = None,
+    ) -> None:
+        """`on_close_when_done_changed` gemmer valget, når eleven ændrer fluebenet."""
         super().__init__()
         self.setWindowTitle("LæsMed – teksten")
         self.setAttribute(Qt.WidgetAttribute.WA_ShowWithoutActivating)
@@ -40,7 +47,14 @@ class ReadingWindow(QWidget):
         self.close_button = QPushButton("■  Stop og luk")
         self.close_button.clicked.connect(self.close)
 
+        # Samme valg som i indstillingerne, her hvor eleven ser, hvad det gør
+        self.close_when_done = QCheckBox(CLOSE_TEXT_LABEL)
+        self.close_when_done.setChecked(close_when_done)
+        if on_close_when_done_changed is not None:
+            self.close_when_done.toggled.connect(on_close_when_done_changed)
+
         buttons = QHBoxLayout()
+        buttons.addWidget(self.close_when_done)
         buttons.addStretch()
         buttons.addWidget(self.close_button)
         layout = QVBoxLayout(self)
@@ -54,14 +68,22 @@ class ReadingWindow(QWidget):
 
     def update_progress(self, progress: ReadingProgress) -> None:
         """Kaldes i Qt's hovedtråd for hver ændring i oplæsningen."""
-        if progress.text is None:  # oplæsningen er slut: teksten bliver stående
+        if progress.text is None:  # oplæsningen er slut
             self.view.setExtraSelections([])
+            if self.close_when_done.isChecked():
+                self.hide()  # ikke close(): oplæsningen er allerede slut
             return
         if progress.text != self._text:
             self._set_text(progress.text)
         if not self.isVisible():
             self.show()
         self._highlight(progress.sentence, progress.word)
+
+    def set_close_when_done(self, enabled: bool) -> None:
+        """Fra indstillingerne: vis det samme valg i vinduet (uden at gemme igen)."""
+        self.close_when_done.blockSignals(True)
+        self.close_when_done.setChecked(enabled)
+        self.close_when_done.blockSignals(False)
 
     def closeEvent(self, event: QCloseEvent) -> None:  # noqa: N802 - Qt's navn
         """Lukkes vinduet (knappen eller krydset), stopper oplæsningen også."""
