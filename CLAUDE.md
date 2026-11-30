@@ -4,8 +4,9 @@ Dansk læse og skriveværktøj (LST) i Python og Qt. Kører på **Fedora Linux m
 (Wayland)** og **Windows**. GNOME og andre Linux-distributioner understøttes ikke og skal
 ikke tænkes ind. En Mac-version kan komme senere. Alt styresystemspecifikt ligger i
 `src/laesmed/platform/`.
-- Windows installeres kun med installationsprogrammet (Setup.exe) eller
-  PowerShell-kommandoen (`install.ps1`, som henter zip-filen). Fedora med RPM'en.
+- Windows installeres helst fra Microsoft Store (anbefalet), ellers med
+  installationsprogrammet (Setup.exe) eller PowerShell-kommandoen (`install.ps1`, som
+  henter zip-filen). Fedora med RPM'en.
 
 ## Arbejdsgang
 

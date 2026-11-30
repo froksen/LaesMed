@@ -8,7 +8,8 @@
 > word suggestions while typing – including for phonetic misspellings such as
 > *"sgole" → "skole"*. Everything runs offline on the computer, using only ready-made,
 > openly licensed models and word lists. It is designed to be simple enough for children
-> to use with one click.
+> to use with one click. On Windows, the recommended way to install it is from the
+> [Microsoft Store](https://apps.microsoft.com/detail/9P9XVQ48S5MJ).
 
 ---
 
@@ -148,8 +149,13 @@ udgaver har de samme funktioner.
 
 ### Windows
 
-Der er tre måder. Ingen af dem kræver **administrator**, og alle installerer kun for den
-bruger, der er logget ind (i `%LOCALAPPDATA%\Programs\LaesMed`).
+**Anbefalet: [hent LæsMed i Microsoft Store](https://apps.microsoft.com/detail/9P9XVQ48S5MJ).** Det er den nemmeste måde.
+Programmet opdateres af sig selv, og Windows stoler på det, også når Smart App Control er
+slået til. Det kræver ikke administrator.
+
+Kan Microsoft Store ikke bruges, fx fordi skolen har slået den fra, er der tre andre måder.
+Ingen af dem kræver **administrator**, og alle installerer kun for den bruger, der er
+logget ind (i `%LOCALAPPDATA%\Programs\LaesMed`).
 
 **1. Installationsprogrammet:** hent **LaesMed-<version>-Setup.exe** under
 [Releases](https://github.com/froksen/LaesMed/releases), og dobbeltklik på den. Der kommer en
@@ -182,10 +188,9 @@ køres på mange computere på én gang.
 
 - Tesseract (læs fra skærmen) og ordlisten til ordforslag følger med. Der skal ikke
   installeres andet.
-- LæsMed er ikke signeret endnu. Windows kan derfor vise "Windows beskyttede din pc".
-  Klik på **Flere oplysninger** og derefter **Kør alligevel**. Er Smart App Control slået til,
-  blokerer Windows installationsprogrammet. Brug så PowerShell-kommandoen.
-- **Microsoft Store** er på vej: pakken er klar, men navnet er ikke reserveret endnu.
+- De tre måder uden for Store er ikke signeret endnu. Windows kan derfor vise "Windows
+  beskyttede din pc". Klik på **Flere oplysninger** og derefter **Kør alligevel**. Er Smart
+  App Control slået til, blokerer Windows installationsprogrammet. Brug så Microsoft Store.
 
 ### Fedora KDE
 
@@ -378,8 +383,7 @@ har de samme funktioner, og testene kører automatisk på begge styresystemer ve
 - [x] Windows: installationsprogram og PowerShell-installation uden administrator
 - [x] Fedora: RPM-pakke
 - [ ] winget: venter på godkendelse hos Microsoft
-- [ ] Microsoft Store: pakken bygges og afprøves automatisk. Navnet er ikke reserveret
-  endnu (se [packaging/windows/store](packaging/windows/store/README.md))
+- [x] [Microsoft Store](https://apps.microsoft.com/detail/9P9XVQ48S5MJ) (anbefalet på Windows)
 - [ ] Windows: signeret installationsprogram
 - [ ] macOS
 
