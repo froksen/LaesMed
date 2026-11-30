@@ -6,7 +6,7 @@
   * runFullTrust: LæsMed er et almindeligt Windows-program (Python og Qt), ikke en UWP-app.
   * microphone: diktering.
   * StartupTask: start ved login (TaskId skal passe med STARTUP_TASK_ID i
-    src/laesmed/platform/windows/store.py). Slået fra, til eleven slår det til.
+    src/laesmed/platform/windows/store.py). Slået fra, til brugeren slår det til.
   * AppExecutionAlias: "laesmed" virker i en terminal, fx "laesmed laes".
 -->
 <Package

@@ -20,8 +20,8 @@ I programmet:
 - Start ved login bruger pakkens StartupTask i stedet for registreringsdatabasen.
 - `laesmed installer` og `afinstaller` siger, at Windows klarer det.
 - **Ordforslag er slået fra som standard i Store-udgaven.** Det lytter til alle tastetryk,
-  så det skal være elevens eget valg. Fluebenene forklarer, at intet sendes eller gemmes.
-- Loggen gemmer ikke længere elevens tekst (diktat, tekst fra skærmen eller under musen).
+  så det skal være brugerens eget valg. Fluebenene forklarer, at intet sendes eller gemmes.
+- Loggen gemmer ikke længere brugerens tekst (diktat, tekst fra skærmen eller under musen).
 
 CI bygger pakken på hver ændring i `packaging/windows/`, signerer en kopi med et
 testcertifikat, installerer den, kører `laesmed --help` og tjekker, at

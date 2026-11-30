@@ -1,17 +1,20 @@
 # LæsMed
 
 > **In English:** LæsMed ("read along") is a free, open-source reading and writing aid
-> for Danish pupils with dyslexia or reading/writing difficulties. It runs on Windows and
+> for anyone who needs help with reading and writing in Danish, for example pupils
+> with dyslexia. It runs on Windows and
 > on Fedora Linux with KDE Plasma (Wayland). It reads selected text aloud with a natural Danish
 > voice, turns speech into text, reads text from any part of the screen (OCR), and offers
 > word suggestions while typing – including for phonetic misspellings such as
 > *"sgole" → "skole"*. Everything runs offline on the computer, using only ready-made,
 > openly licensed models and word lists. It is designed to be simple enough for children
-> to use with one click.
+> to use with one click. On Windows, the recommended way to install it is from the
+> [Microsoft Store](https://apps.microsoft.com/detail/9P9XVQ48S5MJ).
 
 ---
 
-LæsMed er et gratis læse- og skriveværktøj (LST) til danske elever. Det kører på
+LæsMed er et gratis læse- og skriveværktøj (LST) til alle, der har brug for hjælp til at
+læse og skrive på dansk, fx elever og voksne med ordblindhed. Det kører på
 **Windows** og **Fedora Linux med KDE Plasma**.
 
 - **Gratis og open source** (GPL-3.0)
@@ -66,9 +69,9 @@ ved uret, vælges det i indstillingerne under **Knapper**.
 
 ### Ordforslag
 
-Ordforslag forstår typiske fejl hos yngre elever og ordblinde:
+Ordforslag forstår typiske fejl, fx hos ordblinde og yngre elever:
 
-| Eleven skriver | Forslag |
+| Man skriver | Forslag |
 |---|---|
 | sgole | **skole** |
 | vordan | **hvordan** |
@@ -83,7 +86,7 @@ Ordforslag forstår typiske fejl hos yngre elever og ordblinde:
 - **Tab** eller **mellemrum** tager det valgte forslag. **F1–F5** eller klik vælger direkte
 - **Højreklik** på et forslag læser det op uden at vælge det
 - Uden valg bliver det skrevne stående – forslagene ændrer aldrig noget af sig selv
-- Ord, eleven bruger, huskes lokalt og foreslås oftere (også nye ord som navne)
+- Ord, brugeren skriver, huskes lokalt og foreslås oftere (også nye ord som navne)
 - På Windows virker ordforslag ikke i programmer, der kører som administrator (det
   tillader Windows ikke). Nogle programmer (fx Chrome og Word) fortæller ikke, hvor
   markøren står. Så vises forslagene ved musen i stedet
@@ -146,8 +149,13 @@ udgaver har de samme funktioner.
 
 ### Windows
 
-Der er tre måder. Ingen af dem kræver **administrator**, og alle installerer kun for den
-bruger, der er logget ind (i `%LOCALAPPDATA%\Programs\LaesMed`).
+**Anbefalet: [hent LæsMed i Microsoft Store](https://apps.microsoft.com/detail/9P9XVQ48S5MJ).** Det er den nemmeste måde.
+Programmet opdateres af sig selv, og Windows stoler på det, også når Smart App Control er
+slået til. Det kræver ikke administrator.
+
+Kan Microsoft Store ikke bruges, fx fordi skolen har slået den fra, er der tre andre måder.
+Ingen af dem kræver **administrator**, og alle installerer kun for den bruger, der er
+logget ind (i `%LOCALAPPDATA%\Programs\LaesMed`).
 
 **1. Installationsprogrammet:** hent **LaesMed-<version>-Setup.exe** under
 [Releases](https://github.com/froksen/LaesMed/releases), og dobbeltklik på den. Der kommer en
@@ -180,10 +188,9 @@ køres på mange computere på én gang.
 
 - Tesseract (læs fra skærmen) og ordlisten til ordforslag følger med. Der skal ikke
   installeres andet.
-- LæsMed er ikke signeret endnu. Windows kan derfor vise "Windows beskyttede din pc".
-  Klik på **Flere oplysninger** og derefter **Kør alligevel**. Er Smart App Control slået til,
-  blokerer Windows installationsprogrammet. Brug så PowerShell-kommandoen.
-- **Microsoft Store** er på vej: pakken er klar, men navnet er ikke reserveret endnu.
+- De tre måder uden for Store er ikke signeret endnu. Windows kan derfor vise "Windows
+  beskyttede din pc". Klik på **Flere oplysninger** og derefter **Kør alligevel**. Er Smart
+  App Control slået til, blokerer Windows installationsprogrammet. Brug så Microsoft Store.
 
 ### Fedora KDE
 
@@ -241,7 +248,7 @@ spørger LæsMed, om den skal hentes, når den starter igen.
 | `laesmed dikter` | Starter/stopper diktering |
 | `laesmed skaerm` | Læs tekst fra et udsnit af skærmen |
 | `laesmed laes-ord` / `laes-saetning` / `laes-herfra` | Læs ordet, sætningen eller herfra under musen |
-| `laesmed sammenlign-modeller` | Optag en sætning og se, hvad hver talemodel hører – godt til at vælge model ud fra elevens egen stemme |
+| `laesmed sammenlign-modeller` | Optag en sætning og se, hvad hver talemodel hører – godt til at vælge model ud fra brugerens egen stemme |
 | `laesmed hent-stemme` | Henter den danske stemme (ellers sker det i velkomstguiden) |
 | `laesmed status` | Viser om LæsMed kører |
 | `laesmed installer [--autostart]` / `afinstaller` | Menupunkt og autostart for brugeren (ikke i Microsoft Store-udgaven, dér klarer Windows det) |
@@ -376,8 +383,7 @@ har de samme funktioner, og testene kører automatisk på begge styresystemer ve
 - [x] Windows: installationsprogram og PowerShell-installation uden administrator
 - [x] Fedora: RPM-pakke
 - [ ] winget: venter på godkendelse hos Microsoft
-- [ ] Microsoft Store: pakken bygges og afprøves automatisk. Navnet er ikke reserveret
-  endnu (se [packaging/windows/store](packaging/windows/store/README.md))
+- [x] [Microsoft Store](https://apps.microsoft.com/detail/9P9XVQ48S5MJ) (anbefalet på Windows)
 - [ ] Windows: signeret installationsprogram
 - [ ] macOS
 
@@ -402,7 +408,7 @@ Programmet henter kun noget fra internettet, når brugeren beder om det eller f�
 
 Der er ingen statistik, sporing eller automatisk opdatering. Indstillinger og sprogmodeller
 ligger kun på computeren (`%LOCALAPPDATA%\laesmed` på Windows, `~/.config/laesmed` og
-`~/.local/share/laesmed` på Linux). Loggen gemmer ikke elevens tekst (kun med `-v` til
+`~/.local/share/laesmed` på Linux). Loggen gemmer ikke brugerens tekst (kun med `-v` til
 fejlfinding). *Send en fejl eller et ønske* åbner bare en udfyldt side på GitHub i
 browseren: LæsMed sender ikke selv noget. Hele privatlivspolitikken står i
 [PRIVATLIV.md](PRIVATLIV.md#dansk).
@@ -419,7 +425,7 @@ asks for it:
 There are no analytics, no tracking and no automatic updates. Settings and language
 models are stored only on the computer (`%LOCALAPPDATA%\laesmed` on Windows,
 `~/.config/laesmed` and `~/.local/share/laesmed` on Linux). The log does not store the
-student's text (only with `-v` for troubleshooting). *Send en fejl eller et ønske* (Report
+user's text (only with `-v` for troubleshooting). *Send en fejl eller et ønske* (Report
 a bug or suggest a feature) only opens a filled-in page on GitHub in the browser: LæsMed
 does not send anything itself. The full privacy policy is in
 [PRIVATLIV.md](PRIVATLIV.md#english).
