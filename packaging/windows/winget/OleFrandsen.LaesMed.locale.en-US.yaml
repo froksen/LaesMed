@@ -5,7 +5,7 @@ PackageLocale: en-US
 Publisher: Ole Frandsen
 PackageName: LæsMed
 License: GPL-3.0-or-later
-ShortDescription: Free Danish reading and writing aid for pupils with dyslexia
+ShortDescription: Free Danish reading and writing aid, for example for dyslexia
 Description: |-
   LæsMed reads selected text aloud with a Danish voice, turns speech into text, reads
   text from the screen (OCR) and suggests words while typing. Everything runs offline.

@@ -17,8 +17,9 @@ ikke tænkes ind. En Mac-version kan komme senere. Alt styresystemspecifikt ligg
 - **Efter push:** vent på hele CI-resultatet (Linux og Windows), og ret alle fejl i én
   push. Push ikke én rettelse ad gangen.
 - **PR-tekster skrives til mennesker,** også til folk, der ikke programmerer:
-  - Start med et kort afsnit i almindeligt dansk: hvad ændrer sig for eleven eller
-    brugeren, og hvorfor.
+  - Start med et kort afsnit i almindeligt dansk: hvad ændrer sig for brugeren, og
+    hvorfor. Målgruppen er alle, der har brug for læse- og skrivehjælp, ikke kun elever.
+    Elever må gerne nævnes som eksempel.
   - Brug korte sætninger og få fagord. Forklar et fagord, hvis det ikke kan undgås.
   - Tekniske detaljer (filnavne, funktioner, årsager i koden) kommer til sidst under
     "Teknisk".

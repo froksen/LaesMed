@@ -35,7 +35,8 @@ Recommends:     kf6-kconfig
 Recommends:     kf6-kcmutils
 
 %description
-LæsMed er et gratis læse- og skriveværktøj (LST) til danske elever.
+LæsMed er et gratis læse- og skriveværktøj (LST) til alle, der har
+brug for hjælp til at læse og skrive på dansk, fx elever og ordblinde.
 Det kører offline og kan læse markeret tekst op, skrive det, man siger
 (diktering), læse tekst fra skærmen og give ordforslag – også når ord
 staves lydret. Stemme og talegenkendelse hentes første gang, programmet starter.

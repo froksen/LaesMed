@@ -7,7 +7,7 @@
 #   udgiver        = "Package/Identity/Publisher"       fx "CN=1A2B3C4D-…"
 #   udgiver_visning = "Package/Properties/PublisherDisplayName"
 #
-# visningsnavn er det navn, eleven ser i Store og i startmenuen. Det skal være det
+# visningsnavn er det navn, brugeren ser i Store og i startmenuen. Det skal være det
 # navn, der er reserveret i Partner Center (hvis programmet omdøbes, ændres det her).
 
 navn = "olefrandsen.LsMed"

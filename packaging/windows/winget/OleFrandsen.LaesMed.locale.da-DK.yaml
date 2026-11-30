@@ -10,7 +10,7 @@ PackageName: LæsMed
 PackageUrl: https://github.com/froksen/LaesMed
 License: GPL-3.0-or-later
 LicenseUrl: https://github.com/froksen/LaesMed/blob/main/LICENSE
-ShortDescription: Gratis dansk læse- og skriveværktøj (LST) til elever
+ShortDescription: Gratis dansk læse- og skriveværktøj (LST)
 Description: |-
   LæsMed læser markeret tekst op med en dansk stemme, laver tale om til tekst, læser tekst
   fra skærmen og giver ordforslag, mens man skriver, også ved stavefejl som "sgole" → "skole".
