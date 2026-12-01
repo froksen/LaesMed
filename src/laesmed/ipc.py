@@ -13,6 +13,7 @@ import os
 import sys
 import tempfile
 import threading
+import time
 from collections.abc import Callable
 from multiprocessing import AuthenticationError
 from multiprocessing.connection import Client, Listener
@@ -28,6 +29,11 @@ Response = dict[str, Any]
 
 # Fejl der betyder "kunne ikke få kontakt til tjenesten"
 CONNECT_ERRORS = (OSError, EOFError, TimeoutError, AuthenticationError)
+
+# Så længe venter en ny LæsMed på, at den gamle har lukket sin named pipe (Windows).
+# Ved genstart efter nye indstillinger kører den gamle proces et øjeblik endnu, og
+# pipen forsvinder først, når processen er helt væk.
+PIPE_WAIT_SECONDS = 10.0
 
 
 def address() -> str:
@@ -56,13 +62,18 @@ class Server:
             if is_running():
                 raise RuntimeError("LæsMed kører allerede")
             os.unlink(addr)  # efterladt fra et nedbrud
-        self._listener = Listener(addr, authkey=_authkey())
+        self._listener = _listen(addr)
+        self._closed = False
         self._thread = threading.Thread(target=self._serve, daemon=True, name="ipc")
 
     def start(self) -> None:
         self._thread.start()
 
     def close(self) -> None:
+        # På Windows vækker close() ikke tråden i accept(). Den holder pipen åben, til
+        # processen er helt væk. En ny LæsMed venter derfor i _listen(). Indtil da
+        # svarer den lukkede server ikke (se _serve), så den ikke ser ud til at køre.
+        self._closed = True
         self._listener.close()
 
     def _serve(self) -> None:
@@ -77,6 +88,9 @@ class Server:
             except Exception:
                 log.exception("Fejl ved ny forbindelse")
                 continue
+            if self._closed:  # lukket: svar ikke, så en ny LæsMed ikke tror, vi kører
+                conn.close()
+                return
             with conn:
                 try:
                     request = conn.recv()
@@ -85,6 +99,22 @@ class Server:
                     log.exception("Fejl i IPC-kald")
                     with contextlib.suppress(OSError):
                         conn.send({"ok": False, "fejl": str(exc)})
+
+
+def _listen(addr: str) -> Listener:
+    """Åbn adressen. På Windows ventes kort, hvis en LæsMed, der lukker, stadig har den."""
+    deadline = time.monotonic() + PIPE_WAIT_SECONDS
+    while True:
+        try:
+            return Listener(addr, authkey=_authkey())
+        except PermissionError:
+            if sys.platform != "win32":
+                raise
+            if is_running():
+                raise RuntimeError("LæsMed kører allerede") from None
+            if time.monotonic() >= deadline:
+                raise RuntimeError("LæsMed kører allerede eller lukker stadig ned") from None
+            time.sleep(0.1)
 
 
 def send(request: Request, timeout: float = 5.0) -> Response:
