@@ -81,7 +81,7 @@ log = logging.getLogger(__name__)
 PREVIEW_TEXT = "Hej! Sådan lyder jeg, når jeg læser op for dig."
 KEYS_HELP_LINUX = "Tastaturgenveje ændres i Systemindstillinger →\nTastaturgenveje → LæsMed."
 KEYS_HELP_WINDOWS = "Tastaturgenveje ændres under [genveje]\ni indstillingsfilen (config.toml)."
-SMALL = 0.62  # animationerne i rækkerne: mindre end i velkomstguiden
+SMALL = 0.56  # animationerne i rækkerne: mindre end i velkomstguiden
 ROW_SPACING = 10
 
 
@@ -232,8 +232,8 @@ class SettingsDialog(QDialog):
         layout.addWidget(
             SettingRow(
                 "Læs, når du markerer",
-                "Markér tekst med musen, så læses den op.\n"
-                "Dobbeltklik: ét ord. Trippelklik: hele linjen.",
+                "Markér tekst med musen,\nså læses den op.\n"
+                "Dobbeltklik: ét ord.\nTrippelklik: hele linjen.",
                 SelectScene(scale=SMALL),
                 self.read_on_select,
             )
@@ -277,10 +277,8 @@ class SettingsDialog(QDialog):
         mcol = QVBoxLayout(model_box)
         mcol.setContentsMargins(0, 4, 0, 0)
         mcol.addWidget(QLabel("Talegenkendelse:"))
-        mrow = QHBoxLayout()
-        mrow.addWidget(self.model, 1)
-        mrow.addWidget(manage)
-        mcol.addLayout(mrow)
+        mcol.addWidget(self.model)
+        mcol.addWidget(manage, 0, Qt.AlignmentFlag.AlignLeft)  # under: vinduet bliver smallere
         self.dictation_box = SettingRow(
             "Diktering",
             "Tal, og LæsMed skriver det, du siger.",
@@ -299,7 +297,7 @@ class SettingsDialog(QDialog):
         col.addWidget(
             SettingRow(
                 "Ordforslag",
-                "Mens du skriver, foreslår LæsMed ord.\nKlik på ordet, så er det skrevet.",
+                "Mens du skriver,\nforeslår LæsMed ord.\nKlik på ordet, så er det skrevet.",
                 PredictionScene(scale=0.7),
                 self.prediction,
             )
@@ -319,7 +317,7 @@ class SettingsDialog(QDialog):
         col.addWidget(
             SettingRow(
                 "Læs sætningen",
-                "Skriv en sætning, og sæt punktum, ! eller ?\nSå hører du hele sætningen.",
+                "Skriv en sætning, og sæt\npunktum, ! eller ?\nSå hører du hele sætningen.",
                 SentenceScene(scale=SMALL),
                 self.read_sentence,
             )
@@ -367,7 +365,7 @@ class SettingsDialog(QDialog):
             (
                 "Gør en PDF søgbar",
                 "Laver en kopi af en scannet PDF,\nså teksten kan markeres og læses op.\n"
-                "Den gamle PDF bliver ikke ændret. Også i menuen.",
+                "Den gamle PDF bliver ikke ændret.\nFindes også i menuen.",
                 "laesmed-pdf",
                 self.icon_pdf,
             ),

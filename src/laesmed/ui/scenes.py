@@ -719,3 +719,116 @@ class ShortcutScene(Scene):
             self.key(p, QRectF(x, 36, width, 44), label, pressed)
             x += width + 16
         self.speaker(p, 330, 56, 50, 1.0 if 0.45 <= f < 0.9 else 0.0, f)
+
+
+class SettingsMenuScene(Scene):
+    """Hvor indstillingerne findes: klik på ⋯ (eller højreklik på ikonet ved uret),
+    vælg Indstillinger, og vinduet med indstillingerne åbner."""
+
+    SIZE = (380, 150)
+    PERIOD = 6000
+    ITEMS = ("Genveje …", "Indstillinger …", "Om LæsMed …")
+
+    def __init__(
+        self, parent: QWidget | None = None, scale: float = 1.0, tray: bool = False
+    ) -> None:
+        super().__init__(parent, scale)
+        self.tray = tray
+
+    def draw(self, p: QPainter, f: float) -> None:
+        screen = QRectF(30, 4, 320, 138)
+        p.setPen(QPen(self.ink, 2.5))
+        p.setBrush(self.paper)
+        p.drawRoundedRect(screen, 6, 6)
+        p.setPen(Qt.PenStyle.NoPen)
+        p.setBrush(self.soft(0.25))
+        bar = QRectF(screen.left() + 2, screen.bottom() - 21, screen.width() - 4, 20)
+        p.drawRect(bar)
+        if self.tray:  # LæsMed-ikonet ved uret
+            target = QRectF(bar.right() - 54, bar.top() + 2, 16, 16)
+            icon().paint(p, target.toRect())
+            p.setPen(self.ink)
+            p.setFont(self.text_font(0.8))
+            p.drawText(
+                QRectF(bar.right() - 34, bar.top(), 32, bar.height()),
+                Qt.AlignmentFlag.AlignCenter,
+                "12:00",
+            )
+        else:  # knaplinjen med ⋯ til sidst
+            box = QRectF(screen.right() - 104, screen.top() + 10, 94, 26)
+            p.setPen(QPen(self.edge, 1))
+            p.setBrush(self.paper)
+            p.drawRoundedRect(box, 7, 7)
+            for i, name in enumerate(("laesmed", "laesmed-mic", "laesmed-screen")):
+                icon(name).paint(p, int(box.left() + 5 + i * 22), int(box.top() + 4), 18, 18)
+            target = QRectF(box.right() - 22, box.top() + 3, 18, 20)
+        clicked = 0.25 <= f < 0.9
+        if clicked:
+            p.setPen(Qt.PenStyle.NoPen)
+            p.setBrush(self.soft(0.45))
+            p.drawRoundedRect(target.adjusted(-2, -1, 2, 1), 4, 4)
+        if not self.tray:
+            p.setPen(self.ink)
+            p.setFont(self.text_font(1.1))
+            p.drawText(target, Qt.AlignmentFlag.AlignCenter, "⋯")
+        # Menuen: under knaplinjen, eller over ikonet ved uret
+        if 0.3 <= f < 0.55:
+            row = 20
+            width = 116
+            height = row * len(self.ITEMS) + 8
+            left = target.right() - width
+            top = target.bottom() + 4 if not self.tray else target.top() - height - 6
+            menu = QRectF(left, top, width, height)
+            p.setPen(QPen(self.edge, 1))
+            p.setBrush(self.paper)
+            p.drawRoundedRect(menu, 5, 5)
+            p.setFont(self.text_font(0.9))
+            for i, item in enumerate(self.ITEMS):
+                line = QRectF(menu.left() + 4, menu.top() + 4 + i * row, width - 8, row)
+                if i == 1 and f >= 0.42:
+                    p.setPen(Qt.PenStyle.NoPen)
+                    p.setBrush(self.soft(0.5))
+                    p.drawRoundedRect(line, 4, 4)
+                p.setPen(self.ink)
+                p.drawText(line.adjusted(8, 0, 0, 0), Qt.AlignmentFlag.AlignVCenter, item)
+            pointer_at = QPointF(menu.left() + 50, menu.top() + 4 + row * 1.5)
+        else:
+            pointer_at = target.center()
+        # Vinduet med indstillingerne
+        if 0.55 <= f < 0.97:
+            grow = _between(f, 0.55, 0.65)
+            window = QRectF(screen.left() + 16, screen.top() + 12, 190 * grow, 98)
+            p.setPen(QPen(self.edge, 1))
+            p.setBrush(self.paper)
+            p.drawRoundedRect(window, 6, 6)
+            if grow >= 1:
+                p.setPen(Qt.PenStyle.NoPen)
+                p.setBrush(self.soft(0.3))
+                for i in range(3):  # fanerne
+                    p.drawRoundedRect(
+                        QRectF(window.left() + 8 + i * 34, window.top() + 6, 30, 10), 4, 4
+                    )
+                for i in range(3):  # rækker: billede, tekst og Ja/Nej
+                    y = window.top() + 22 + i * 24
+                    p.setPen(QPen(self.edge, 1))
+                    p.setBrush(self.paper)
+                    p.drawRoundedRect(QRectF(window.left() + 6, y, window.width() - 12, 20), 4, 4)
+                    p.setPen(Qt.PenStyle.NoPen)
+                    p.setBrush(self.soft(0.35))
+                    p.drawRect(QRectF(window.left() + 10, y + 4, 34, 12))
+                    p.setBrush(self.edge)
+                    p.drawRect(QRectF(window.left() + 52, y + 8, 70, 4))
+                    p.setBrush(QColor("#2f855a"))
+                    p.drawEllipse(QPointF(window.right() - 30, y + 10), 5, 5)
+                    p.setBrush(QColor("#6b7280"))
+                    p.drawEllipse(QPointF(window.right() - 16, y + 10), 5, 5)
+        start = QPointF(screen.center().x(), screen.center().y() + 20)
+        k = _between(f, 0.02, 0.22)
+        tip = QPointF(
+            start.x() + (pointer_at.x() - start.x()) * k,
+            start.y() + (pointer_at.y() - start.y()) * k,
+        )
+        if f >= 0.3:
+            tip = pointer_at
+        if f < 0.55:
+            self.pointer(p, tip.x(), tip.y())

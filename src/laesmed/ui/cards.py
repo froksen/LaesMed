@@ -249,7 +249,7 @@ class SettingRow(QWidget):
     extras: mere under teksten, fx en knap eller en liste at vælge i.
     """
 
-    PICTURE_WIDTH = 250  # samme bredde i alle rækker, så teksterne står på linje
+    PICTURE_WIDTH = 220  # samme bredde i alle rækker, så teksterne står på linje
 
     def __init__(
         self,
@@ -263,7 +263,7 @@ class SettingRow(QWidget):
         self.control = control
         row = QHBoxLayout(self)
         row.setContentsMargins(12, 10, 14, 10)
-        row.setSpacing(16)
+        row.setSpacing(12)
         if picture is not None:  # uden billede: valget har selv billeder (kort)
             holder = QWidget()
             holder.setFixedWidth(self.PICTURE_WIDTH)

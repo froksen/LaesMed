@@ -28,6 +28,7 @@ from laesmed.ui.cards import YesNo  # noqa: E402
 from laesmed.ui.scenes import Scene  # noqa: E402
 from laesmed.ui.welcome import (  # noqa: E402
     PAGE_AUTOSTART,
+    PAGE_DONE,
     PAGE_MODELS,
     PAGE_SELECT,
     PAGE_SENTENCE,
@@ -97,8 +98,15 @@ def wait_until(predicate, timeout=5.0):
 
 
 def finish(dialog) -> None:
+    """Hent og gem. Til sidst kommer siden om de andre indstillinger: Start LæsMed."""
     dialog._start()
-    assert wait_until(lambda: dialog.result() == dialog.DialogCode.Accepted)
+    accepted = dialog.DialogCode.Accepted
+    assert wait_until(
+        lambda: dialog.result() == accepted or dialog.pages.currentIndex() == PAGE_DONE
+    )
+    if dialog.result() != accepted:
+        dialog.start_button.click()
+    assert dialog.result() == accepted
 
 
 def saved(tmp_path) -> Config:
@@ -222,9 +230,9 @@ def test_step_dots_follow_the_pages(app) -> None:
     dialog = Wizard(FakeStore(), Config(), FakeAutostart())
     assert dialog.dots.count == 0  # ingen prikker på velkomsten
     dialog._next()
-    assert (dialog.dots.current, dialog.dots.count) == (0, 7)
+    assert (dialog.dots.current, dialog.dots.count) == (0, 8)
     dialog.usage_buttons[USAGE_DICTATION].setChecked(True)
-    assert dialog.dots.count == 3  # brug, start ved login og sprogmodeller
+    assert dialog.dots.count == 4  # brug, start ved login, sprogmodeller og til sidst
 
 
 # -- kortene og animationerne -------------------------------------------------------
@@ -268,7 +276,7 @@ def test_every_animation_draws_all_the_way_through(app) -> None:
 
     dialog = Wizard(FakeStore(), Config(), FakeAutostart())
     scenes = dialog.findChildren(Scene)
-    assert len(scenes) == 9
+    assert len(scenes) == 10
     for scene in scenes:
         image = QImage(scene.size(), QImage.Format.Format_ARGB32)
         for step in range(20):
@@ -423,6 +431,7 @@ def test_models_only_after_changing_usage(app, tmp_path) -> None:
 
 # -- små skærme og bred skrift -----------------------------------------------------------
 ALL_PAGES = [
+    PAGE_DONE,
     PAGE_WELCOME,
     PAGE_USAGE,
     PAGE_SPEED,
@@ -468,3 +477,33 @@ def test_tray_icon_help_only_with_icons_by_the_clock(app) -> None:
     dialog = Wizard(FakeStore({VOICE.id, "dansk-hurtig"}), Config())
     finish(dialog)  # med knaplinjen er der ikke noget at vise
     assert not tray_help.take_help_request()
+
+
+# -- sidste side: hvor de andre indstillinger er -----------------------------------
+def test_last_page_tells_where_the_other_settings_are(app, tmp_path) -> None:
+    cfg = Config()
+    dialog = Wizard(FakeStore({VOICE.id, "dansk-hurtig"}), cfg)
+    dialog._start()
+    assert dialog.pages.currentIndex() == PAGE_DONE
+    assert saved(tmp_path).welcome_done  # gemt, før siden vises
+    assert dialog.start_button.text() == "Start LæsMed" and dialog.start_button.isEnabled()
+    assert not dialog.back_button.isVisibleTo(dialog)
+    assert not dialog.quit_button.isVisibleTo(dialog)
+    texts = [label.text() for label in dialog.pages.currentWidget().findChildren(QLabel)]
+    assert any("⋯" in text and "Indstillinger" in text for text in texts)
+    dialog.reject()  # lukkes vinduet her, starter LæsMed alligevel: alt er gemt
+    assert dialog.result() == dialog.DialogCode.Accepted
+
+
+def test_last_page_with_icons_by_the_clock(app) -> None:
+    dialog = Wizard(FakeStore(), Config(view=VIEW_TRAY))
+    texts = [label.text() for label in dialog.pages.widget(PAGE_DONE).findChildren(QLabel)]
+    assert any("Højreklik" in text for text in texts)
+    assert dialog.done_scene.tray
+
+
+def test_models_only_skips_the_last_page(app) -> None:
+    cfg = Config(usage=USAGE_ALL, welcome_done=True)
+    dialog = Wizard(FakeStore({VOICE.id}), cfg, models_only=True)
+    dialog._start()
+    assert wait_until(lambda: dialog.result() == dialog.DialogCode.Accepted)

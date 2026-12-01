@@ -8,6 +8,7 @@ Enkel og med få ord, så den også er let for ordblinde og læsesvage:
    start ved login.
 4. Sprogmodeller: kun det, valget kræver, er sat flueben ved. Resten kan altid hentes
    senere under Indstillinger → Sprogmodeller.
+5. LæsMed er klar: her er de andre indstillinger (⋯ → Indstillinger).
 
 Alt andet har standardværdier og kan ændres i indstillingerne. Skifter man senere brug i
 indstillingerne, og mangler der en model, vises kun siden med sprogmodeller ved næste
@@ -65,6 +66,7 @@ from laesmed.ui.scenes import (
     Scene,
     SelectScene,
     SentenceScene,
+    SettingsMenuScene,
     SpeedScene,
     WelcomeScene,
     WordScene,
@@ -87,7 +89,8 @@ USAGE_CHOICES = (
     PAGE_SENTENCE,
     PAGE_AUTOSTART,
     PAGE_MODELS,
-) = range(8)
+    PAGE_DONE,
+) = range(9)
 READING_PAGES = (PAGE_SPEED, PAGE_SELECT, PAGE_WORD, PAGE_SENTENCE)
 
 
@@ -127,6 +130,7 @@ class FirstRunDialog(QDialog):
             self._build_sentence_page,
             self._build_autostart_page,
             self._build_models_page,
+            self._build_done_page,
         ):
             self.pages.addWidget(build())
 
@@ -255,6 +259,23 @@ class FirstRunDialog(QDialog):
             self.autostart,
         )
 
+    def _build_done_page(self) -> QWidget:
+        """Sidst: LæsMed er klar, og der er flere indstillinger. Her er de."""
+        tray = self._cfg.view == VIEW_TRAY
+        self.done_scene = SettingsMenuScene(tray=tray)
+        where = (
+            "Højreklik på LæsMed-ikonet ved uret,\nog vælg Indstillinger."
+            if tray
+            else "Klik på ⋯ i knaplinjen,\nog vælg Indstillinger."
+        )
+        return choice_page(
+            "Nu er LæsMed klar",
+            "Der er flere indstillinger.\nFx vis teksten, læs under musen og ordforslag.",
+            self.done_scene,
+            big_label(where, 1.15, bold=True),
+            note="Du kan altid ændre det, du har valgt her.",
+        )
+
     # -- hvilke sider, og i hvilken rækkefølge -------------------------------------
     def _order(self) -> list[int]:
         if self._models_only:
@@ -264,7 +285,7 @@ class FirstRunDialog(QDialog):
             order += READING_PAGES
         if self._autostart is not None:
             order.append(PAGE_AUTOSTART)
-        return [*order, PAGE_MODELS]
+        return [*order, PAGE_MODELS, PAGE_DONE]
 
     def _update_dots(self) -> None:
         steps = [page for page in self._order() if page != PAGE_WELCOME]
@@ -393,10 +414,10 @@ class FirstRunDialog(QDialog):
             self.summary.setText(problem)
         elif missing:
             self.summary.setText(f"Der skal hentes {size_text(sum(m.size_mb for m in missing))}.")
-            self.start_button.setText("Hent og start")
+            self.start_button.setText("Hent og start" if self._models_only else "Hent")
         else:
             self.summary.setText("Alt er hentet.")
-            self.start_button.setText("Start")
+            self.start_button.setText("Start" if self._models_only else "Næste")
 
     # -- sider og knapper ---------------------------------------------------------
     def _show_page(self, index: int) -> None:
@@ -404,11 +425,17 @@ class FirstRunDialog(QDialog):
             self._fill_models()
         self.pages.setCurrentIndex(index)
         order = self._order()
-        last = index == PAGE_MODELS
-        self.back_button.setVisible(order.index(index) > 0)
+        last = index in (PAGE_MODELS, PAGE_DONE)
+        done = index == PAGE_DONE
+        # Til sidst er alt gemt: der er ikke noget at gå tilbage til eller afslutte
+        self.back_button.setVisible(order.index(index) > 0 and not done)
+        self.quit_button.setVisible(not done)
         self.next_button.setVisible(not last)
         self.next_button.setText("Kom i gang" if index == PAGE_WELCOME else "Næste")
         self.start_button.setVisible(last)
+        if done:
+            self.start_button.setText("Start LæsMed")
+            self.start_button.setEnabled(True)
         (self.start_button if last else self.next_button).setDefault(True)
         self._update_dots()
 
@@ -423,6 +450,9 @@ class FirstRunDialog(QDialog):
         self._show_page(order[max(here - 1, 0)])
 
     def _start(self) -> None:
+        if self.pages.currentIndex() == PAGE_DONE:
+            self.accept()
+            return
         if self.pages.currentIndex() != PAGE_MODELS:
             self._show_page(PAGE_MODELS)
         self._queue = self.chosen(only_missing=True)
@@ -500,7 +530,10 @@ class FirstRunDialog(QDialog):
                 tray_help.request_help_on_start(new.view == VIEW_TRAY)
             except OSError as exc:
                 log.warning("Kunne ikke huske valget om ikonerne: %s", exc)
-        self.accept()
+        if self._models_only:
+            self.accept()
+        else:  # sidste side: hvor de andre indstillinger er
+            self._show_page(PAGE_DONE)
 
     def _fit_to_screen(self) -> None:
         """Så højt som indholdet, men aldrig højere end skærmen."""
@@ -513,6 +546,9 @@ class FirstRunDialog(QDialog):
         self.resize(size)
 
     def reject(self) -> None:  # noqa: D102
+        if self.pages.currentIndex() == PAGE_DONE:  # alt er gemt: luk = start
+            self.accept()
+            return
         if self._downloader.busy:
             answer = QMessageBox.question(
                 self,
