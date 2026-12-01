@@ -29,8 +29,9 @@ FRAME_MS = 40  # 25 billeder i sekundet er rigeligt
 
 
 @cache
-def _app_icon() -> QIcon:
-    with as_file(files("laesmed.ui").joinpath("icons", "laesmed.svg")) as path:
+def icon(name: str = "laesmed") -> QIcon:
+    """Et af LæsMeds egne ikoner (fx "laesmed-mic")."""
+    with as_file(files("laesmed.ui").joinpath("icons", f"{name}.svg")) as path:
         icon = QIcon(str(path))
         icon.addPixmap(icon.pixmap(128, 128))  # mens filen findes
     return icon
@@ -47,9 +48,10 @@ class Scene(QWidget):
     PERIOD = 4000  # ms for én gennemgang
     SIZE = (200, 110)
 
-    def __init__(self, parent: QWidget | None = None) -> None:
+    def __init__(self, parent: QWidget | None = None, scale: float = 1.0) -> None:
         super().__init__(parent)
-        self.setFixedSize(*self.SIZE)
+        self.scale_by = scale  # mindre i indstillingerne, hvor der er flere ad gangen
+        self.setFixedSize(round(self.SIZE[0] * scale), round(self.SIZE[1] * scale))
         # Klik går videre til kortet, animationen sidder i
         self.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
         self._clock = QElapsedTimer()
@@ -88,6 +90,7 @@ class Scene(QWidget):
         self.edge = pal.color(QPalette.ColorRole.Mid)
         p = QPainter(self)
         p.setRenderHint(QPainter.RenderHint.Antialiasing)
+        p.scale(self.scale_by, self.scale_by)
         self.draw(p, (self.elapsed() % self.PERIOD) / self.PERIOD)
         p.end()
 
@@ -120,6 +123,7 @@ class Scene(QWidget):
         caret: bool = False,
         scale: float = 1.0,
         draw: bool = True,
+        mark_color: QColor | None = None,
     ) -> list[QRectF]:
         """Tekst med ombrydning. Ordene i marked får en farvet baggrund.
 
@@ -140,7 +144,7 @@ class Scene(QWidget):
         if not draw:
             return rects
         p.setPen(Qt.PenStyle.NoPen)
-        p.setBrush(self.soft(0.35))
+        p.setBrush(mark_color or self.soft(0.35))
         for i in marked or ():
             if i < len(rects):
                 p.drawRoundedRect(rects[i].adjusted(-3, -1, 3, 1), 4, 4)
@@ -224,7 +228,9 @@ class Scene(QWidget):
         p.setBrush(self.soft(0.5) if pressed else self.paper)
         p.drawRoundedRect(r, 6, 6)
         p.setPen(self.ink)
-        p.setFont(self.text_font(1.1 if len(label) == 1 else 0.85))
+        # Gjort mindre (fx i indstillingerne) skal teksten på tasten stadig kunne læses
+        size = (1.1 if len(label) == 1 else 0.85) / max(0.75, self.scale_by)
+        p.setFont(self.text_font(size))
         p.drawText(r, Qt.AlignmentFlag.AlignCenter, label)
 
 
@@ -281,8 +287,8 @@ class SpeedScene(Scene):
     WORDS = "Der var engang en lille mus, som boede i et hus."
     WORD_MS = 520  # ét ord ved normalt tempo
 
-    def __init__(self, parent: QWidget | None = None) -> None:
-        super().__init__(parent)
+    def __init__(self, parent: QWidget | None = None, scale: float = 1.0) -> None:
+        super().__init__(parent, scale)
         self.speed = 1.0
 
     def set_speed(self, speed: float) -> None:
@@ -423,7 +429,7 @@ class AutostartScene(Scene):
         grow = _between(f, 0.45, 0.6)
         if grow > 0:
             size = 14 * grow
-            _app_icon().paint(
+            icon().paint(
                 p,
                 int(bar.right() - 12 - size / 2),
                 int(bar.center().y() - size / 2),
@@ -435,7 +441,7 @@ class AutostartScene(Scene):
             p.setBrush(self.paper)
             p.drawRoundedRect(box, 6, 6)
             if grow >= 1:
-                _app_icon().paint(p, int(box.left() + 4), int(box.top() + 3), 14, 14)
+                icon().paint(p, int(box.left() + 4), int(box.top() + 3), 14, 14)
                 p.setPen(Qt.PenStyle.NoPen)
                 p.setBrush(self.ink)
                 for i in range(2):
@@ -462,5 +468,367 @@ class WelcomeScene(Scene):
         p.setPen(Qt.PenStyle.NoPen)
         p.setBrush(self.soft(0.12 + 0.12 * halo))
         p.drawEllipse(QPointF(130, 70), 58 + 4 * halo, 58 + 4 * halo)
-        _app_icon().paint(p, 82, 22, 96, 96)
+        icon().paint(p, 82, 22, 96, 96)
         self._waves(p, 180, 70, 60, 1.0, f / 2, (-40, 80), first=0.55)
+
+
+# -- til indstillingerne ----------------------------------------------------------
+YELLOW = "#ffd84d"  # som i vinduet med teksten: ordet, der læses, lyser gult
+
+
+def _keys(
+    scene: Scene, p: QPainter, labels: tuple[str, ...], x: float, y: float, down: list[bool]
+) -> None:
+    """En række taster ved siden af hinanden. down: hvilke der er trykket ned."""
+    for label, pressed in zip(labels, down, strict=True):
+        width = 36 if len(label) == 1 else 52
+        scene.key(p, QRectF(x, y, width, 30), label, pressed)
+        x += width + 8
+
+
+class ShowTextScene(Scene):
+    """Teksten vises i et vindue, og ordet, der læses, lyser gult."""
+
+    SIZE = (380, 140)
+    PERIOD = 5000
+    WORDS = "Der var engang en lille mus, som boede i et hus."
+
+    def draw(self, p: QPainter, f: float) -> None:
+        window = QRectF(10, 6, 290, 128)
+        p.setPen(QPen(self.edge, 1))
+        p.setBrush(self.paper)
+        p.drawRoundedRect(window, 8, 8)
+        p.setPen(Qt.PenStyle.NoPen)
+        p.setBrush(self.soft(0.25))
+        p.drawRoundedRect(QRectF(window.left(), window.top(), window.width(), 22), 8, 8)
+        p.drawRect(QRectF(window.left(), window.top() + 11, window.width(), 11))
+        pen = QPen(self.ink, 2)
+        pen.setCapStyle(Qt.PenCapStyle.RoundCap)
+        p.setPen(pen)
+        cx, cy = window.right() - 14, window.top() + 11
+        p.drawLine(QPointF(cx - 4, cy - 4), QPointF(cx + 4, cy + 4))
+        p.drawLine(QPointF(cx + 4, cy - 4), QPointF(cx - 4, cy + 4))
+        count = len(self.WORDS.split())
+        reading = f < 0.85
+        current = int(f / 0.85 * count)
+        self.text(
+            p,
+            QRectF(24, 40, 262, 90),
+            self.WORDS,
+            {current} if reading else set(),
+            scale=1.25,
+            mark_color=QColor(YELLOW),
+        )
+        self.speaker(p, 344, 70, 46, 1.0 if reading else 0.0, f)
+
+
+class PointerScene(Scene):
+    """Musen peger på et ord, der trykkes en genvej, og ordet læses op."""
+
+    SIZE = (380, 140)
+    PERIOD = 5000
+    WORDS = "Peg på et ord, og hør det."
+    TARGET = 3  # "ord,"
+    KEYS = ("Ctrl", "Alt", "1")
+
+    def draw(self, p: QPainter, f: float) -> None:
+        self.sheet(p, QRectF(10, 8, 290, 72))
+        area = QRectF(26, 30, 260, 40)
+        reading = 0.5 <= f < 0.9
+        rects = self.text(p, area, self.WORDS, {self.TARGET} if reading else set(), scale=1.25)
+        target = rects[self.TARGET]
+        k = _between(f, 0.05, 0.3)
+        start = QPointF(60, 62)
+        goal = QPointF(target.center().x(), target.center().y() + 2)
+        tip = QPointF(
+            start.x() + (goal.x() - start.x()) * k, start.y() + (goal.y() - start.y()) * k
+        )
+        down = [0.32 + 0.05 * i <= f < 0.5 for i in range(len(self.KEYS))]
+        _keys(self, p, self.KEYS, 72, 98, down)
+        self.speaker(p, 344, 44, 46, 1.0 if reading else 0.0, f)
+        self.pointer(p, tip.x(), tip.y())
+
+
+class ClipboardScene(Scene):
+    """Tekst markeres og kopieres med Ctrl+C, og så læses den op."""
+
+    SIZE = (380, 140)
+    PERIOD = 5500
+    WORDS = "Kopiér teksten, og hør den."
+    KEYS = ("Ctrl", "C")
+
+    def draw(self, p: QPainter, f: float) -> None:
+        self.sheet(p, QRectF(10, 8, 290, 72))
+        area = QRectF(26, 30, 260, 40)
+        rects = self.text(p, area, self.WORDS, scale=1.25, draw=False)
+        left, right = rects[0].left() - 2, rects[-1].right() + 2
+        top, bottom = rects[0].top() - 2, rects[0].bottom() + 2
+        end_x = left + (right - left) * _between(f, 0.05, 0.3)
+        reading = 0.5 <= f < 0.92
+        if f < 0.95:
+            p.setPen(Qt.PenStyle.NoPen)
+            p.setBrush(self.soft(0.3))
+            p.drawRect(QRectF(left, top, end_x - left, bottom - top))
+            if reading:
+                current = min(len(rects) - 1, int(_between(f, 0.5, 0.92) * len(rects)))
+                p.setBrush(self.soft(0.45))
+                p.drawRoundedRect(rects[current].adjusted(-3, -1, 3, 1), 4, 4)
+        self.text(p, area, self.WORDS, scale=1.25)
+        down = [0.35 + 0.05 * i <= f < 0.5 for i in range(len(self.KEYS))]
+        _keys(self, p, self.KEYS, 110, 98, down)
+        self.speaker(p, 344, 44, 46, 1.0 if reading else 0.0, f)
+        self.pointer(p, end_x, top + 8)
+
+
+class PredictionScene(Scene):
+    """Mens der skrives, foreslår LæsMed ord. Et klik, og ordet er skrevet."""
+
+    SIZE = (310, 140)
+    PERIOD = 6000
+    BEFORE = "Jeg går i "
+    PART = "sko"
+    OPTIONS = ("skole", "skolen", "skov")
+
+    def draw(self, p: QPainter, f: float) -> None:
+        self.sheet(p, QRectF(10, 8, 290, 60))
+        area = QRectF(26, 26, 260, 30)
+        if f < 0.7:
+            whole = self.BEFORE + self.PART
+            typed = whole[: int(_between(f, 0.02, 0.3) * len(whole))]
+            marked: set[int] = set()
+        else:
+            typed = self.BEFORE + self.OPTIONS[0]
+            marked = {len(typed.split()) - 1} if f < 0.88 else set()
+        rects = self.text(p, area, typed, marked, caret=True, scale=1.25)
+        if not (0.34 <= f < 0.7) or not rects:
+            return
+        word = rects[-1]
+        row_height = 22
+        box = QRectF(word.left() - 6, word.bottom() + 8, 110, row_height * len(self.OPTIONS) + 8)
+        p.setPen(Qt.PenStyle.NoPen)
+        p.setBrush(self.edge)
+        p.drawRoundedRect(box.translated(2, 3), 6, 6)  # skygge
+        p.setPen(QPen(self.edge, 1))
+        p.setBrush(self.paper)
+        p.drawRoundedRect(box, 6, 6)
+        chosen = f >= 0.58
+        p.setPen(Qt.PenStyle.NoPen)
+        p.setBrush(self.soft(0.6 if chosen else 0.3))
+        p.drawRoundedRect(QRectF(box.left() + 4, box.top() + 4, box.width() - 8, row_height), 4, 4)
+        p.setPen(self.ink)
+        p.setFont(self.text_font(1.05))
+        for i, option in enumerate(self.OPTIONS):
+            row = QRectF(
+                box.left() + 12, box.top() + 4 + i * row_height, box.width() - 16, row_height
+            )
+            p.drawText(row, Qt.AlignmentFlag.AlignVCenter, option)
+
+
+def _screen(scene: Scene, p: QPainter, bar_height: float) -> QRectF:
+    """En skærm med en proceslinje forneden. Giver proceslinjens rektangel."""
+    screen = QRectF(8, 6, 184, 98)
+    p.setPen(QPen(scene.ink, 2.5))
+    p.setBrush(scene.paper)
+    p.drawRoundedRect(screen, 6, 6)
+    p.setPen(Qt.PenStyle.NoPen)
+    p.setBrush(scene.soft(0.25))
+    bar = QRectF(
+        screen.left() + 2, screen.bottom() - bar_height - 1, screen.width() - 4, bar_height
+    )
+    p.drawRect(bar)
+    return bar
+
+
+BUTTON_ICONS = ("laesmed", "laesmed-mic", "laesmed-screen", "laesmed-pdf")
+
+
+class ToolbarScene(Scene):
+    """En lille knaplinje på skærmen. Knapperne lyser op én ad gangen."""
+
+    def draw(self, p: QPainter, f: float) -> None:
+        _screen(self, p, 14)
+        box = QRectF(70, 20, 112, 30)
+        p.setPen(QPen(self.edge, 1))
+        p.setBrush(self.paper)
+        p.drawRoundedRect(box, 8, 8)
+        lit = int(f * len(BUTTON_ICONS))
+        for i, name in enumerate(BUTTON_ICONS):
+            x = box.left() + 6 + i * 26
+            if i == lit:
+                p.setPen(Qt.PenStyle.NoPen)
+                p.setBrush(self.soft(0.4))
+                p.drawRoundedRect(QRectF(x - 2, box.top() + 3, 24, 24), 5, 5)
+            icon(name).paint(p, int(x), int(box.top() + 5), 20, 20)
+
+
+class TrayScene(Scene):
+    """Et ikon for hver knap ved uret. Ikonerne lyser op én ad gangen."""
+
+    def draw(self, p: QPainter, f: float) -> None:
+        bar = _screen(self, p, 26)
+        p.setPen(self.ink)
+        p.setFont(self.text_font(0.85))
+        clock = QRectF(bar.right() - 40, bar.top(), 36, bar.height())
+        p.drawText(clock, Qt.AlignmentFlag.AlignCenter, "12:00")
+        lit = int(f * len(BUTTON_ICONS))
+        for i, name in enumerate(BUTTON_ICONS):
+            x = clock.left() - 4 - (len(BUTTON_ICONS) - i) * 22
+            if i == lit:
+                p.setPen(Qt.PenStyle.NoPen)
+                p.setBrush(self.soft(0.5))
+                p.drawRoundedRect(QRectF(x - 2, bar.top() + 3, 20, 20), 4, 4)
+            icon(name).paint(p, int(x), int(bar.top() + 5), 16, 16)
+
+
+class MessageScreenScene(Scene):
+    """Mikrofonen hørte ikke noget, og det står på skærmen."""
+
+    def draw(self, p: QPainter, f: float) -> None:
+        self.mic(p, 34, 52, 44, 1.0 if f < 0.4 else 0.0, f)
+        if f < 0.45:
+            return
+        rise = _between(f, 0.45, 0.55)
+        box = QRectF(70, 40 + 16 * (1 - rise), 122, 44)
+        p.setPen(QPen(self.edge, 1))
+        p.setBrush(self.paper)
+        p.drawRoundedRect(box, 8, 8)
+        p.setPen(self.ink)
+        p.setFont(self.text_font(0.9))
+        p.drawText(box, Qt.AlignmentFlag.AlignCenter, "Jeg hørte\nikke noget")
+
+
+class MessageSpeakScene(Scene):
+    """Mikrofonen hørte ikke noget, og LæsMed siger det højt."""
+
+    def draw(self, p: QPainter, f: float) -> None:
+        self.mic(p, 34, 52, 44, 1.0 if f < 0.4 else 0.0, f)
+        self.speaker(p, 130, 52, 50, 1.0 if 0.45 <= f < 0.95 else 0.0, f)
+
+
+class ShortcutScene(Scene):
+    """En tastaturgenvej: tasterne trykkes ned én ad gangen, og LæsMed læser op."""
+
+    SIZE = (380, 120)
+    KEYS = ("Ctrl", "Alt", "L")
+
+    def draw(self, p: QPainter, f: float) -> None:
+        x = 40.0
+        for i, label in enumerate(self.KEYS):
+            width = 56 if len(label) == 1 else 76
+            pressed = 0.1 + 0.1 * i <= f < 0.55
+            self.key(p, QRectF(x, 36, width, 44), label, pressed)
+            x += width + 16
+        self.speaker(p, 330, 56, 50, 1.0 if 0.45 <= f < 0.9 else 0.0, f)
+
+
+class SettingsMenuScene(Scene):
+    """Hvor indstillingerne findes: klik på ⋯ (eller højreklik på ikonet ved uret),
+    vælg Indstillinger, og vinduet med indstillingerne åbner."""
+
+    SIZE = (380, 150)
+    PERIOD = 6000
+    ITEMS = ("Genveje …", "Indstillinger …", "Om LæsMed …")
+
+    def __init__(
+        self, parent: QWidget | None = None, scale: float = 1.0, tray: bool = False
+    ) -> None:
+        super().__init__(parent, scale)
+        self.tray = tray
+
+    def draw(self, p: QPainter, f: float) -> None:
+        screen = QRectF(30, 4, 320, 138)
+        p.setPen(QPen(self.ink, 2.5))
+        p.setBrush(self.paper)
+        p.drawRoundedRect(screen, 6, 6)
+        p.setPen(Qt.PenStyle.NoPen)
+        p.setBrush(self.soft(0.25))
+        bar = QRectF(screen.left() + 2, screen.bottom() - 21, screen.width() - 4, 20)
+        p.drawRect(bar)
+        if self.tray:  # LæsMed-ikonet ved uret
+            target = QRectF(bar.right() - 54, bar.top() + 2, 16, 16)
+            icon().paint(p, target.toRect())
+            p.setPen(self.ink)
+            p.setFont(self.text_font(0.8))
+            p.drawText(
+                QRectF(bar.right() - 34, bar.top(), 32, bar.height()),
+                Qt.AlignmentFlag.AlignCenter,
+                "12:00",
+            )
+        else:  # knaplinjen med ⋯ til sidst
+            box = QRectF(screen.right() - 104, screen.top() + 10, 94, 26)
+            p.setPen(QPen(self.edge, 1))
+            p.setBrush(self.paper)
+            p.drawRoundedRect(box, 7, 7)
+            for i, name in enumerate(("laesmed", "laesmed-mic", "laesmed-screen")):
+                icon(name).paint(p, int(box.left() + 5 + i * 22), int(box.top() + 4), 18, 18)
+            target = QRectF(box.right() - 22, box.top() + 3, 18, 20)
+        clicked = 0.25 <= f < 0.9
+        if clicked:
+            p.setPen(Qt.PenStyle.NoPen)
+            p.setBrush(self.soft(0.45))
+            p.drawRoundedRect(target.adjusted(-2, -1, 2, 1), 4, 4)
+        if not self.tray:
+            p.setPen(self.ink)
+            p.setFont(self.text_font(1.1))
+            p.drawText(target, Qt.AlignmentFlag.AlignCenter, "⋯")
+        # Menuen: under knaplinjen, eller over ikonet ved uret
+        if 0.3 <= f < 0.55:
+            row = 20
+            width = 116
+            height = row * len(self.ITEMS) + 8
+            left = target.right() - width
+            top = target.bottom() + 4 if not self.tray else target.top() - height - 6
+            menu = QRectF(left, top, width, height)
+            p.setPen(QPen(self.edge, 1))
+            p.setBrush(self.paper)
+            p.drawRoundedRect(menu, 5, 5)
+            p.setFont(self.text_font(0.9))
+            for i, item in enumerate(self.ITEMS):
+                line = QRectF(menu.left() + 4, menu.top() + 4 + i * row, width - 8, row)
+                if i == 1 and f >= 0.42:
+                    p.setPen(Qt.PenStyle.NoPen)
+                    p.setBrush(self.soft(0.5))
+                    p.drawRoundedRect(line, 4, 4)
+                p.setPen(self.ink)
+                p.drawText(line.adjusted(8, 0, 0, 0), Qt.AlignmentFlag.AlignVCenter, item)
+            pointer_at = QPointF(menu.left() + 50, menu.top() + 4 + row * 1.5)
+        else:
+            pointer_at = target.center()
+        # Vinduet med indstillingerne
+        if 0.55 <= f < 0.97:
+            grow = _between(f, 0.55, 0.65)
+            window = QRectF(screen.left() + 16, screen.top() + 12, 190 * grow, 98)
+            p.setPen(QPen(self.edge, 1))
+            p.setBrush(self.paper)
+            p.drawRoundedRect(window, 6, 6)
+            if grow >= 1:
+                p.setPen(Qt.PenStyle.NoPen)
+                p.setBrush(self.soft(0.3))
+                for i in range(3):  # fanerne
+                    p.drawRoundedRect(
+                        QRectF(window.left() + 8 + i * 34, window.top() + 6, 30, 10), 4, 4
+                    )
+                for i in range(3):  # rækker: billede, tekst og Ja/Nej
+                    y = window.top() + 22 + i * 24
+                    p.setPen(QPen(self.edge, 1))
+                    p.setBrush(self.paper)
+                    p.drawRoundedRect(QRectF(window.left() + 6, y, window.width() - 12, 20), 4, 4)
+                    p.setPen(Qt.PenStyle.NoPen)
+                    p.setBrush(self.soft(0.35))
+                    p.drawRect(QRectF(window.left() + 10, y + 4, 34, 12))
+                    p.setBrush(self.edge)
+                    p.drawRect(QRectF(window.left() + 52, y + 8, 70, 4))
+                    p.setBrush(QColor("#2f855a"))
+                    p.drawEllipse(QPointF(window.right() - 30, y + 10), 5, 5)
+                    p.setBrush(QColor("#6b7280"))
+                    p.drawEllipse(QPointF(window.right() - 16, y + 10), 5, 5)
+        start = QPointF(screen.center().x(), screen.center().y() + 20)
+        k = _between(f, 0.02, 0.22)
+        tip = QPointF(
+            start.x() + (pointer_at.x() - start.x()) * k,
+            start.y() + (pointer_at.y() - start.y()) * k,
+        )
+        if f >= 0.3:
+            tip = pointer_at
+        if f < 0.55:
+            self.pointer(p, tip.x(), tip.y())

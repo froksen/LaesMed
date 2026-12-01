@@ -20,7 +20,8 @@ læse og skrive på dansk, fx elever og voksne med ordblindhed. Det kører på
 - **Gratis og open source** (GPL-3.0)
 - **Offline:** stemme, talegenkendelse og ordforslag kører på computeren – intet sendes ud
 - **Enkelt:** en lille knaplinje på skærmen (eller ikoner ved uret), ét klik pr. funktion.
-  Indstillinger er gemt væk til voksne
+  Indstillingerne er lette at læse: hver indstilling har en lille animation, der viser,
+  hvad den gør
 - **Windows og Linux:** de samme funktioner på begge
 
 ## Indhold
@@ -122,7 +123,9 @@ usynligt tekstlag oven på siderne. Siderne ser ud som før.
 ### Indstillinger
 
 Klik på **⋯** i knaplinjen (eller højreklik på det blå ikon ved uret, hvis du bruger ikoner)
-→ **Indstillinger**. Indstillingerne ligger i fem faner:
+→ **Indstillinger**. Hver indstilling står på sin egen række med en lille animation,
+der viser, hvad den gør, og store knapper med *Ja* og *Nej*. Indstillingerne ligger i
+fem faner:
 
 | Fane | Indhold |
 |---|---|
@@ -132,7 +135,7 @@ Klik på **⋯** i knaplinjen (eller højreklik på det blå ikon ved uret, hvis
 | **Knapper** | Knaplinje eller ikoner ved uret, og hvilke knapper der vises |
 | **Start og genveje** | Autostart ved login og oversigt over genvejene |
 
-<img src="docs/billeder/indstillinger.png" width="520" alt="Indstillingerne, fanen Brug: læse op, diktere eller begge dele, og beskeder fra diktering">
+<img src="docs/billeder/indstillinger.png" width="560" alt="Indstillingerne, fanen Læs op: tempo, vis teksten, læs ved markering, læs under musen og læs det kopierede, hver med en lille animation og Ja eller Nej">
 
 Indstillingerne gemmes i `%LOCALAPPDATA%\laesmed\laesmed\config.toml` på Windows og i
 `~/.config/laesmed/config.toml` på Linux. Genvejene kan ændres under `[genveje]` i den fil.
