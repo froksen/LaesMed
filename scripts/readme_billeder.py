@@ -120,16 +120,28 @@ def grab(widget: QWidget, scale: float = SCALE) -> QImage:
     return image
 
 
-def screenshots(tray) -> None:
+def _usage_page_of_guide(dialog_class):  # noqa: ANN001, ANN202
+    """Velkomstguiden på siden "Hvad skal LæsMed hjælpe med?" med animationerne midt i."""
     from laesmed.config import Config
+    from laesmed.ui.scenes import Scene
+    from laesmed.ui.welcome import PAGE_USAGE
+
+    wizard = dialog_class(_FakeStore(), Config(), _FakeAutostart())
+    wizard._show_page(PAGE_USAGE)
+    for scene in wizard.findChildren(Scene):
+        scene.freeze(int(scene.PERIOD * 0.6))
+    wizard.resize(wizard.sizeHint().expandedTo(wizard.minimumSizeHint()))
+    return wizard
+
+
+def screenshots(tray) -> None:
     from laesmed.ui.settings import SettingsDialog
     from laesmed.ui.suggestions import SuggestionPopup
     from laesmed.ui.welcome import FirstRunDialog
 
     grab(tray.toolbar).save(str(OUT / "knaplinje.png"))
 
-    wizard = FirstRunDialog(_FakeStore(), Config(), _FakeAutostart())
-    wizard.resize(wizard.sizeHint().expandedTo(wizard.minimumSizeHint()))
+    wizard = _usage_page_of_guide(FirstRunDialog)
     grab(wizard).save(str(OUT / "velkomst.png"))
 
     dialog = SettingsDialog(_hooks())
@@ -433,7 +445,6 @@ class Demo:
 
 def store_screenshots(tray) -> None:
     """Skærmbilleder til Microsoft Store: 1720x960 (Store kræver mindst 1366x768)."""
-    from laesmed.config import Config
     from laesmed.ui.settings import SettingsDialog
     from laesmed.ui.welcome import FirstRunDialog
 
@@ -443,8 +454,7 @@ def store_screenshots(tray) -> None:
     demo.suggestions()
     demo.screen_read()
 
-    wizard = FirstRunDialog(_FakeStore(), Config(), _FakeAutostart())
-    wizard.resize(wizard.sizeHint().expandedTo(wizard.minimumSizeHint()))
+    wizard = _usage_page_of_guide(FirstRunDialog)
     demo.window("5-velkomst", "Vælg selv, hvad LæsMed skal hjælpe med", grab(wizard, STORE_SCALE))
     dialog = SettingsDialog(_hooks())
     dialog.findChild(QTabWidget).setCurrentIndex(1)  # "Læs op": stemme og tempo
