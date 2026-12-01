@@ -31,8 +31,9 @@ Response = dict[str, Any]
 CONNECT_ERRORS = (OSError, EOFError, TimeoutError, AuthenticationError)
 
 # Så længe venter en ny LæsMed på, at den gamle har lukket sin named pipe (Windows).
-# Ved genstart efter nye indstillinger kører den gamle proces et øjeblik endnu.
-PIPE_WAIT_SECONDS = 5.0
+# Ved genstart efter nye indstillinger kører den gamle proces et øjeblik endnu, og
+# pipen forsvinder først, når processen er helt væk.
+PIPE_WAIT_SECONDS = 10.0
 
 
 def address() -> str:
@@ -69,15 +70,11 @@ class Server:
         self._thread.start()
 
     def close(self) -> None:
+        # På Windows vækker close() ikke tråden i accept(). Den holder pipen åben, til
+        # processen er helt væk. En ny LæsMed venter derfor i _listen(). Indtil da
+        # svarer den lukkede server ikke (se _serve), så den ikke ser ud til at køre.
         self._closed = True
         self._listener.close()
-        if sys.platform == "win32" and self._thread.is_alive():
-            # På Windows vækker close() ikke tråden i accept(). Den holder så pipen åben,
-            # til processen er helt væk, og en ny LæsMed får "Adgang nægtet". En kort
-            # forbindelse vækker tråden, som derefter lukker pipen.
-            with contextlib.suppress(*CONNECT_ERRORS):
-                Client(address(), authkey=_authkey()).close()
-            self._thread.join(timeout=2)
 
     def _serve(self) -> None:
         while True:
@@ -91,7 +88,7 @@ class Server:
             except Exception:
                 log.exception("Fejl ved ny forbindelse")
                 continue
-            if self._closed:  # vækket af close(): svar ikke, men luk
+            if self._closed:  # lukket: svar ikke, så en ny LæsMed ikke tror, vi kører
                 conn.close()
                 return
             with conn:

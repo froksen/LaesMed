@@ -1,10 +1,25 @@
+import os
+import subprocess
 import sys
-import time
 import uuid
 
 import pytest
 
 from laesmed import ipc
+
+# En gammel LæsMed i sin egen proces: åbner IPC, lukker den pænt og lever så lidt endnu
+OLD_INSTANCE = """
+import os, pathlib, time
+from laesmed import ipc
+ipc.address = lambda: os.environ["TEST_ADRESSE"]
+ipc.config_dir = lambda: pathlib.Path(os.environ["TEST_CFG"])
+server = ipc.Server(lambda req: {"ok": True, "hvem": "gammel"})
+server.start()
+time.sleep(0.2)
+server.close()
+print("lukket", flush=True)
+time.sleep(1)
+"""
 
 
 @pytest.fixture
@@ -49,18 +64,23 @@ def test_wrong_key_rejected(isolated) -> None:
 
 
 def test_restart_can_open_address_again(isolated) -> None:
-    """Genstart efter nye indstillinger: den nye LæsMed skal kunne åbne adressen med det samme.
+    """Genstart efter nye indstillinger: den nye LæsMed skal kunne åbne adressen.
 
-    På Windows holdt tråden i accept() før pipen åben efter close(), så den nye proces
-    fik "Adgang nægtet" (WinError 5).
+    Den gamle er en rigtig proces, der lukker IPC pænt, men lever lidt endnu, ligesom
+    LæsMed gør, mens Qt og modellerne lukkes. På Windows holder den pipen, til processen
+    er væk, og før fik den nye LæsMed så "Adgang nægtet" (WinError 5).
     """
-    old = ipc.Server(lambda req: {"ok": True, "hvem": "gammel"})
-    old.start()
-    time.sleep(0.2)  # tråden venter nu i accept()
-    old.close()
-    assert not ipc.is_running()  # den lukkede svarer ikke længere
+    env = {**os.environ, "TEST_ADRESSE": ipc.address(), "TEST_CFG": str(isolated / "cfg")}
+    old = subprocess.Popen(
+        [sys.executable, "-c", OLD_INSTANCE], env=env, stdout=subprocess.PIPE, text=True
+    )
+    try:
+        assert old.stdout.readline().strip() == "lukket"
+        assert not ipc.is_running()  # den lukkede svarer ikke, selvom processen lever
 
-    new = ipc.Server(lambda req: {"ok": True, "hvem": "ny"})
+        new = ipc.Server(lambda req: {"ok": True, "hvem": "ny"})
+    finally:
+        old.wait(timeout=30)
     new.start()
     try:
         assert ipc.send({"cmd": "ping"})["hvem"] == "ny"
