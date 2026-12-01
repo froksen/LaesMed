@@ -215,21 +215,26 @@ Efter velkomstguiden (se [Første start](#første-start)):
 
 ## Første start
 
-Ved første start åbner en **velkomstguide** i tre trin. Den er ens på Windows og Linux.
+Ved første start åbner en **velkomstguide**. Den er ens på Windows og Linux. Den
+er lavet, så den er let at læse: få ord, store valg og en lille animation, der viser,
+hvad hvert valg gør. Der er én ting på hver side.
 
-<img src="docs/billeder/velkomst.png" width="440" alt="Velkomstguiden: hvad skal LæsMed hjælpe dig med? Læse op, diktere eller begge dele">
+<img src="docs/billeder/velkomst.png" width="440" alt="Velkomstguiden: hvad skal LæsMed hjælpe med? Læse op, diktere eller begge dele">
 
-1. **Hvad skal LæsMed hjælpe med?** *Læse op*, *Diktere* eller *Begge dele* (alle
+1. **Velkommen:** en kort velkomst.
+2. **Hvad skal LæsMed hjælpe med?** *Læse op*, *Diktere* eller *Begge dele* (alle
    funktioner). LæsMed viser kun de knapper, genveje og indstillinger, der hører til
    valget. Ordforslag hører til *Begge dele*.
-2. **Indstillinger:** de vigtigste til valget, fx taletempo, læs ved markering,
-   ordforslag, knaplinje eller ikoner ved uret og start ved login. Ved diktering vælger
-   man, om beskeder som "Jeg hørte ikke noget" skal **læses op** eller **vises på
-   skærmen**.
-3. **Sprogmodeller:** kun det, valget kræver, er sat flueben ved. Med *Begge dele* er
+3. **Én ting ad gangen** med *Ja* eller *Nej*: tempoet for oplæsning, læs op ved
+   markering, læs ordet ved mellemrum og læs sætningen ved punktum (kun når LæsMed
+   skal læse op), og om LæsMed skal starte, når man logger ind.
+4. **Sprogmodeller:** kun det, valget kræver, er sat flueben ved. Med *Begge dele* er
    det den danske stemme og den hurtige danske talegenkendelse (ca. 310 MB). Med
-   *Læse op* er det kun stemmen (63 MB). Med *Diktere* og beskeder på skærmen er det
-   kun talegenkendelsen.
+   *Læse op* er det kun stemmen (63 MB). Med *Diktere* er det kun talegenkendelsen.
+   Beskeder som "Jeg hørte ikke noget" vises så på skærmen.
+
+Resten, fx knaplinje eller ikoner ved uret, har standardværdier og ændres under
+*Indstillinger*.
 
 Modellerne hentes **én gang** med statuslinje og virker derefter uden internet. Flere
 kan altid hentes, og ubrugte slettes, under *Indstillinger → Sprogmodeller …*.

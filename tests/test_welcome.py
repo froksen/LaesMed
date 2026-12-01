@@ -1,4 +1,4 @@
-"""Velkomstguiden: vælg brug, de vigtigste indstillinger og kun de nødvendige modeller."""
+"""Velkomstguiden: velkomst, brug, én indstilling ad gangen og kun de nødvendige modeller."""
 
 import os
 import sys
@@ -7,7 +7,9 @@ import time
 import pytest
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
-from PySide6.QtWidgets import QApplication, QMessageBox  # noqa: E402
+from PySide6.QtCore import Qt  # noqa: E402
+from PySide6.QtTest import QTest  # noqa: E402
+from PySide6.QtWidgets import QApplication, QLabel, QMessageBox  # noqa: E402
 
 from laesmed import config as config_mod  # noqa: E402
 from laesmed.config import (  # noqa: E402
@@ -16,12 +18,25 @@ from laesmed.config import (  # noqa: E402
     USAGE_ALL,
     USAGE_DICTATION,
     USAGE_READ,
+    VIEW_TOOLBAR,
     VIEW_TRAY,
     Config,
 )
 from laesmed.models.catalog import CATALOG, Kind, of_kind  # noqa: E402
 from laesmed.ui import tray_help  # noqa: E402
-from laesmed.ui.welcome import PAGE_MODELS, PAGE_SETTINGS, PAGE_USAGE  # noqa: E402
+from laesmed.ui.cards import YesNo  # noqa: E402
+from laesmed.ui.scenes import Scene  # noqa: E402
+from laesmed.ui.welcome import (  # noqa: E402
+    PAGE_AUTOSTART,
+    PAGE_MODELS,
+    PAGE_SELECT,
+    PAGE_SENTENCE,
+    PAGE_SPEED,
+    PAGE_USAGE,
+    PAGE_WELCOME,
+    PAGE_WORD,
+    READING_PAGES,
+)
 from laesmed.ui.welcome import FirstRunDialog as Wizard  # noqa: E402
 
 VOICE = of_kind(Kind.VOICE)[0]
@@ -90,12 +105,19 @@ def saved(tmp_path) -> Config:
     return Config.from_toml((tmp_path / "config.toml").read_text("utf-8"))
 
 
+def walk(dialog) -> list[int]:
+    """Klik Næste til siden med sprogmodeller. Giver de sider, man kom forbi."""
+    seen = [dialog.pages.currentIndex()]
+    while dialog.pages.currentIndex() != PAGE_MODELS:
+        dialog._next()
+        seen.append(dialog.pages.currentIndex())
+        assert len(seen) < 20
+    return seen
+
+
 def go_to_models(dialog, usage: str) -> None:
     dialog.usage_buttons[usage].setChecked(True)
-    dialog._next()
-    assert dialog.pages.currentIndex() == PAGE_SETTINGS
-    dialog._next()
-    assert dialog.pages.currentIndex() == PAGE_MODELS
+    walk(dialog)
 
 
 # -- indstillingsfilen ----------------------------------------------------------
@@ -146,29 +168,152 @@ def test_usage_decides_what_is_active() -> None:
     assert Config(**everything).prediction_active  # alle funktioner
 
 
-# -- guiden -----------------------------------------------------------------------
-def test_guide_starts_with_the_choice_of_usage(app) -> None:
+# -- guiden: sider og rækkefølge --------------------------------------------------
+def test_guide_starts_with_a_simple_welcome(app) -> None:
     dialog = Wizard(FakeStore(), Config())
-    assert dialog.pages.currentIndex() == PAGE_USAGE
-    assert dialog.usage == USAGE_ALL  # alle funktioner er foreslået
+    assert dialog.pages.currentIndex() == PAGE_WELCOME
+    assert dialog.next_button.text() == "Kom i gang"
     assert not dialog.back_button.isVisibleTo(dialog)
     assert not dialog.start_button.isVisibleTo(dialog)
-
-
-def test_settings_page_shows_only_what_belongs_to_the_usage(app) -> None:
-    dialog = Wizard(FakeStore(), Config())
-    dialog.usage_buttons[USAGE_READ].setChecked(True)
     dialog._next()
-    assert dialog.reading_box.isVisibleTo(dialog)
-    assert not dialog.dictation_box.isVisibleTo(dialog)
-    assert not dialog.writing_box.isVisibleTo(dialog)
+    assert dialog.pages.currentIndex() == PAGE_USAGE
+    assert dialog.usage == USAGE_ALL  # alle funktioner er foreslået
+    assert dialog.next_button.text() == "Næste" and dialog.back_button.isVisibleTo(dialog)
+
+
+def test_one_thing_at_a_time_in_this_order(app) -> None:
+    dialog = Wizard(FakeStore(), Config(), FakeAutostart())
+    assert walk(dialog) == [
+        PAGE_WELCOME,
+        PAGE_USAGE,
+        PAGE_SPEED,
+        PAGE_SELECT,
+        PAGE_WORD,
+        PAGE_SENTENCE,
+        PAGE_AUTOSTART,
+        PAGE_MODELS,
+    ]
+
+
+def test_dictation_only_skips_the_reading_pages(app) -> None:
+    dialog = Wizard(FakeStore(), Config(), FakeAutostart())
     dialog.usage_buttons[USAGE_DICTATION].setChecked(True)
-    assert not dialog.reading_box.isVisibleTo(dialog)
-    assert dialog.dictation_box.isVisibleTo(dialog)
-    dialog.usage_buttons[USAGE_ALL].setChecked(True)
-    assert dialog.writing_box.isVisibleTo(dialog)
+    seen = walk(dialog)
+    assert not set(READING_PAGES) & set(seen)
+    assert PAGE_AUTOSTART in seen
 
 
+def test_without_autostart_support_the_page_is_skipped(app) -> None:
+    dialog = Wizard(FakeStore(), Config(), autostart=None)
+    assert PAGE_AUTOSTART not in walk(dialog)
+
+
+def test_back_walks_the_same_way(app) -> None:
+    dialog = Wizard(FakeStore(), Config(), FakeAutostart())
+    dialog.usage_buttons[USAGE_DICTATION].setChecked(True)
+    walk(dialog)
+    dialog._back()
+    assert dialog.pages.currentIndex() == PAGE_AUTOSTART
+    dialog._back()
+    assert dialog.pages.currentIndex() == PAGE_USAGE
+
+
+def test_step_dots_follow_the_pages(app) -> None:
+    dialog = Wizard(FakeStore(), Config(), FakeAutostart())
+    assert dialog.dots.count == 0  # ingen prikker på velkomsten
+    dialog._next()
+    assert (dialog.dots.current, dialog.dots.count) == (0, 7)
+    dialog.usage_buttons[USAGE_DICTATION].setChecked(True)
+    assert dialog.dots.count == 3  # brug, start ved login og sprogmodeller
+
+
+# -- kortene og animationerne -------------------------------------------------------
+def test_cards_are_chosen_with_a_click(app) -> None:
+    dialog = Wizard(FakeStore(), Config())
+    dialog.show()
+    dialog._next()
+    QTest.mouseClick(dialog.usage_buttons[USAGE_READ], Qt.MouseButton.LeftButton)
+    assert dialog.usage == USAGE_READ
+    assert not dialog.usage_buttons[USAGE_ALL].isChecked()  # kun ét ad gangen
+    dialog.close()
+
+
+def test_yes_no_works_like_a_checkbox(app) -> None:
+    choice = YesNo(False, "prøve")
+    changes = []
+    choice.toggled.connect(changes.append)
+    assert not choice.isChecked() and choice.no.isChecked()
+    choice.setChecked(True)
+    assert choice.isChecked() and not choice.no.isChecked()
+    choice.no.click()
+    assert not choice.isChecked()
+    assert changes == [True, False]
+    assert choice.yes.accessibleName() == "Ja: prøve"
+
+
+def test_animations_run_only_while_seen(app) -> None:
+    dialog = Wizard(FakeStore(), Config(), FakeAutostart())
+    dialog.show()
+    app.processEvents()
+    assert dialog.welcome_scene.running
+    assert not dialog.select_scene.running
+    dialog._show_page(PAGE_SELECT)
+    app.processEvents()
+    assert dialog.select_scene.running and not dialog.welcome_scene.running
+    dialog.close()
+
+
+def test_every_animation_draws_all_the_way_through(app) -> None:
+    from PySide6.QtGui import QImage
+
+    dialog = Wizard(FakeStore(), Config(), FakeAutostart())
+    scenes = dialog.findChildren(Scene)
+    assert len(scenes) == 9
+    for scene in scenes:
+        image = QImage(scene.size(), QImage.Format.Format_ARGB32)
+        for step in range(20):
+            scene.freeze(scene.PERIOD * step // 20)
+            scene.render(image)
+
+
+def test_speed_animation_follows_the_slider(app) -> None:
+    dialog = Wizard(FakeStore(), Config())
+    dialog.speed.setValue(80)
+    assert dialog.speed_scene.speed == 0.8
+
+
+# -- valgene gemmes -------------------------------------------------------------------
+def test_guide_saves_the_choices(app, tmp_path) -> None:
+    cfg = Config()
+    autostart = FakeAutostart()
+    dialog = Wizard(FakeStore({VOICE.id, "dansk-hurtig"}), cfg, autostart)
+    assert dialog.autostart.isChecked()  # foreslået som standard
+    assert not dialog.read_on_select.isChecked()  # nye ting er slået fra som standard
+    dialog.speed.setValue(80)
+    dialog.read_on_select.setChecked(True)
+    dialog.read_word.setChecked(True)
+    dialog.read_sentence.setChecked(True)
+    finish(dialog)
+    assert autostart.enabled
+    cfg_saved = saved(tmp_path)
+    assert cfg_saved.speed == 0.8 and cfg_saved.read_on_select
+    assert cfg_saved.read_word_on_space and cfg_saved.read_sentence_on_period
+    assert cfg.read_on_select  # LæsMed starter med det samme med valgene
+    # Det, guiden ikke spørger om, har standardværdierne
+    assert cfg_saved.prediction_enabled and not cfg_saved.show_text_while_reading
+    assert not cfg_saved.read_at_pointer and cfg_saved.view == VIEW_TOOLBAR
+
+
+def test_no_to_autostart(app) -> None:
+    autostart = FakeAutostart()
+    autostart.enabled = True
+    dialog = Wizard(FakeStore({VOICE.id, "dansk-hurtig"}), Config(), autostart)
+    dialog.autostart.no.click()
+    finish(dialog)
+    assert not autostart.enabled
+
+
+# -- sprogmodeller ----------------------------------------------------------------------
 def test_all_functions_preselects_recommended(app) -> None:
     dialog = Wizard(FakeStore(), Config())
     go_to_models(dialog, USAGE_ALL)
@@ -188,16 +333,13 @@ def test_read_only_fetches_only_the_voice(app, tmp_path) -> None:
     assert store.downloaded == [VOICE.id]
     assert saved(tmp_path).usage == USAGE_READ and saved(tmp_path).welcome_done
     assert cfg.usage == USAGE_READ  # LæsMed starter med det samme med valget
-    assert cfg.dictation_enabled  # gemt til senere, hvis eleven vælger alle funktioner
+    assert cfg.dictation_enabled  # gemt til senere, hvis brugeren vælger alle funktioner
 
 
-def test_dictation_with_messages_on_screen_skips_the_voice(app, tmp_path) -> None:
+def test_dictation_only_shows_messages_on_screen_and_skips_the_voice(app, tmp_path) -> None:
     store = FakeStore()
     dialog = Wizard(store, Config())
-    dialog.usage_buttons[USAGE_DICTATION].setChecked(True)
-    dialog._next()
-    dialog.messages_screen.setChecked(True)
-    dialog._next()
+    go_to_models(dialog, USAGE_DICTATION)
     assert VOICE.id not in dialog.list.rows
     for row in dialog.list.rows.values():
         row.check.setChecked(False)
@@ -211,34 +353,17 @@ def test_dictation_with_messages_on_screen_skips_the_voice(app, tmp_path) -> Non
     assert cfg.dictation_active and not cfg.needs_voice
 
 
-def test_dictation_suggests_messages_on_screen(app) -> None:
-    dialog = Wizard(FakeStore(), Config())
-    dialog.usage_buttons[USAGE_DICTATION].setChecked(True)
-    assert dialog.messages_screen.isChecked()  # så stemmen ikke skal hentes
-    dialog.usage_buttons[USAGE_ALL].setChecked(True)
-    assert dialog.messages_speak.isChecked()  # stemmen er der alligevel
-    dialog.messages_screen.click()  # elevens eget valg bliver stående
-    dialog.usage_buttons[USAGE_READ].setChecked(True)
-    dialog.usage_buttons[USAGE_DICTATION].setChecked(True)
-    assert dialog.messages_screen.isChecked()
-
-
-def test_dictation_with_spoken_messages_needs_the_voice(app) -> None:
-    dialog = Wizard(FakeStore(), Config())
-    dialog.usage_buttons[USAGE_DICTATION].setChecked(True)
-    dialog._next()
-    dialog.messages_speak.click()
-    dialog._next()
-    assert dialog.list.rows[VOICE.id].check.isChecked()
-    assert not dialog.list.rows[VOICE.id].check.isEnabled()  # påkrævet
+def test_with_reading_messages_are_spoken(app, tmp_path) -> None:
+    dialog = Wizard(FakeStore({VOICE.id, "dansk-hurtig"}), Config(messages=MESSAGES_SCREEN))
+    finish(dialog)
+    assert saved(tmp_path).messages == MESSAGES_SPEAK  # stemmen er der alligevel
 
 
 def test_back_and_change_rebuilds_the_list(app) -> None:
     dialog = Wizard(FakeStore(), Config())
     go_to_models(dialog, USAGE_READ)
     assert "dansk-hurtig" not in dialog.list.rows
-    dialog._back()
-    dialog._back()
+    dialog._show_page(PAGE_USAGE)
     go_to_models(dialog, USAGE_ALL)
     assert "dansk-hurtig" in dialog.list.rows
 
@@ -282,62 +407,60 @@ def test_guide_failure_allows_retry(app) -> None:
     finish(dialog)
 
 
-def test_guide_saves_settings(app, tmp_path) -> None:
-    cfg = Config()
-    autostart = FakeAutostart()
-    dialog = Wizard(FakeStore({VOICE.id, "dansk-hurtig"}), cfg, autostart)
-    assert dialog.autostart.isChecked()  # foreslået som standard
-    assert not dialog.show_text.isChecked()  # vis teksten er slået fra som standard
-    dialog.show_text.setChecked(True)
-    dialog.prediction.setChecked(False)
-    dialog.read_sentence.setChecked(True)
-    dialog.read_on_select.setChecked(True)
-    dialog.read_at_pointer.setChecked(True)
-    dialog.speed.setValue(80)
-    dialog.view_tray.setChecked(True)
-    finish(dialog)
-    assert autostart.enabled
-    cfg_saved = saved(tmp_path)
-    assert not cfg_saved.prediction_enabled and cfg_saved.speed == 0.8
-    assert cfg_saved.read_sentence_on_period and cfg_saved.read_on_select
-    assert cfg_saved.read_at_pointer and cfg_saved.view == VIEW_TRAY
-    assert cfg_saved.show_text_while_reading
-    assert cfg.read_at_pointer  # LæsMed starter med det samme med valgene
-
-
-def test_guide_without_autostart_support_hides_it(app) -> None:
-    dialog = Wizard(FakeStore(), Config(), autostart=None)
-    assert not dialog.autostart.isVisibleTo(dialog)
-
-
 def test_models_only_after_changing_usage(app, tmp_path) -> None:
-    # Eleven skiftede fra kun læs op til alle funktioner: kun talegenkendelsen mangler
+    # Brugeren skiftede fra kun læs op til alle funktioner: kun talegenkendelsen mangler
     cfg = Config(usage=USAGE_ALL, welcome_done=True, speed=1.2)
     store = FakeStore({VOICE.id})
     dialog = Wizard(store, cfg, FakeAutostart(), models_only=True)
     assert dialog.pages.currentIndex() == PAGE_MODELS
     assert not dialog.back_button.isVisibleTo(dialog)
+    assert dialog.dots.count == 0
     assert "mangler" in dialog.models_intro.text()
     finish(dialog)
     assert store.downloaded == ["dansk-hurtig"]
     assert saved(tmp_path).speed == 1.2  # de andre indstillinger er urørte
 
 
-@pytest.mark.parametrize("page", [PAGE_USAGE, PAGE_SETTINGS, PAGE_MODELS])
+# -- små skærme og bred skrift -----------------------------------------------------------
+ALL_PAGES = [
+    PAGE_WELCOME,
+    PAGE_USAGE,
+    PAGE_SPEED,
+    PAGE_SELECT,
+    PAGE_WORD,
+    PAGE_SENTENCE,
+    PAGE_AUTOSTART,
+    PAGE_MODELS,
+]
+
+
+@pytest.mark.parametrize("page", ALL_PAGES)
 def test_guide_fits_small_school_screen(app, page) -> None:
     dialog = Wizard(FakeStore(), Config(), FakeAutostart())
     dialog._show_page(page)
-    # 1366x768 med 125 % skalering giver ca. 614 punkter i højden
-    assert dialog.minimumSizeHint().height() <= 600
+    # 1366x768 med 125 % skalering giver ca. 1093x614 punkter
+    hint = dialog.minimumSizeHint()
+    assert hint.height() <= 600 and hint.width() <= 1000
 
 
+@pytest.mark.parametrize("page", ALL_PAGES[:-1])  # listen med modeller kan rulles
+def test_no_label_is_clipped(app, page) -> None:
+    dialog = Wizard(FakeStore(), Config(), FakeAutostart())
+    dialog.show()
+    dialog._show_page(page)
+    app.processEvents()
+    for label in dialog.pages.currentWidget().findChildren(QLabel):
+        if label.isVisibleTo(dialog) and label.text():
+            hint = label.sizeHint()
+            assert label.width() >= hint.width(), label.text()
+            assert label.height() >= hint.height(), label.text()
+    dialog.close()
+
+
+# -- ikonerne ved uret (Windows) ----------------------------------------------------------
 @pytest.mark.skipif(sys.platform != "win32", reason="ikonerne ved uret: kun Windows")
 def test_tray_icon_help_only_with_icons_by_the_clock(app) -> None:
-    dialog = Wizard(FakeStore({VOICE.id, "dansk-hurtig"}), Config())
-    dialog._next()
-    assert not dialog.tray_icons.isVisibleTo(dialog)  # knaplinjen er standard
-    dialog.view_tray.setChecked(True)
-    assert dialog.tray_icons.isVisibleTo(dialog) and dialog.tray_icons.isChecked()
+    dialog = Wizard(FakeStore({VOICE.id, "dansk-hurtig"}), Config(view=VIEW_TRAY))
     finish(dialog)
     assert tray_help.take_help_request()  # vejledningen åbnes ved start
     assert not tray_help.take_help_request()  # kun én gang
@@ -345,13 +468,3 @@ def test_tray_icon_help_only_with_icons_by_the_clock(app) -> None:
     dialog = Wizard(FakeStore({VOICE.id, "dansk-hurtig"}), Config())
     finish(dialog)  # med knaplinjen er der ikke noget at vise
     assert not tray_help.take_help_request()
-
-
-@pytest.mark.skipif(sys.platform != "win32", reason="ikonerne ved uret: kun Windows")
-def test_guide_shows_how_to_show_tray_icons(app, monkeypatch) -> None:
-    opened = []
-    monkeypatch.setattr(tray_help.TrayIconsHelpDialog, "exec", lambda self: opened.append(self))
-    dialog = Wizard(FakeStore(), Config())
-    dialog.view_tray.setChecked(True)
-    dialog.tray_icons_how.click()
-    assert len(opened) == 1

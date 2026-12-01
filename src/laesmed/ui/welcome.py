@@ -1,13 +1,17 @@
 """Velkomstguiden ved første start.
 
-Tre trin:
-1. Hvad skal LæsMed hjælpe med? Læse op, diktere eller begge dele (alle funktioner).
-2. De vigtigste indstillinger til netop det valg.
-3. Sprogmodeller: kun det, valget kræver, er sat flueben ved. Resten kan altid hentes
+Enkel og med få ord, så den også er let for ordblinde og læsesvage:
+1. En kort velkomst.
+2. Hvad skal LæsMed hjælpe med? Læse op, diktere eller begge dele.
+3. Én ting ad gangen med en lille animation, der viser, hvad den gør: tempo, læs ved
+   markering, læs ordet ved mellemrum, læs sætningen ved punktum (kun med oplæsning) og
+   start ved login.
+4. Sprogmodeller: kun det, valget kræver, er sat flueben ved. Resten kan altid hentes
    senere under Indstillinger → Sprogmodeller.
 
-Skifter man senere brug i indstillingerne, og mangler der en model, vises kun trin 3
-ved næste start (models_only).
+Alt andet har standardværdier og kan ændres i indstillingerne. Skifter man senere brug i
+indstillingerne, og mangler der en model, vises kun siden med sprogmodeller ved næste
+start (models_only).
 """
 
 from __future__ import annotations
@@ -17,18 +21,12 @@ import sys
 
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
-    QButtonGroup,
-    QCheckBox,
     QDialog,
-    QFrame,
-    QGroupBox,
     QHBoxLayout,
     QLabel,
     QMessageBox,
     QProgressBar,
     QPushButton,
-    QRadioButton,
-    QScrollArea,
     QSlider,
     QStackedWidget,
     QVBoxLayout,
@@ -42,7 +40,6 @@ from laesmed.config import (
     USAGE_ALL,
     USAGE_DICTATION,
     USAGE_READ,
-    VIEW_TOOLBAR,
     VIEW_TRAY,
     Config,
     save_config,
@@ -50,46 +47,40 @@ from laesmed.config import (
 from laesmed.models.catalog import CATALOG, Kind, ModelInfo, of_kind, size_text
 from laesmed.models.store import ModelStore
 from laesmed.platform.base import Autostart
+from laesmed.ui.cards import Card, CardRow, StepDots, YesNo, big_label, choice_page
 from laesmed.ui.model_manager import NETWORK_HELP, _Downloader, _ModelList
+from laesmed.ui.scenes import (
+    AutostartScene,
+    BothScene,
+    DictateScene,
+    ReadAloudScene,
+    Scene,
+    SelectScene,
+    SentenceScene,
+    SpeedScene,
+    WelcomeScene,
+    WordScene,
+)
 
 log = logging.getLogger(__name__)
 
-# Valgene på første side: (brug, overskrift, forklaring med faste linjeskift)
+# Valgene på siden om brug: (brug, overskrift, kort tekst, animation)
 USAGE_CHOICES = (
-    (
-        USAGE_READ,
-        "Læse op",
-        "LæsMed læser tekst op: det markerede, tekst på skærmen\nog det, du skriver.",
-    ),
-    (
-        USAGE_DICTATION,
-        "Diktere",
-        "Du taler, og LæsMed skriver det, du siger.",
-    ),
-    (
-        USAGE_ALL,
-        "Begge dele",
-        "Alle funktioner: læse op, diktere og ordforslag, mens du skriver.",
-    ),
+    (USAGE_READ, "Læse op", "LæsMed læser\ntekst op for dig.", ReadAloudScene),
+    (USAGE_DICTATION, "Diktere", "Du taler.\nLæsMed skriver.", DictateScene),
+    (USAGE_ALL, "Begge dele", "Det hele.\nOgså ordforslag.", BothScene),
 )
-PAGE_USAGE, PAGE_SETTINGS, PAGE_MODELS = range(3)
-
-
-def _note(text: str) -> QLabel:
-    """Grå hjælpetekst. Faste linjeskift (\\n), aldrig setWordWrap."""
-    label = QLabel(text)
-    label.setStyleSheet("color: gray")
-    return label
-
-
-def _scrolling(content: QWidget) -> QScrollArea:
-    """Kan rulles: skole-pc'er med 1366x768 og 125 % har kun ca. 614 punkter i højden."""
-    scroll = QScrollArea()
-    scroll.setWidgetResizable(True)
-    scroll.setFrameShape(QFrame.Shape.NoFrame)
-    scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
-    scroll.setWidget(content)
-    return scroll
+(
+    PAGE_WELCOME,
+    PAGE_USAGE,
+    PAGE_SPEED,
+    PAGE_SELECT,
+    PAGE_WORD,
+    PAGE_SENTENCE,
+    PAGE_AUTOSTART,
+    PAGE_MODELS,
+) = range(8)
+READING_PAGES = (PAGE_SPEED, PAGE_SELECT, PAGE_WORD, PAGE_SENTENCE)
 
 
 class FirstRunDialog(QDialog):
@@ -113,11 +104,22 @@ class FirstRunDialog(QDialog):
         self._installed: set[str] = set()
         self.list: _ModelList | None = None
         self.setWindowTitle("Velkommen til LæsMed")
+        font = self.font()  # lidt større tekst i hele guiden
+        font.setPointSizeF(font.pointSizeF() * 1.15)
+        self.setFont(font)
 
         self.pages = QStackedWidget()
-        self.pages.addWidget(self._build_usage_page())
-        self.pages.addWidget(self._build_settings_page())
-        self.pages.addWidget(self._build_models_page())
+        for build in (
+            self._build_welcome_page,
+            self._build_usage_page,
+            self._build_speed_page,
+            self._build_select_page,
+            self._build_word_page,
+            self._build_sentence_page,
+            self._build_autostart_page,
+            self._build_models_page,
+        ):
+            self.pages.addWidget(build())
 
         self.back_button = QPushButton("Tilbage")
         self.back_button.clicked.connect(self._back)
@@ -127,9 +129,12 @@ class FirstRunDialog(QDialog):
         self.start_button.clicked.connect(self._start)
         self.quit_button = QPushButton("Afslut")
         self.quit_button.clicked.connect(self.reject)
+        for button in (self.back_button, self.next_button, self.start_button):
+            button.setMinimumSize(110, 36)
+        self.dots = StepDots()
         buttons = QHBoxLayout()
         buttons.addWidget(self.quit_button)
-        buttons.addStretch()
+        buttons.addWidget(self.dots, 1)
         buttons.addWidget(self.back_button)
         buttons.addWidget(self.next_button)
         buttons.addWidget(self.start_button)
@@ -141,37 +146,32 @@ class FirstRunDialog(QDialog):
         self._downloader = _Downloader(store)
         self._downloader.progress.connect(self._on_progress)
         self._downloader.finished.connect(self._on_finished)
-        self._update_usage_settings()
-        self._show_page(PAGE_MODELS if models_only else PAGE_USAGE)
+        self._show_page(PAGE_MODELS if models_only else PAGE_WELCOME)
         self._fit_to_screen()
 
-    # -- side 1: hvad skal LæsMed hjælpe med? ------------------------------
+    # -- siderne (byggeklodserne ligger i cards.py og scenes.py) ----------------
+    def _build_welcome_page(self) -> QWidget:
+        self.welcome_scene = WelcomeScene()
+        return choice_page(
+            "Velkommen til LæsMed",
+            "LæsMed kan læse op for dig\nog skrive det, du siger.",
+            self.welcome_scene,
+            big_label("Nu skal du vælge et par ting.\nDet tager kun et minut.", 1.1),
+            note="Du kan altid ændre det senere.",
+        )
+
     def _build_usage_page(self) -> QWidget:
-        page = QWidget()
-        col = QVBoxLayout(page)
-        col.addWidget(QLabel("<h2>Velkommen til LæsMed</h2>"))
-        col.addWidget(QLabel("<b>Hvad skal LæsMed hjælpe dig med?</b>"))
-        col.addWidget(_note("Du kan altid ændre det senere under Indstillinger."))
-        self.usage_group = QButtonGroup(self)
-        self.usage_buttons: dict[str, QRadioButton] = {}
-        for usage, title, explanation in USAGE_CHOICES:
-            button = QRadioButton(title)
-            font = button.font()
-            font.setPointSizeF(font.pointSizeF() * 1.2)
-            font.setBold(True)
-            button.setFont(font)
-            self.usage_group.addButton(button)
-            self.usage_buttons[usage] = button
-            col.addSpacing(8)
-            col.addWidget(button)
-            note = _note(explanation)
-            note.setContentsMargins(26, 0, 0, 0)  # under teksten, ikke under rundingen
-            col.addWidget(note)
+        self.usage_buttons: dict[str, Card] = {}
+        self.usage_scenes: dict[str, Scene] = {}
+        for usage, title, text, scene_class in USAGE_CHOICES:
+            self.usage_scenes[usage] = scene_class()
+            self.usage_buttons[usage] = Card(title, text, top=self.usage_scenes[usage])
+        cards = CardRow(list(self.usage_buttons.values()))
+        self.usage_group = cards.group
         current = self._cfg.usage if self._cfg.welcome_done else USAGE_ALL
         self.usage_buttons.get(current, self.usage_buttons[USAGE_ALL]).setChecked(True)
-        self.usage_group.buttonToggled.connect(lambda *_: self._update_usage_settings())
-        col.addStretch(1)
-        return page
+        self.usage_group.buttonToggled.connect(lambda *_: self._update_dots())
+        return choice_page("Hvad skal LæsMed hjælpe med?", "Klik på det, du vil have.", cards)
 
     @property
     def usage(self) -> str:
@@ -180,128 +180,91 @@ class FirstRunDialog(QDialog):
                 return usage
         return USAGE_ALL
 
-    # -- side 2: de vigtigste indstillinger -----------------------------------
-    def _build_settings_page(self) -> QWidget:
-        cfg = self._cfg
-        content = QWidget()
-        col = QVBoxLayout(content)
-        col.addWidget(QLabel("<h2>Indstillinger</h2>"))
-        col.addWidget(_note("Det hele kan ændres senere under Indstillinger."))
-
-        # Læs op
-        self.reading_box = QGroupBox("Læs op")
-        box = QVBoxLayout(self.reading_box)
-        row = QHBoxLayout()
-        row.addWidget(QLabel("Tempo:"))
-        row.addWidget(QLabel("Langsom"))
+    def _build_speed_page(self) -> QWidget:
+        self.speed_scene = SpeedScene()
         self.speed = QSlider(Qt.Orientation.Horizontal)
         self.speed.setRange(60, 150)  # samme som i indstillingerne
         self.speed.setSingleStep(5)
         self.speed.setPageStep(10)
-        self.speed.setValue(round(cfg.speed * 100))
+        self.speed.setValue(round(self._cfg.speed * 100))
+        self.speed.setMinimumWidth(240)
+        self.speed.setAccessibleName("Tempo")
+        self.speed.valueChanged.connect(lambda v: self.speed_scene.set_speed(v / 100))
+        self.speed_scene.set_speed(self.speed.value() / 100)
+        slider = QWidget()
+        row = QHBoxLayout(slider)
+        row.setContentsMargins(0, 0, 0, 0)
+        row.addWidget(big_label("Langsomt", 1.1, bold=True))
         row.addWidget(self.speed, 1)
-        row.addWidget(QLabel("Hurtig"))
-        box.addLayout(row)
-        self.show_text = QCheckBox("Vis teksten i et vindue, mens den læses op")
-        self.show_text.setChecked(cfg.show_text_while_reading)  # slået fra som standard
-        self.read_on_select = QCheckBox("Læs op, så snart der markeres tekst med musen")
-        self.read_on_select.setChecked(cfg.read_on_select)
-        self.read_at_pointer = QCheckBox("Læs under musen med genveje")
-        self.read_at_pointer.setChecked(cfg.read_at_pointer)
-        self.read_word = QCheckBox("Læs ordet op, når der trykkes mellemrum")
-        self.read_word.setChecked(cfg.read_word_on_space)
-        self.read_sentence = QCheckBox("Læs sætningen op ved punktum, ! og ?")
-        self.read_sentence.setChecked(cfg.read_sentence_on_period)
-        self.read_typing_note = _note(KEYBOARD_PRIVACY_NOTE)
-        for widget in (
-            self.show_text,
+        row.addWidget(big_label("Hurtigt", 1.1, bold=True))
+        return choice_page(
+            "Hvor hurtigt skal LæsMed læse?",
+            "Træk i knappen, og se ordene.",
+            self.speed_scene,
+            slider,
+        )
+
+    def _build_select_page(self) -> QWidget:
+        self.select_scene = SelectScene()
+        self.read_on_select = YesNo(self._cfg.read_on_select, "læs op, når der markeres")
+        return choice_page(
+            "Læse op, når du markerer tekst?",
+            "Markér tekst med musen.\nSå læser LæsMed den op.",
+            self.select_scene,
             self.read_on_select,
-            self.read_at_pointer,
+        )
+
+    def _build_word_page(self) -> QWidget:
+        self.word_scene = WordScene()
+        self.read_word = YesNo(self._cfg.read_word_on_space, "læs ordet ved mellemrum")
+        return choice_page(
+            "Læse ordet op, når du skriver?",
+            "Skriv et ord, og tryk på mellemrum.\nSå hører du ordet.",
+            self.word_scene,
             self.read_word,
+            note=KEYBOARD_PRIVACY_NOTE,
+        )
+
+    def _build_sentence_page(self) -> QWidget:
+        self.sentence_scene = SentenceScene()
+        self.read_sentence = YesNo(self._cfg.read_sentence_on_period, "læs sætningen ved punktum")
+        return choice_page(
+            "Læse sætningen op, når du skriver?",
+            "Skriv en sætning, og sæt punktum.\nSå hører du hele sætningen.",
+            self.sentence_scene,
             self.read_sentence,
-            self.read_typing_note,
-        ):
-            box.addWidget(widget)
-        col.addWidget(self.reading_box)
+            note=KEYBOARD_PRIVACY_NOTE,
+        )
 
-        # Diktering
-        self.dictation_box = QGroupBox("Diktering")
-        box = QVBoxLayout(self.dictation_box)
-        box.addWidget(QLabel('Beskeder (fx "Jeg hørte ikke noget"):'))
-        self.messages_screen = QRadioButton("Vis dem på skærmen")
-        self.messages_speak = QRadioButton("Læs dem op")
-        (self.messages_speak if cfg.speaks_messages else self.messages_screen).setChecked(True)
-        box.addWidget(self.messages_screen)
-        box.addWidget(self.messages_speak)
-        # Har eleven selv valgt? Ellers foreslås skærmen ved kun diktering (så stemmen
-        # ikke hentes) og oplæsning ellers (stemmen er der alligevel)
-        self._messages_touched = False
-        for button in (self.messages_screen, self.messages_speak):
-            button.clicked.connect(lambda: setattr(self, "_messages_touched", True))
-        self.messages_note = _note("Kun diktering: stemmen hentes kun, hvis\nbeskederne læses op.")
-        box.addWidget(self.messages_note)
-        col.addWidget(self.dictation_box)
+    def _build_autostart_page(self) -> QWidget:
+        self.autostart_scene = AutostartScene()
+        self.autostart = YesNo(self._autostart is not None, "start LæsMed af sig selv")
+        return choice_page(
+            "Skal LæsMed starte af sig selv?",
+            "Når du logger ind på computeren,\ner LæsMed klar med det samme.",
+            self.autostart_scene,
+            self.autostart,
+        )
 
-        # Skrivehjælp (kun med alle funktioner)
-        self.writing_box = QGroupBox("Mens der skrives")
-        box = QVBoxLayout(self.writing_box)
-        self.prediction = QCheckBox("Vis ordforslag, mens der skrives")
-        self.prediction.setChecked(cfg.prediction_enabled)
-        box.addWidget(self.prediction)
-        box.addWidget(_note(KEYBOARD_PRIVACY_NOTE))
-        col.addWidget(self.writing_box)
+    # -- hvilke sider, og i hvilken rækkefølge -------------------------------------
+    def _order(self) -> list[int]:
+        if self._models_only:
+            return [PAGE_MODELS]
+        order = [PAGE_WELCOME, PAGE_USAGE]
+        if self.usage != USAGE_DICTATION:
+            order += READING_PAGES
+        if self._autostart is not None:
+            order.append(PAGE_AUTOSTART)
+        return [*order, PAGE_MODELS]
 
-        # Knapper og start
-        buttons_box = QGroupBox("Knapper og start")
-        box = QVBoxLayout(buttons_box)
-        self.view_toolbar = QRadioButton("En lille knaplinje på skærmen")
-        self.view_tray = QRadioButton("Et ikon for hver knap ved uret")
-        (self.view_tray if cfg.view == VIEW_TRAY else self.view_toolbar).setChecked(True)
-        box.addWidget(self.view_toolbar)
-        box.addWidget(self.view_tray)
-        # Windows 11 gemmer nye ikoner under ^. Kun brugeren kan vise dem, så LæsMed
-        # viser vejledningen lige efter start. Kun relevant med ikoner ved uret.
-        self.tray_icons = QCheckBox("Vis mig, hvordan ikonerne ikke gemmes under ^")
-        self.tray_icons.setChecked(True)
-        self.tray_icons_how = QPushButton("Se hvordan …")
-        self.tray_icons_how.setToolTip("Vejledning: sådan vises ikonerne ved uret")
-        self.tray_icons_how.clicked.connect(self._show_tray_help)
-        self._tray_row = QWidget()
-        trow = QHBoxLayout(self._tray_row)
-        trow.setContentsMargins(0, 0, 0, 0)
-        trow.addWidget(self.tray_icons)
-        trow.addWidget(self.tray_icons_how)
-        trow.addStretch()
-        box.addWidget(self._tray_row)
-        self.view_tray.toggled.connect(self._update_tray_row)
-        self._update_tray_row()
-        self.autostart = QCheckBox("Start LæsMed automatisk, når der logges ind")
-        self.autostart.setChecked(self._autostart is not None)
-        self.autostart.setVisible(self._autostart is not None)
-        box.addWidget(self.autostart)
-        col.addWidget(buttons_box)
-        col.addStretch(1)
-        return _scrolling(content)
-
-    def _update_tray_row(self) -> None:
-        self._tray_row.setVisible(self.view_tray.isChecked() and sys.platform == "win32")
-
-    def _update_usage_settings(self) -> None:
-        """Vis kun de indstillinger, der hører til det valgte brug."""
-        usage = self.usage
-        self.reading_box.setVisible(usage != USAGE_DICTATION)
-        self.dictation_box.setVisible(usage != USAGE_READ)
-        self.writing_box.setVisible(usage == USAGE_ALL)
-        self.messages_note.setVisible(usage == USAGE_DICTATION)
-        if not self._messages_touched:
-            suggested = self.messages_screen if usage == USAGE_DICTATION else self.messages_speak
-            suggested.setChecked(True)
-
-    def _show_tray_help(self) -> None:
-        from laesmed.platform import open_tray_icon_settings
-        from laesmed.ui.tray_help import TrayIconsHelpDialog
-
-        TrayIconsHelpDialog(open_tray_icon_settings, self).exec()
+    def _update_dots(self) -> None:
+        steps = [page for page in self._order() if page != PAGE_WELCOME]
+        current = self.pages.currentIndex()
+        # Tom i stedet for skjult, så knapperne bliver på deres plads
+        if len(steps) > 1 and current in steps:
+            self.dots.set_step(steps.index(current), len(steps))
+        else:
+            self.dots.set_step(0, 0)
 
     def collect(self) -> Config:
         """Valgene i guiden lagt ind i en kopi af indstillingerne (uden modellerne)."""
@@ -311,18 +274,15 @@ class FirstRunDialog(QDialog):
         if self._models_only:
             return cfg
         cfg.usage = self.usage
-        cfg.messages = MESSAGES_SPEAK if self.messages_speak.isChecked() else MESSAGES_SCREEN
+        # Kun diktering: beskeder på skærmen, så stemmen ikke skal hentes
+        cfg.messages = MESSAGES_SCREEN if cfg.usage == USAGE_DICTATION else MESSAGES_SPEAK
         cfg.speed = self.speed.value() / 100
-        cfg.show_text_while_reading = self.show_text.isChecked()
         cfg.read_on_select = self.read_on_select.isChecked()
-        cfg.read_at_pointer = self.read_at_pointer.isChecked()
         cfg.read_word_on_space = self.read_word.isChecked()
         cfg.read_sentence_on_period = self.read_sentence.isChecked()
-        cfg.prediction_enabled = self.prediction.isChecked()
-        cfg.view = VIEW_TRAY if self.view_tray.isChecked() else VIEW_TOOLBAR
         return cfg
 
-    # -- side 3: sprogmodeller --------------------------------------------------
+    # -- sidste side: sprogmodeller --------------------------------------------------
     def _build_models_page(self) -> QWidget:
         page = QWidget()
         self._models_layout = QVBoxLayout(page)
@@ -434,17 +394,24 @@ class FirstRunDialog(QDialog):
         if index == PAGE_MODELS:
             self._fill_models()
         self.pages.setCurrentIndex(index)
+        order = self._order()
         last = index == PAGE_MODELS
-        self.back_button.setVisible(index > PAGE_USAGE and not self._models_only)
+        self.back_button.setVisible(order.index(index) > 0)
         self.next_button.setVisible(not last)
+        self.next_button.setText("Kom i gang" if index == PAGE_WELCOME else "Næste")
         self.start_button.setVisible(last)
         (self.start_button if last else self.next_button).setDefault(True)
+        self._update_dots()
 
     def _next(self) -> None:
-        self._show_page(min(self.pages.currentIndex() + 1, PAGE_MODELS))
+        order = self._order()
+        here = order.index(self.pages.currentIndex())
+        self._show_page(order[min(here + 1, len(order) - 1)])
 
     def _back(self) -> None:
-        self._show_page(max(self.pages.currentIndex() - 1, PAGE_USAGE))
+        order = self._order()
+        here = order.index(self.pages.currentIndex())
+        self._show_page(order[max(here - 1, 0)])
 
     def _start(self) -> None:
         if self.pages.currentIndex() != PAGE_MODELS:
@@ -521,9 +488,7 @@ class FirstRunDialog(QDialog):
             from laesmed.ui import tray_help
 
             try:
-                tray_help.request_help_on_start(
-                    new.view == VIEW_TRAY and self.tray_icons.isChecked()
-                )
+                tray_help.request_help_on_start(new.view == VIEW_TRAY)
             except OSError as exc:
                 log.warning("Kunne ikke huske valget om ikonerne: %s", exc)
         self.accept()
@@ -531,7 +496,7 @@ class FirstRunDialog(QDialog):
     def _fit_to_screen(self) -> None:
         """Så højt som indholdet, men aldrig højere end skærmen."""
         size = self.sizeHint()
-        size.setWidth(max(size.width(), 560))
+        size.setWidth(max(size.width(), 680))
         size.setHeight(max(size.height(), 520))
         screen = self.screen()
         if screen is not None:
