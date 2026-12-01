@@ -62,6 +62,7 @@ cp -a %{stage}/. %{buildroot}/
 - Indstillingerne i samme udtryk: hver indstilling på sin egen række med en animation og Ja/Nej
 - Vis teksten, mens den læses op: ordet, der læses, lyser gult
 - LæsMed går ikke længere ned, når man skifter brug i indstillingerne (Windows)
+- Talemodellen hentes i en kort mappe, så den også kan hentes med et langt brugernavn (Windows)
 
 * Sun Nov 29 2026 Ole Frandsen - 0.4.1.1-1
 - Ordlisten til ordforslag følger med programmet. Hunspell er ikke længere en afhængighed
