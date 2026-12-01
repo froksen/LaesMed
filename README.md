@@ -7,8 +7,9 @@
 > voice, turns speech into text, reads text from any part of the screen (OCR), and offers
 > word suggestions while typing – including for phonetic misspellings such as
 > *"sgole" → "skole"*. Everything runs offline on the computer, using only ready-made,
-> openly licensed models and word lists. It is designed to be simple enough for children
-> to use with one click. On Windows, the recommended way to install it is from the
+> openly licensed models and word lists. It is designed to be simple: one click per
+> function, few words, and small animations in the welcome guide and the settings that
+> show what each choice does. On Windows, the recommended way to install it is from the
 > [Microsoft Store](https://apps.microsoft.com/detail/9P9XVQ48S5MJ).
 
 ---
@@ -235,6 +236,9 @@ hvad hvert valg gør. Der er én ting på hver side.
    det den danske stemme og den hurtige danske talegenkendelse (ca. 310 MB). Med
    *Læse op* er det kun stemmen (63 MB). Med *Diktere* er det kun talegenkendelsen.
    Beskeder som "Jeg hørte ikke noget" vises så på skærmen.
+5. **Nu er LæsMed klar:** en lille animation viser, hvor de andre indstillinger er:
+   klik på **⋯** i knaplinjen (eller højreklik på ikonet ved uret), og vælg
+   *Indstillinger*.
 
 Resten, fx knaplinje eller ikoner ved uret, har standardværdier og ændres under
 *Indstillinger*.
@@ -277,7 +281,10 @@ trænes eller konverteres ikke egne modeller. Vedligeholdet ligger på selve pro
 | Ordforslag – ordbog | Den danske Hunspell-ordbog fra [Stavekontrolden.dk](https://stavekontrolden.dk) | GPL-2.0+ / LGPL-2.1+ / MPL-1.1 |
 
 Modellerne er samlet i et katalog ([`models/catalog.py`](src/laesmed/models/catalog.py))
-og hentes af programmet selv – intet er pakket med i repoet eller RPM'en.
+og hentes af programmet selv – de er ikke pakket med i repoet, RPM'en eller Store-pakken.
+De ligger i LæsMeds datamappe: stemmen i `stemmer/` og talemodellen i en kort mappe,
+`talegenkendelse/<navn>/` (fx `talegenkendelse/dansk-hurtig/`). Den korte sti er vigtig
+på Windows, som højst tillader 260 tegn i en sti, også når brugernavnet er langt.
 Talemodellen kan skiftes i indstillingerne. `laesmed sammenlign-modeller` viser, hvordan
 modellerne klarer sig med en rigtig optagelse.
 
@@ -296,7 +303,8 @@ src/laesmed/
 ├── stt/            talegenkendelse (faster-whisper)
 ├── ocr/            tekstgenkendelse (Tesseract), søgbare PDF'er
 ├── audio/          afspilning, optagelse, lydsignaler
-├── ui/             knaplinje, ikoner ved uret, markering af skærmudsnit, indstillinger (Qt)
+├── ui/             knaplinje, ikoner ved uret, velkomstguide, indstillinger (Qt);
+│                   cards.py og scenes.py: de fælles kort, Ja/Nej og små animationer
 ├── platform/       ALT styresystem-specifikt
 │   ├── base.py     interfaces
 │   ├── linux/      Fedora KDE (Wayland): xdg-desktop-portal, KWin, IBus, wl-clipboard
@@ -385,9 +393,9 @@ har de samme funktioner, og testene kører automatisk på begge styresystemer ve
 - [x] Læs op, diktering, læs fra skærmen, gør en PDF søgbar
 - [x] Ordforslag med lydret stavning, læs mens du skriver
 - [x] Læs ved markering og læs under musen
-- [x] Velkomstguide: vælg læse op, diktere eller begge dele, de vigtigste indstillinger og
-  kun de nødvendige sprogmodeller
-- [x] Indstillinger, genveje og start ved login
+- [x] Velkomstguide: én ting ad gangen med store valg og små animationer, og kun de
+  nødvendige sprogmodeller
+- [x] Indstillinger i samme udtryk, genveje og start ved login
 - [x] Windows: installationsprogram og PowerShell-installation uden administrator
 - [x] Fedora: RPM-pakke
 - [ ] winget: venter på godkendelse hos Microsoft

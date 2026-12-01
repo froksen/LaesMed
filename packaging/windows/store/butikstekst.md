@@ -1,7 +1,24 @@
 # Butikstekst til Microsoft Store (dansk)
 
-Kopiér felterne ind i Partner Center: åbn indsendelsen, gå til **Store listings**, og
-klik på **Dansk (Danmark)**. Grænserne for længde står i parentes.
+Passer til **version 0.4.2** (MSIX-version 0.4.200.0).
+
+## Sådan opdaterer du Store-udgaven
+
+Det hele ligger på GitHub, så det kan gøres fra en hvilken som helst pc:
+
+1. **Hent pakken:** `LaesMed-0.4.2.msix` ligger på udgivelseskladden *v0.4.2* under
+   [Releases](https://github.com/froksen/LaesMed/releases) (kun synlig for ejeren,
+   indtil den udgives). Den er også artefaktet *LaesMed-MSIX* fra workflowen
+   *Windows-installer*.
+2. **Partner Center:** åbn LæsMed, og klik på **Opdater** (en ny indsendelse).
+3. **Packages:** upload `.msix`-filen. Fjern den gamle pakke fra listen, hvis Partner
+   Center ikke selv gør det.
+4. **Store listings → Dansk (Danmark):** kopiér felterne nedenfor ind. Grænserne for
+   længde står i parentes. Det vigtigste at skifte er *Nyheder i denne version*.
+5. **Skærmbilleder:** erstat dem med de seks billeder i
+   [`skaermbilleder/`](skaermbilleder) (1720x960) i samme rækkefølge. Billede 5 og 6
+   viser den nye velkomst og de nye indstillinger.
+6. **Send til certificering.** Noterne til kontrollanterne står i [README](README.md).
 
 LæsMed skal kunne findes ved søgning i Store, ikke kun via et link. Det vælges under
 **Pricing and availability → Visibility → Discoverability**: *"Make this product
@@ -32,6 +49,9 @@ Vælg en scannet PDF, så laver LæsMed en kopi, hvor teksten kan markeres og l�
 FLERE MÅDER AT FÅ LÆST OP
 Du kan også få læst et ord op ved at dobbeltklikke på det, få hvert ord læst op, mens du skriver, eller pege med musen og trykke på en genvej.
 
+LET AT SÆTTE OP
+Første gang viser LæsMed en kort velkomst med én ting ad gangen. Store knapper og små animationer viser, hvad hvert valg gør, så der ikke er meget at læse. Indstillingerne ser ud på samme måde: hver indstilling har sin egen række med en lille animation og Ja eller Nej.
+
 DINE DATA BLIVER PÅ COMPUTEREN
 Stemmen, talegenkendelsen og ordforslagene kører på din egen computer. LæsMed sender ingen tekst, lyd eller oplysninger om dig nogen steder hen. Der er ingen konto, ingen reklamer og ingen sporing.
 
@@ -45,9 +65,12 @@ Gratis dansk læse- og skrivehjælp. LæsMed læser tekst op, skriver det, du si
 
 ## Nyheder i denne version (højst 1.500 tegn)
 
+- Ny velkomst: én ting ad gangen, store knapper og små animationer, der viser, hvad hvert valg gør.
+- Indstillingerne er lettere at læse: hver indstilling har sin egen række med en animation og Ja eller Nej.
 - Vis teksten, mens den læses op: ordet, der læses, lyser gult. Slås til i indstillingerne.
-- Ordforslag starter hurtigere, fordi ordlisten nu følger med programmet.
 - Læsevinduet har én knap, "Stop og luk", og du kan vælge, om det lukker, når oplæsningen er færdig.
+- LæsMed går ikke længere ned, når man skifter mellem læse op og diktere i indstillingerne.
+- Talegenkendelsen kan nu hentes, også når brugernavnet på computeren er langt.
 
 ## Produktfunktioner (højst 20, hver højst 200 tegn)
 
@@ -58,9 +81,10 @@ Gratis dansk læse- og skrivehjælp. LæsMed læser tekst op, skriver det, du si
 5. Viser teksten, mens den læses op, og fremhæver ordet, der læses
 6. Gør scannede PDF'er søgbare, så teksten kan læses op
 7. Én lille knaplinje med ét klik pr. funktion
-8. Kører uden internet, når stemmen er hentet
-9. Ingen konto, ingen reklamer, ingen sporing
-10. Gratis og open source
+8. Enkel velkomst og indstillinger med små animationer, der viser, hvad hvert valg gør
+9. Kører uden internet, når stemmen er hentet
+10. Ingen konto, ingen reklamer, ingen sporing
+11. Gratis og open source
 
 ## Søgeord (højst 7)
 
