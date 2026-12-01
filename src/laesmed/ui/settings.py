@@ -44,7 +44,16 @@ from laesmed.config import (
 from laesmed.models.catalog import Kind, of_kind, size_text
 from laesmed.models.store import ModelStore
 from laesmed.platform.base import Autostart, TypingSetup
-from laesmed.ui.cards import Card, CardRow, Picture, SettingRow, YesNo, big_label
+from laesmed.ui.cards import (
+    Card,
+    CardRow,
+    Picture,
+    SettingRow,
+    YesNo,
+    big_label,
+    style_tabs,
+    use_surface,
+)
 from laesmed.ui.reading_window import CLOSE_TEXT_LABEL
 from laesmed.ui.scenes import (
     AutostartScene,
@@ -136,7 +145,9 @@ class SettingsDialog(QDialog):
         # række med en lille animation, der viser, hvad den gør (cards.py og scenes.py).
         # Hver fane kan rulles: på en lille skærm (fx 1366x768 med 125 % skalering) er
         # der ikke plads til det hele, og så ville Qt klemme tekst sammen eller skjule den
+        use_surface(self)  # én baggrund bag faner, rækker og animationer
         self._tabs = QTabWidget()
+        style_tabs(self._tabs)
         self._pages: list[tuple[QScrollArea, QWidget]] = []
 
         # == Fane: Brug ====================================================
@@ -467,6 +478,8 @@ class SettingsDialog(QDialog):
         scroll.setFrameShape(QScrollArea.Shape.NoFrame)
         scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         scroll.setWidget(content)
+        for widget in (scroll, scroll.viewport(), content):
+            use_surface(widget)  # ellers er rulleområdet gråt bag rækkerne
         self._tabs.addTab(scroll, title)
         self._pages.append((scroll, content))
         return layout

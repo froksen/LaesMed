@@ -47,7 +47,15 @@ from laesmed.config import (
 from laesmed.models.catalog import CATALOG, Kind, ModelInfo, of_kind, size_text
 from laesmed.models.store import ModelStore
 from laesmed.platform.base import Autostart
-from laesmed.ui.cards import Card, CardRow, StepDots, YesNo, big_label, choice_page
+from laesmed.ui.cards import (
+    Card,
+    CardRow,
+    StepDots,
+    YesNo,
+    big_label,
+    choice_page,
+    use_surface,
+)
 from laesmed.ui.model_manager import NETWORK_HELP, _Downloader, _ModelList
 from laesmed.ui.scenes import (
     AutostartScene,
@@ -104,6 +112,7 @@ class FirstRunDialog(QDialog):
         self._installed: set[str] = set()
         self.list: _ModelList | None = None
         self.setWindowTitle("Velkommen til LæsMed")
+        use_surface(self)  # én baggrund bag kort og animationer
         font = self.font()  # lidt større tekst i hele guiden
         font.setPointSizeF(font.pointSizeF() * 1.15)
         self.setFont(font)

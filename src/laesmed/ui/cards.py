@@ -23,12 +23,60 @@ from PySide6.QtWidgets import (
     QButtonGroup,
     QHBoxLayout,
     QLabel,
+    QTabWidget,
     QVBoxLayout,
     QWidget,
 )
 
 YES_COLOR = "#2f855a"  # grøn
 NO_COLOR = "#6b7280"  # neutral grå: nej er ikke en fejl
+
+
+def use_surface(window: QWidget) -> None:
+    """Én baggrund i hele vinduet: samme farve som kortene og animationerne.
+
+    Ellers står hvide animationer og kort på en grå vinduesflade og ser ud som klistret på.
+    Farven er Base fra paletten, så det også passer til mørkt tema.
+    """
+    pal = window.palette()
+    pal.setColor(QPalette.ColorRole.Window, pal.color(QPalette.ColorRole.Base))
+    window.setPalette(pal)
+    window.setAutoFillBackground(True)
+
+
+def _rgba(color: QColor, alpha: float) -> str:
+    return f"rgba({color.red()}, {color.green()}, {color.blue()}, {round(alpha * 255)})"
+
+
+def style_tabs(tabs: QTabWidget) -> None:
+    """Faner, der ligner kortene: runde, tydelig kant, den valgte i fremhævningsfarven."""
+    pal = tabs.palette()
+    accent = pal.color(QPalette.ColorRole.Highlight)
+    edge = pal.color(QPalette.ColorRole.Mid).name()
+    base = pal.color(QPalette.ColorRole.Base).name()
+    text = pal.color(QPalette.ColorRole.Text).name()
+    tabs.setDocumentMode(True)  # ingen ramme om indholdet
+    tabs.tabBar().setDrawBase(False)
+    tabs.setStyleSheet(
+        f"""
+        QTabWidget::pane {{ border: none; }}
+        QTabBar::tab {{
+            background: {base};
+            color: {text};
+            border: 2px solid {edge};
+            border-radius: 10px;
+            padding: 7px 16px;
+            margin: 4px 8px 8px 0;
+            font-weight: bold;
+        }}
+        QTabBar::tab:selected {{
+            background: {_rgba(accent, 0.12)};
+            border: 3px solid {accent.name()};
+            padding: 6px 15px;
+        }}
+        QTabBar::tab:hover:!selected {{ border-color: {accent.name()}; }}
+        """
+    )
 
 
 def big_label(
