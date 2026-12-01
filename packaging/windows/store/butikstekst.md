@@ -45,9 +45,11 @@ Gratis dansk læse- og skrivehjælp. LæsMed læser tekst op, skriver det, du si
 
 ## Nyheder i denne version (højst 1.500 tegn)
 
+- Ny velkomst: én ting ad gangen, store knapper og små animationer, der viser, hvad hvert valg gør.
+- Indstillingerne er lettere at læse: hver indstilling har sin egen række med en animation og Ja eller Nej.
 - Vis teksten, mens den læses op: ordet, der læses, lyser gult. Slås til i indstillingerne.
-- Ordforslag starter hurtigere, fordi ordlisten nu følger med programmet.
 - Læsevinduet har én knap, "Stop og luk", og du kan vælge, om det lukker, når oplæsningen er færdig.
+- LæsMed går ikke længere ned, når man skifter mellem læse op og diktere i indstillingerne.
 
 ## Produktfunktioner (højst 20, hver højst 200 tegn)
 
