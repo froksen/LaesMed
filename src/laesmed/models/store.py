@@ -1,14 +1,20 @@
 """Hent, tjek og slet sprogmodeller (uafhængig af styresystem og brugerflade).
 
 * Stemmer (Piper) hentes direkte fra rhasspy/piper-voices på Hugging Face.
-* Talegenkendelse hentes med faster-whisper's egen download-funktion, så den
-  lander præcis der, hvor talegenkendelsen leder efter den.
+* Talegenkendelse hentes fil for fil fra Hugging Face ind i en kort mappe:
+  talegenkendelse/<kaldenavn>/ (fx talegenkendelse/dansk-hurtig/model.bin).
+
+  Før lagde huggingface_hub den i sin egen mappestruktur:
+  models--<ejer>--<navn>/snapshots/<40 tegn>/<fil>. I Store-udgaven blev stien så
+  242 tegn med et kort brugernavn, og Windows tillader højst 260. Med et langt
+  brugernavn (fx en skolekonto) kunne talemodellen slet ikke hentes. Modeller, der er
+  hentet på den gamle måde, virker stadig.
 """
 
 from __future__ import annotations
 
 import contextlib
-import io
+import fnmatch
 import logging
 import os
 import shutil
@@ -33,8 +39,22 @@ SPEECH_FILES = [
 ]
 
 
+HF_URL = "https://huggingface.co/{repo}/resolve/main/{file}"
+
+
 class DownloadCancelled(Exception):
     pass
+
+
+def speech_model_dir(speech_dir: Path, name: str) -> Path | None:
+    """Mappen med en hentet talemodel (den korte sti), eller None.
+
+    name er kaldenavnet fra indstillingerne (fx "dansk-hurtig").
+    """
+    path = speech_dir / name
+    if (path / "model.bin").is_file() and (path / "config.json").is_file():
+        return path
+    return None
 
 
 class ModelStore:
@@ -46,7 +66,9 @@ class ModelStore:
     def is_installed(self, model: ModelInfo) -> bool:
         if model.kind is Kind.VOICE:
             return all(p.exists() for p in self._voice_files(model))
-        try:
+        if speech_model_dir(self.speech_dir, model.id) is not None:
+            return True
+        try:  # hentet på den gamle måde (huggingface_hub's mapper)
             from faster_whisper.utils import download_model
 
             download_model(model.source, cache_dir=str(self.speech_dir), local_files_only=True)
@@ -104,21 +126,23 @@ class ModelStore:
     def _download_speech(
         self, model: ModelInfo, progress: Progress, cancel: threading.Event
     ) -> None:
-        # Samme filer og placering som faster-whisper's download_model, men med
-        # statuslinje: huggingface_hub melder samlet fremdrift i bytes via tqdm_class.
+        """De samme filer som faster-whisper henter, men i en kort mappe og med statuslinje."""
         from faster_whisper.utils import _MODELS
-        from huggingface_hub import snapshot_download
+        from huggingface_hub import HfApi
 
-        self.speech_dir.mkdir(parents=True, exist_ok=True)
-        # Windows uden udviklertilstand kan ikke lave symlinks. huggingface_hub kopierer
-        # så filerne i stedet (det virker fint), men advarer om det ved hver hentning.
-        os.environ.setdefault("HF_HUB_DISABLE_SYMLINKS_WARNING", "1")
-        snapshot_download(
-            _MODELS.get(model.source, model.source),
-            cache_dir=str(self.speech_dir),
-            allow_patterns=SPEECH_FILES,
-            tqdm_class=_progress_tqdm(progress),
-        )
+        repo = _MODELS.get(model.source, model.source)
+        names = HfApi().list_repo_files(repo)
+        files = [n for n in names if any(fnmatch.fnmatch(n, pat) for pat in SPEECH_FILES)]
+        if "model.bin" not in files:
+            raise ValueError(f"{repo} har ingen model.bin")
+        target = self.speech_dir / model.id
+        target.mkdir(parents=True, exist_ok=True)
+        total = model.size_mb * 1_000_000
+        done = 0
+        # model.bin (den store) til sidst, så den styrer statuslinjen
+        for name in sorted(files, key=lambda n: n == "model.bin"):
+            url = HF_URL.format(repo=repo, file=name)
+            done = _fetch(url, target / name, done, total, progress, cancel)
 
     # -- slet ------------------------------------------------------------
     def delete(self, model: ModelInfo) -> None:
@@ -127,11 +151,17 @@ class ModelStore:
                 with contextlib.suppress(FileNotFoundError):
                     path.unlink()
             return
+        shutil.rmtree(self.speech_dir / model.id, ignore_errors=True)
+        # Og evt. den gamle mappe fra huggingface_hub
         from faster_whisper.utils import _MODELS
         from huggingface_hub import scan_cache_dir
 
         repo_id = _MODELS.get(model.source, model.source)
-        info = scan_cache_dir(self.speech_dir)
+        try:
+            info = scan_cache_dir(self.speech_dir)
+        except Exception:  # noqa: BLE001 - ingen gammel mappe
+            log.info("%s er slettet", model.title)
+            return
         hashes = [
             rev.commit_hash
             for repo in info.repos
@@ -162,26 +192,3 @@ def _fetch(
         with contextlib.suppress(FileNotFoundError):
             part.unlink()
     return done
-
-
-def _progress_tqdm(progress: Progress):  # noqa: ANN202
-    """En tqdm-klasse, der sender fremdrift i bytes videre til `progress`.
-
-    Bemærk: hentningen kan ikke afbrydes herfra – huggingface_hub's xet-overførsel
-    kører i sin egen tråd og ignorerer undtagelser fra statuslinjen.
-    """
-    from tqdm.auto import tqdm
-
-    class ReportingTqdm(tqdm):
-        def __init__(self, *args, **kwargs) -> None:  # noqa: ANN002, ANN003
-            kwargs["disable"] = False  # skal tælle …
-            kwargs["file"] = io.StringIO()  # … men ikke skrive i terminalen
-            super().__init__(*args, **kwargs)
-
-        def update(self, n=1):  # noqa: ANN001, ANN201
-            result = super().update(n)
-            if self.unit == "B" and self.total:
-                progress(min(0.99, self.n / self.total))
-            return result
-
-    return ReportingTqdm

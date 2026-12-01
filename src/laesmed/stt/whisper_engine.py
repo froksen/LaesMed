@@ -41,14 +41,35 @@ class WhisperEngine:
 
                 log.info("Indlæser talegenkendelse (%s) …", self._model_name)
                 self._download_dir.mkdir(parents=True, exist_ok=True)
+                local = self._local_model()
                 self._model = WhisperModel(
-                    resolve_model(self._model_name),
+                    str(local) if local is not None else resolve_model(self._model_name),
                     device="cpu",
                     compute_type="int8",
                     download_root=str(self._download_dir),
                 )
                 log.info("Talegenkendelse klar")
             return self._model
+
+    def _local_model(self) -> Path | None:
+        """Mappen med modellen i den korte sti (talegenkendelse/<kaldenavn>), eller None.
+
+        Er en model fra kataloget slet ikke hentet (fx uden brugerflade), hentes den her,
+        så den ikke ender i huggingface_hub's lange mapper (Windows tillader 260 tegn).
+        None: en model hentet på den gamle måde, eller et navn uden for kataloget. Så
+        finder (eller henter) faster-whisper den selv.
+        """
+        from laesmed.models.catalog import Kind, get
+        from laesmed.models.store import ModelStore, speech_model_dir
+
+        local = speech_model_dir(self._download_dir, self._model_name)
+        model = get(self._model_name)
+        if local is not None or model is None or model.kind is not Kind.SPEECH:
+            return local
+        store = ModelStore(self._download_dir, self._download_dir)
+        if not store.is_installed(model):
+            store.download(model)
+        return speech_model_dir(self._download_dir, self._model_name)
 
     def transcribe(self, audio: np.ndarray) -> str:
         model = self._get_model()
