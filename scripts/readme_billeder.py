@@ -134,7 +134,7 @@ def _usage_page_of_guide(dialog_class):  # noqa: ANN001, ANN202
     return wizard
 
 
-def _settings_on_reading_tab(dialog_class):  # noqa: ANN001, ANN202
+def _settings_on_reading_tab(dialog_class, height: int = 760):  # noqa: ANN001, ANN202
     """Indstillingerne på fanen "Læs op" med animationerne midt i."""
     from laesmed.ui.scenes import Scene
 
@@ -142,7 +142,7 @@ def _settings_on_reading_tab(dialog_class):  # noqa: ANN001, ANN202
     dialog.findChild(QTabWidget).setCurrentIndex(1)  # "Læs op": stemme og tempo
     for scene in dialog.findChildren(Scene):
         scene.freeze(int(scene.PERIOD * 0.6))
-    dialog.resize(dialog.width(), 760)  # hele fanen uden rullebjælke
+    dialog.resize(dialog.width(), height)  # 760: hele fanen uden rullebjælke
     return dialog
 
 
@@ -467,8 +467,12 @@ def store_screenshots(tray) -> None:
 
     wizard = _usage_page_of_guide(FirstRunDialog)
     demo.window("5-velkomst", "Vælg selv, hvad LæsMed skal hjælpe med", grab(wizard, STORE_SCALE))
-    dialog = _settings_on_reading_tab(SettingsDialog)
-    demo.window("6-indstillinger", "Tilpas stemme, tempo og knapper", grab(dialog, STORE_SCALE))
+    dialog = _settings_on_reading_tab(SettingsDialog, height=520)  # større tekst i billedet
+    demo.window(
+        "6-indstillinger",
+        "Hver indstilling viser, hvad den gør",
+        grab(dialog, STORE_SCALE),
+    )
 
     STORE_OUT.mkdir(parents=True, exist_ok=True)
     for name, index in demo.marks.items():
