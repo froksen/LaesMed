@@ -203,20 +203,25 @@ def test_settings_are_split_into_tabs(app, hooks) -> None:
 def test_usage_hides_what_does_not_belong(app, hooks) -> None:
     h, _calls, _tmp = hooks
     d = SettingsDialog(h)
+
+    def shown(control) -> bool:
+        row = d.row_of(control)
+        return row.isVisibleTo(row.parentWidget())
+
     assert d.usage == "alt" and d._tabs.isTabVisible(1)
     d.usage_buttons["diktering"].setChecked(True)
     assert not d._tabs.isTabVisible(1)  # Læs op
     assert d.dictation_box.isVisibleTo(d.dictation_box.parentWidget())
     assert not d.typing_box.isVisibleTo(d.typing_box.parentWidget())
-    assert not d.icon_screen.isVisibleTo(d.icon_screen.parentWidget())
-    assert d.icon_mic.isVisibleTo(d.icon_mic.parentWidget())
+    assert not shown(d.icon_screen)
+    assert shown(d.icon_mic)
     assert d.messages_box.isVisibleTo(d.messages_box.parentWidget())
     d.usage_buttons["oplaesning"].setChecked(True)
     assert d._tabs.isTabVisible(1)
     assert not d.dictation_box.isVisibleTo(d.dictation_box.parentWidget())
-    assert not d.prediction.isVisibleTo(d.prediction.parentWidget())
-    assert d.read_word.isVisibleTo(d.read_word.parentWidget())
-    assert not d.icon_mic.isVisibleTo(d.icon_mic.parentWidget())
+    assert not shown(d.prediction)
+    assert shown(d.read_word)
+    assert not shown(d.icon_mic)
     assert not d.messages_box.isVisibleTo(d.messages_box.parentWidget())
 
 
@@ -313,3 +318,74 @@ def test_close_text_follows_show_text(app, hooks) -> None:
     assert not d.close_text.isEnabled()  # vis teksten er slået fra
     d.show_text.setChecked(True)
     assert d.close_text.isEnabled()
+
+
+# -- samme udtryk som velkomstguiden: rækker med animation og store valg -----------
+def test_every_choice_has_a_picture(app, hooks) -> None:
+    from laesmed.ui.cards import Picture, SettingRow, YesNo
+    from laesmed.ui.scenes import Scene
+
+    h, _calls, _tmp = hooks
+    d = SettingsDialog(h)
+    rows = d.findChildren(SettingRow)
+    assert len(rows) >= 14
+    for row in rows:
+        if isinstance(row.control, YesNo):
+            pictures = row.findChildren(Scene) + row.findChildren(Picture)
+            assert pictures, row.title.text()
+
+
+def test_clicks_on_yes_no_and_cards_are_saved(app, hooks) -> None:
+    h, _calls, tmp = hooks
+    d = SettingsDialog(h)
+    d.read_word.yes.click()
+    d.clipboard.yes.click()
+    d.prediction.no.click()
+    d.view_tray.click()
+    d.messages_screen.click()
+    d.accept()
+    saved = Config.from_toml((tmp / "config.toml").read_text())
+    assert saved.read_word_on_space and saved.use_clipboard_fallback
+    assert not saved.prediction_enabled
+    assert saved.view == "ikoner" and saved.messages == "skaerm"
+
+
+def test_animations_run_only_on_the_tab_shown(app, hooks) -> None:
+    from laesmed.ui.scenes import Scene
+
+    h, _calls, _tmp = hooks
+    d = SettingsDialog(h)
+    d.show()
+    try:
+        for index, (_scroll, content) in enumerate(d._pages):
+            d._tabs.setCurrentIndex(index)
+            app.processEvents()
+            for scene in d.findChildren(Scene):
+                if scene.isVisible():
+                    assert content.isAncestorOf(scene) and scene.running
+                else:
+                    assert not scene.running
+    finally:
+        d.close()
+
+
+def test_every_animation_in_the_settings_draws(app, hooks) -> None:
+    from PySide6.QtGui import QImage
+
+    from laesmed.ui.scenes import Scene
+
+    h, _calls, _tmp = hooks
+    d = SettingsDialog(h)
+    for scene in d.findChildren(Scene):
+        image = QImage(scene.size(), QImage.Format.Format_ARGB32)
+        for step in range(12):
+            scene.freeze(scene.PERIOD * step // 12)
+            scene.render(image)
+
+
+def test_wider_for_readability_but_fits_a_small_school_screen(app, hooks) -> None:
+    h, _calls, _tmp = hooks
+    d = SettingsDialog(h)
+    # 1366x768 med 125 % skalering giver ca. 1093x614 punkter
+    assert 760 <= d.minimumSizeHint().width() <= 1050
+    assert d.minimumSizeHint().height() <= 600

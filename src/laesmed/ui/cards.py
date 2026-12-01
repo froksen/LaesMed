@@ -1,12 +1,15 @@
 """Store, enkle valg med billeder: let at læse og let at forstå.
 
-Byggeklodserne bruges i velkomstguiden og er lavet, så indstillingsvinduet kan bruge de
-samme: et kort, der kan klikkes på (Card), Ja/Nej med flueben og kryds (YesNo), prikker
-for trin (StepDots) og en side med én ting ad gangen (choice_page).
+Byggeklodserne bruges i velkomstguiden og i indstillingsvinduet:
+- Card: et kort, der kan klikkes på, med billede, overskrift og lidt tekst.
+- CardRow: flere kort, hvor kun ét kan være valgt.
+- YesNo: Ja (flueben) og Nej (kryds). Opfører sig som en QCheckBox.
+- SettingRow: én indstilling på en linje: billede, overskrift, kort tekst og valget.
+- StepDots: prikker for trin. choice_page: en side med én ting ad gangen.
 
 Regler for udtrykket:
 - Få ord, korte sætninger og faste linjeskift (\\n), aldrig setWordWrap.
-- Stor, centreret tekst. Et billede eller en animation viser, hvad valget gør.
+- Stor tekst. Et billede eller en animation viser, hvad valget gør.
 - Det valgte kort har en tyk kant i fremhævningsfarven. Med tastaturet vises en stiplet
   ramme. Farverne kommer fra Qt-paletten, så lyst og mørkt tema virker.
 """
@@ -28,10 +31,17 @@ YES_COLOR = "#2f855a"  # grøn
 NO_COLOR = "#6b7280"  # neutral grå: nej er ikke en fejl
 
 
-def big_label(text: str, scale: float = 1.0, bold: bool = False, gray: bool = False) -> QLabel:
-    """Centreret tekst i en given størrelse. Faste linjeskift (\\n), aldrig setWordWrap."""
+def big_label(
+    text: str,
+    scale: float = 1.0,
+    bold: bool = False,
+    gray: bool = False,
+    center: bool = True,
+) -> QLabel:
+    """Tekst i en given størrelse. Faste linjeskift (\\n), aldrig setWordWrap."""
     label = QLabel(text)
-    label.setAlignment(Qt.AlignmentFlag.AlignCenter)
+    if center:
+        label.setAlignment(Qt.AlignmentFlag.AlignCenter)
     font = label.font()
     font.setPointSizeF(font.pointSizeF() * scale)
     font.setBold(bold)
@@ -44,15 +54,17 @@ def big_label(text: str, scale: float = 1.0, bold: bool = False, gray: bool = Fa
 class Mark(QWidget):
     """Et stort flueben (ja) eller kryds (nej)."""
 
-    def __init__(self, yes: bool) -> None:
+    def __init__(self, yes: bool, size: int = 48) -> None:
         super().__init__()
         self.yes = yes
-        self.setFixedSize(48, 48)
+        self.size_px = size
+        self.setFixedSize(size, size)
         self.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
 
     def paintEvent(self, _event) -> None:  # noqa: ANN001, D102
         p = QPainter(self)
         p.setRenderHint(QPainter.RenderHint.Antialiasing)
+        p.scale(self.size_px / 48, self.size_px / 48)  # tegnet til 48x48
         p.setPen(Qt.PenStyle.NoPen)
         p.setBrush(QColor(YES_COLOR if self.yes else NO_COLOR))
         p.drawEllipse(QRectF(2, 2, 44, 44))
@@ -68,10 +80,34 @@ class Mark(QWidget):
         p.end()
 
 
+class Picture(QWidget):
+    """Et af LæsMeds ikoner som billede (fx knappen til mikrofonen)."""
+
+    def __init__(self, name: str, size: int = 56) -> None:
+        super().__init__()
+        self.name = name
+        self.setFixedSize(size, size)
+        self.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
+
+    def paintEvent(self, _event) -> None:  # noqa: ANN001, D102
+        from laesmed.ui.scenes import icon
+
+        p = QPainter(self)
+        icon(self.name).paint(p, self.rect())
+        p.end()
+
+
 class Card(QAbstractButton):
     """Et stort valg, der kan klikkes på: billede øverst, overskrift og lidt tekst."""
 
-    def __init__(self, title: str, text: str = "", top: QWidget | None = None) -> None:
+    def __init__(
+        self,
+        title: str,
+        text: str = "",
+        top: QWidget | None = None,
+        title_scale: float = 1.35,
+        compact: bool = False,
+    ) -> None:
         super().__init__()
         self.setCheckable(True)
         self.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
@@ -79,11 +115,11 @@ class Card(QAbstractButton):
         self.setAccessibleName(title)
         self.setAccessibleDescription(text.replace("\n", " "))
         col = QVBoxLayout(self)
-        col.setContentsMargins(14, 12, 14, 12)
-        col.setSpacing(6)
+        col.setContentsMargins(*((10, 8, 10, 8) if compact else (14, 12, 14, 12)))
+        col.setSpacing(4 if compact else 6)
         if top is not None:
             col.addWidget(top, 0, Qt.AlignmentFlag.AlignHCenter)
-        self.title = big_label(title, 1.35, bold=True)
+        self.title = big_label(title, title_scale, bold=True)
         col.addWidget(self.title)
         if text:
             col.addWidget(big_label(text))
@@ -101,6 +137,8 @@ class Card(QAbstractButton):
         accent = pal.color(QPalette.ColorRole.Highlight)
         p = QPainter(self)
         p.setRenderHint(QPainter.RenderHint.Antialiasing)
+        if not self.isEnabled():  # kan ikke vælges lige nu: tonet ned
+            p.setOpacity(0.45)
         chosen = self.isChecked()
         fill = QColor(accent)
         fill.setAlphaF(0.12)
@@ -132,16 +170,21 @@ class CardRow(QWidget):
 
 
 class YesNo(CardRow):
-    """To store valg: Ja (flueben) og Nej (kryds). Opfører sig som en QCheckBox."""
+    """To valg: Ja (flueben) og Nej (kryds). Opfører sig som en QCheckBox.
 
-    def __init__(self, checked: bool, name: str) -> None:
-        self.yes = Card("Ja", top=Mark(True))
-        self.no = Card("Nej", top=Mark(False))
-        super().__init__([self.yes, self.no], spacing=16)
+    compact: mindre kort, som i indstillingsvinduet, hvor der er flere på én fane.
+    """
+
+    def __init__(self, checked: bool, name: str, compact: bool = False) -> None:
+        mark = 30 if compact else 48
+        scale = 1.1 if compact else 1.35
+        self.yes = Card("Ja", top=Mark(True, mark), title_scale=scale, compact=compact)
+        self.no = Card("Nej", top=Mark(False, mark), title_scale=scale, compact=compact)
+        super().__init__([self.yes, self.no], spacing=10 if compact else 16)
         self.yes.setAccessibleName(f"Ja: {name}")
         self.no.setAccessibleName(f"Nej: {name}")
         for card in self.cards:
-            card.setMinimumWidth(150)
+            card.setMinimumWidth(80 if compact else 150)
         self.toggled = self.yes.toggled  # som QCheckBox.toggled
         self.setChecked(checked)
 
@@ -150,6 +193,59 @@ class YesNo(CardRow):
 
     def setChecked(self, checked: bool) -> None:  # noqa: N802 (som Qt)
         (self.yes if checked else self.no).setChecked(True)
+
+
+class SettingRow(QWidget):
+    """Én indstilling: billede til venstre, overskrift og kort tekst, valget til højre.
+
+    extras: mere under teksten, fx en knap eller en liste at vælge i.
+    """
+
+    PICTURE_WIDTH = 250  # samme bredde i alle rækker, så teksterne står på linje
+
+    def __init__(
+        self,
+        title: str,
+        text: str = "",
+        picture: QWidget | None = None,
+        control: QWidget | None = None,
+        extras: tuple[QWidget, ...] = (),
+    ) -> None:
+        super().__init__()
+        self.control = control
+        row = QHBoxLayout(self)
+        row.setContentsMargins(12, 10, 14, 10)
+        row.setSpacing(16)
+        if picture is not None:  # uden billede: valget har selv billeder (kort)
+            holder = QWidget()
+            holder.setFixedWidth(self.PICTURE_WIDTH)
+            hcol = QVBoxLayout(holder)
+            hcol.setContentsMargins(0, 0, 0, 0)
+            hcol.addWidget(picture, 0, Qt.AlignmentFlag.AlignCenter)
+            row.addWidget(holder)
+        col = QVBoxLayout()
+        col.setSpacing(4)
+        col.addStretch(1)
+        self.title = big_label(title, 1.2, bold=True, center=False)
+        col.addWidget(self.title)
+        if text:
+            self.text = big_label(text, center=False)
+            col.addWidget(self.text)
+        for extra in extras:
+            col.addWidget(extra, 0, Qt.AlignmentFlag.AlignLeft)
+        col.addStretch(1)
+        row.addLayout(col, 1)
+        if control is not None:
+            row.addWidget(control, 0, Qt.AlignmentFlag.AlignVCenter)
+
+    def paintEvent(self, _event) -> None:  # noqa: ANN001, D102
+        pal = self.palette()
+        p = QPainter(self)
+        p.setRenderHint(QPainter.RenderHint.Antialiasing)
+        p.setPen(QPen(pal.color(QPalette.ColorRole.Mid), 1))
+        p.setBrush(pal.color(QPalette.ColorRole.Base))
+        p.drawRoundedRect(QRectF(self.rect()).adjusted(1, 1, -1, -1), 10, 10)
+        p.end()
 
 
 class StepDots(QWidget):
