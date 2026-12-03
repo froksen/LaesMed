@@ -12,6 +12,11 @@ import math
 from functools import cache
 from importlib.resources import as_file, files
 
+# Indlæser Qt6Svg.dll, før velkomstguiden tegner ikonerne (SVG). I en MSIX-pakke leder
+# Windows ikke efter DLL'er i PATH. Tegnes et ikon, før DLL'en er indlæst, kan Qt ikke
+# indlæse sit SVG-modul, og Qt prøver ikke igen, så længe LæsMed kører. Så var alle ikoner
+# tomme efter første start, indtil LæsMed blev genstartet (se også tray.py).
+import PySide6.QtSvg  # noqa: F401
 from PySide6.QtCore import QElapsedTimer, QPointF, QRectF, Qt, QTimer
 from PySide6.QtGui import (
     QColor,
