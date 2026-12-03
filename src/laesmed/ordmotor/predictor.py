@@ -19,6 +19,7 @@ from pathlib import Path
 from rapidfuzz.distance import Levenshtein
 
 from laesmed.ordmotor.lexicon import Entry
+from laesmed.ordmotor.next_word import NextWords, load_model
 from laesmed.ordmotor.phonetic import danish_key
 
 MAX_SCAN = 4000  # højst så mange ord gennemgås pr. vej (holder det hurtigt)
@@ -47,6 +48,11 @@ SPELLINGS = Path(__file__).with_name("data") / "udtale.tsv"
 # også er en kendt stavemåde (fx "te"), står det hyppigste af de to først. Begge foreslås.
 SPELLING_BONUS = 2.0
 SPELLING_PREFIX_BONUS = 1.0  # det skrevne er begyndelsen af en kendt stavemåde ("oss")
+# Vægt på modellens tal for næste ord (log10 af, hvor meget hyppigere ordet er efter det
+# forrige ord). Afprøvet på tekst, modellen ikke har set: scripts/proev_naeste_ord.py
+# December 2026, 4.000 ordpar, rigtigt første forslag efter 1 / 2 bogstaver:
+# uden 18 % / 35 %, vægt 1,0: 28 % / 45 %, vægt 1,5: 31 % / 47 %, vægt 2,0: samme som 1,5.
+NEXT_WORD_WEIGHT = 1.5
 
 
 def load_spellings(path: Path = SPELLINGS) -> dict[str, list[str]]:
@@ -77,9 +83,13 @@ class Predictor:
         entries: Iterable[Entry],
         learned: dict[str, int] | None = None,
         spellings: dict[str, list[str]] | None = None,
+        next_words: NextWords | None = None,
     ) -> None:
-        """:param spellings: ord -> stavemåder efter lyden (standard: data/udtale.tsv)."""
+        """:param spellings: ord -> stavemåder efter lyden (standard: data/udtale.tsv).
+        :param next_words: ord -> {næste ord: bonus} (standard: data/naeste_ord.json.gz).
+        """
         self._spellings = load_spellings() if spellings is None else spellings
+        self._next_words = load_model() if next_words is None else next_words
         self._learned: dict[str, int] = dict(learned or {})
         self._learned_low: dict[str, int] = {}
         for word, count in self._learned.items():
@@ -96,11 +106,13 @@ class Predictor:
         self._rebuild_indexes()
 
     # -- offentlig API -------------------------------------------------
-    def suggest(self, typed: str, n: int = 5) -> list[Suggestion]:
+    def suggest(self, typed: str, n: int = 5, previous: str = "") -> list[Suggestion]:
+        """:param previous: ordet før i sætningen ("" i starten af en sætning)."""
         typed_low = typed.lower()
         if not typed_low.isalpha() and "-" not in typed_low:
             return []
         scores: dict[str, tuple[float, bool]] = {}
+        followers = self._next_words.get(previous.lower(), {}) if previous else {}
 
         def consider(low: str, bonus: float, exact: bool) -> None:
             score = self._base(low) + bonus
@@ -115,6 +127,11 @@ class Predictor:
             starts = self._prefix_range(self._sorted, typed_low)
         for low in starts:
             consider(low, 2.0, True)
+        # Ord, der ofte kommer efter det forrige ord, også hvis de er for sjældne til at
+        # komme med ovenfor ("i g" → går)
+        for low in followers:
+            if low.startswith(typed_low) and low in self._zipf:
+                consider(low, 2.0, True)
 
         if len(typed_low) >= 2:
             # 2) lyden passer
@@ -164,6 +181,13 @@ class Predictor:
             for low, (score, exact) in scores.items():
                 if self._key_of.get(low) == key:
                     scores[low] = (score + SAME_SOUND_BONUS, exact)
+
+        # Ord, der ofte kommer efter det forrige ord: efter "jeg" er "har" et godt bud
+        if followers:
+            for low, (score, exact) in scores.items():
+                bonus = followers.get(low)
+                if bonus:
+                    scores[low] = (score + NEXT_WORD_WEIGHT * bonus, exact)
 
         ranked = sorted(scores.items(), key=lambda kv: kv[1][0], reverse=True)
         return [

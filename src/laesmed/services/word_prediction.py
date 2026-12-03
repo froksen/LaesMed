@@ -47,11 +47,12 @@ class WordPredictionService:
     def ready(self) -> bool:
         return self._predictor is not None
 
-    def suggest(self, typed: str) -> list[str]:
+    def suggest(self, typed: str, previous: str = "") -> list[str]:
+        """:param previous: ordet før i sætningen (giver bedre forslag)."""
         predictor = self._predictor
         if predictor is None or not typed:
             return []
-        return [s.word for s in predictor.suggest(typed, n=self._count)]
+        return [s.word for s in predictor.suggest(typed, n=self._count, previous=previous)]
 
     def learn(self, word: str) -> None:
         predictor = self._predictor

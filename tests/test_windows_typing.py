@@ -29,13 +29,18 @@ class Fake:
         self.shown: list[tuple[list[str], int]] = []
         self.hidden = 0
         self.replaced: list[tuple[int, str]] = []
+        self.asked: list[tuple[str, str]] = []  # (ord, ordet før)
         self.tracker = TypingTracker(
-            ask=lambda word: self.suggestions.get(word, []),
+            ask=self._ask,
             tell=self.told.append,
             show=lambda c, i: self.shown.append((c, i)),
             hide=self._hide,
             replace=lambda n, text: self.replaced.append((n, text)),
         )
+
+    def _ask(self, word: str, previous: str) -> list[str]:
+        self.asked.append((word, previous))
+        return self.suggestions.get(word, [])
 
     def _hide(self) -> None:
         self.hidden += 1
@@ -70,6 +75,32 @@ def test_classify_shortcuts_and_modifiers() -> None:
 
 
 # -- forslag ------------------------------------------------------------------
+def test_previous_word_is_sent_with_the_typed_word() -> None:
+    fake = Fake()
+    fake.type("jeg h")
+    assert fake.asked[-1] == ("h", "jeg")
+    fake.type("ar, m")  # et komma afslutter ikke sætningen
+    assert fake.asked[-1] == ("m", "har")
+
+
+def test_previous_word_is_forgotten_at_sentence_end_and_on_move() -> None:
+    fake = Fake()
+    fake.type("Hej. D")
+    assert fake.asked[-1] == ("D", "")  # en ny sætning begynder
+    fake.type("u ")
+    fake.tracker.key(Key.MOVE)  # markøren flyttes: vi ved ikke, hvad der står før
+    fake.type("s")
+    assert fake.asked[-1] == ("s", "")
+
+
+def test_chosen_suggestion_becomes_the_previous_word() -> None:
+    fake = Fake({"sgole": ["skole"]})
+    fake.type("sgole")
+    fake.tracker.key(Key.TAB)
+    fake.type(" e")
+    assert fake.asked[-1] == ("e", "skole")
+
+
 def test_letters_reach_the_program_and_show_suggestions() -> None:
     fake = Fake({"sk": ["skole", "skal"], "sko": ["skole", "skov"]})
     assert fake.type("sko") == [False, False, False]  # bogstaver holdes aldrig tilbage

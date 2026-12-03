@@ -89,7 +89,8 @@ def _run_now(fn: Callable[[], None]) -> None:
 class TypingTracker:
     """Følger med i det, eleven skriver, og styrer forslagene.
 
-    :param ask: ord → forslag (spørger LæsMed-tjenesten; må gerne tage lidt tid)
+    :param ask: (ord, ordet før i sætningen) → forslag (spørger LæsMed-tjenesten; må
+        gerne tage lidt tid)
     :param tell: send en besked til tjenesten uden at vente på svar
     :param show: vis forslagene; andet argument er det valgte (-1 = intet valgt)
     :param hide: skjul forslagene
@@ -100,7 +101,7 @@ class TypingTracker:
 
     def __init__(
         self,
-        ask: Callable[[str], list[str]],
+        ask: Callable[[str, str], list[str]],
         tell: Callable[[dict], None],
         show: Callable[[list[str], int], None],
         hide: Callable[[], None],
@@ -117,6 +118,8 @@ class TypingTracker:
         self.word = ""
         self.candidates: list[str] = []
         self.cursor = -1  # det forslag, eleven har valgt med piletasterne (-1 = intet)
+        # Det sidst skrevne ord i sætningen ("" i starten): giver bedre forslag
+        self.previous = ""
         # Til "læs mens du skriver": den igangværende sætning og det seneste ord
         self._sentence = ""
         self._pending_word: str | None = None
@@ -193,7 +196,7 @@ class TypingTracker:
 
     # -- forslag ----------------------------------------------------------------
     def _refresh(self) -> None:
-        word = self.word
+        word, previous = self.word, self.previous
         if not word:
             self._clear_candidates()
             return
@@ -201,7 +204,7 @@ class TypingTracker:
         def lookup() -> None:
             if word != self.word:  # eleven har allerede skrevet videre
                 return
-            found = self._ask(word)
+            found = self._ask(word, previous)
             self.suggestions_ready(word, found)
 
         self._run_async(lookup)
@@ -244,6 +247,7 @@ class TypingTracker:
         if word:
             self._sentence += word
             self._pending_word = word
+            self.previous = word
             if len(word) > 1:
                 self._learn(word)
 
@@ -265,6 +269,7 @@ class TypingTracker:
         if key is Key.BACKSPACE:
             self._sentence = self._sentence[:-1]
             self._pending_word = None
+            self.previous = ""  # måske er det forrige ord ved at blive slettet
             return
         if key is not Key.CHAR:
             # Piletaster, Home, genveje …: markøren flytter sig – start forfra
@@ -275,6 +280,7 @@ class TypingTracker:
         sentence = None
         if char in SENTENCE_END:
             sentence, self._sentence = self._sentence.strip(), ""
+            self.previous = ""  # en ny sætning begynder
         if char in WORD_END or sentence:
             request = {"cmd": "skrevet", "ord": word, "saetning": sentence}
             self._run_async(lambda: self._tell(request))
@@ -282,6 +288,7 @@ class TypingTracker:
     def _forget_sentence(self) -> None:
         self._sentence = ""
         self._pending_word = None
+        self.previous = ""
 
     def _learn(self, word: str) -> None:
         self._run_async(lambda: self._tell({"cmd": "laer", "ord": word}))

@@ -104,6 +104,8 @@ class LaesMedEngine(IBus.Engine):
         self._word = ""
         self._candidates: list[str] = []
         self._chosen = False  # har eleven selv valgt et forslag med piletasterne?
+        # Det sidst skrevne ord i sætningen ("" i starten): giver bedre forslag
+        self._previous = ""
         # Til "læs mens du skriver": den igangværende sætning og det seneste ord
         self._sentence = ""
         self._pending_word: str | None = None
@@ -193,6 +195,7 @@ class LaesMedEngine(IBus.Engine):
         if keyval == IBus.KEY_BackSpace:
             self._sentence = self._sentence[:-1]
             self._pending_word = None
+            self._previous = ""  # måske er det forrige ord ved at blive slettet
             return
         if not char or not char.isprintable():
             # Piletaster, Home, Delete …: markøren flytter sig – start forfra
@@ -203,12 +206,14 @@ class LaesMedEngine(IBus.Engine):
         sentence = None
         if char in SENTENCE_END:
             sentence, self._sentence = self._sentence.strip(), ""
+            self._previous = ""  # en ny sætning begynder
         if char in WORD_END or sentence:
             tell({"cmd": "skrevet", "ord": word, "saetning": sentence})
 
     def _forget_sentence(self) -> None:
         self._sentence = ""
         self._pending_word = None
+        self._previous = ""
 
     # Hjælpere -------------------------------------------------------------
     def _refresh(self) -> None:
@@ -224,7 +229,7 @@ class LaesMedEngine(IBus.Engine):
         text.set_attributes(attrs)
         self.update_preedit_text(text, len(word), True)
 
-        reply = ask({"cmd": "forslag", "ord": word}) or {}
+        reply = ask({"cmd": "forslag", "ord": word, "forrige": self._previous}) or {}
         # Det skrevne ord bliver stående, hvis ordbogen kender det (så ses det, at det er rigtigt)
         self._candidates = list(reply.get("forslag", []))[:PAGE_SIZE]
         self._table.clear()
@@ -261,6 +266,7 @@ class LaesMedEngine(IBus.Engine):
             self.commit_text(IBus.Text.new_from_string(word))
             self._sentence += word
             self._pending_word = word
+            self._previous = word
             if len(word) > 1:
                 tell({"cmd": "laer", "ord": word})
 

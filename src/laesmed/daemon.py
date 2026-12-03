@@ -86,7 +86,8 @@ def run(cfg: Config, hotkeys: bool = True, tray: bool = True) -> None:
         if cmd == "forslag":
             if not cfg.prediction_active:  # IBus kører måske kun for at læse op
                 return {"ok": True, "forslag": []}
-            return {"ok": True, "forslag": prediction.suggest(str(req.get("ord", "")))}
+            typed, previous = str(req.get("ord", "")), str(req.get("forrige") or "")
+            return {"ok": True, "forslag": prediction.suggest(typed, previous)}
         if cmd == "skrevet":  # fra ordforslag: et ord og/eller en sætning er skrevet færdig
             return {"ok": True, "laeser": _read_while_typing(cfg, service, req)}
         if cmd in POINTER_COMMANDS:
