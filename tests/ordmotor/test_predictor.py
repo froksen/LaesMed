@@ -31,6 +31,22 @@ def predictor(tmp_path_factory) -> Predictor:
         ("jem", "hjem"),
         ("man", "mand"),
         ("dejli", "dejlig"),
+        # j-lyden
+        ("jai", "jeg"),
+        ("mai", "mig"),
+        ("tøi", "tøj"),
+        ("majet", "meget"),
+        ("ejentli", "egentlig"),
+        # u efter vokal lyder som v
+        ("sjou", "sjov"),
+        ("haun", "havn"),
+        ("tou", "tog"),
+        # sj-lyden
+        ("sjorte", "skjorte"),
+        ("sjener", "tjener"),
+        ("kole", "kjole"),
+        # kk og gg efter vokal
+        ("igge", "ikke"),
     ],
 )
 def test_sounds_alike(a: str, b: str) -> None:
@@ -51,6 +67,15 @@ def test_error_corpus_hit_rate(predictor: Predictor) -> None:
     print(f"\nTop-1: {top1}/{len(rows)}  Top-5: {len(rows) - len(misses)}/{len(rows)}")
     print("\n".join(misses))
     assert hit_rate >= 0.85, "\n".join(misses)
+    # Det første forslag er det, man vælger med genvejen: det skal oftest være det rigtige.
+    # December 2026: 106 af 134 (før de nye lydregler: 81).
+    assert top1 / len(rows) >= 0.75, f"Kun {top1} af {len(rows)} rigtige som første forslag"
+
+
+@pytest.mark.parametrize("word", ["da", "man", "hus", "dog", "mig", "jeg", "ikke", "meget"])
+def test_correctly_spelled_word_stays_first(predictor: Predictor, word: str) -> None:
+    # Bonussen for ord, der lyder ens, må ikke skubbe et rigtigt stavet ord ned
+    assert predictor.suggest(word)[0].word.lower() == word
 
 
 def test_no_english_or_numbers(predictor: Predictor) -> None:

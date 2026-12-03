@@ -19,6 +19,7 @@ from laesmed.ordmotor.lexicon import Entry
 from laesmed.ordmotor.phonetic import danish_key
 
 MAX_SCAN = 4000  # højst så mange ord gennemgås pr. vej (holder det hurtigt)
+SAME_SOUND_BONUS = 1.0  # hele ordet lyder som det skrevne (ikke kun begyndelsen)
 
 
 @dataclass(frozen=True)
@@ -85,6 +86,15 @@ class Predictor:
                 sim = max(whole, start * 0.95, sound * 0.95)
                 if sim >= 0.7:
                     consider(low, 3.0 * sim - 1.5, False)
+
+        # Lyder et ord helt som det skrevne, er det et godt bud, også selvom hyppigere ord
+        # begynder ens: hau → hav, haun → havn. Kun når det skrevne ikke selv er et ord,
+        # så et rigtigt stavet ord (fx "da") bliver ved med at stå først.
+        if len(typed_low) >= 2 and typed_low not in self._zipf:
+            key = danish_key(typed_low)
+            for low, (score, exact) in scores.items():
+                if self._key_of.get(low) == key:
+                    scores[low] = (score + SAME_SOUND_BONUS, exact)
 
         ranked = sorted(scores.items(), key=lambda kv: kv[1][0], reverse=True)
         return [
