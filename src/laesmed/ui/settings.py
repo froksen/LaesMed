@@ -80,6 +80,8 @@ log = logging.getLogger(__name__)
 
 PREVIEW_TEXT = "Hej! Sådan lyder jeg, når jeg læser op for dig."
 KEYS_HELP_LINUX = "Tastaturgenveje ændres i Systemindstillinger →\nTastaturgenveje → LæsMed."
+VOICE_COMMANDS_LABEL = 'Talte kommandoer: "ny linje", "nyt afsnit"\nog "slet det sidste"'
+VOICE_COMMANDS_NOTE = "Sig kommandoen, når du dikterer.\nDen bliver udført og ikke skrevet."
 KEYS_HELP_WINDOWS = "Tastaturgenveje ændres under [genveje]\ni indstillingsfilen (config.toml)."
 SMALL = 0.56  # animationerne i rækkerne: mindre end i velkomstguiden
 ROW_SPACING = 10
@@ -279,15 +281,19 @@ class SettingsDialog(QDialog):
         mcol.addWidget(QLabel("Talegenkendelse:"))
         mcol.addWidget(self.model)
         mcol.addWidget(manage, 0, Qt.AlignmentFlag.AlignLeft)  # under: vinduet bliver smallere
+        self.voice_commands = QCheckBox(VOICE_COMMANDS_LABEL)
+        self.voice_commands.setChecked(cfg.voice_commands)
         self.dictation_box = SettingRow(
             "Diktering",
             "Tal, og LæsMed skriver det, du siger.",
             DictateScene(),
             self.dictation,
-            extras=(model_box,),
+            extras=(model_box, self.voice_commands, _note(VOICE_COMMANDS_NOTE)),
         )
         layout.addWidget(self.dictation_box)
         self._update_model_enabled()
+        self.voice_commands.setEnabled(self.dictation.isChecked())
+        self.dictation.toggled.connect(self.voice_commands.setEnabled)
 
         self.typing_box = QWidget()
         col = QVBoxLayout(self.typing_box)
@@ -605,6 +611,7 @@ class SettingsDialog(QDialog):
         cfg.close_text_when_done = self.close_text.isChecked()
         cfg.dictation_enabled = self.dictation.isChecked()
         cfg.dictation_model = str(self.model.currentData() or cfg.dictation_model)
+        cfg.voice_commands = self.voice_commands.isChecked()
         # Ingen talemodel hentet: diktering forbliver valgt, og LæsMed spørger, om
         # modellen skal hentes, når den starter igen (velkomstguidens side med modeller)
         cfg.prediction_enabled = self.prediction.isChecked()

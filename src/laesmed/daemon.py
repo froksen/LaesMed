@@ -336,6 +336,7 @@ def _make_dictation(
             cues=Cues(),
             before_recording=service.stop,
             tell_user=tell_user,
+            use_commands=lambda: cfg.voice_commands_active,  # virker uden genstart
         )
     except Exception as exc:  # noqa: BLE001 - oplæsning skal virke, selv hvis diktering ikke gør
         log.warning("Diktering er ikke tilgængelig: %s", exc)

@@ -75,6 +75,7 @@ class Config:
     close_text_when_done: bool = False  # luk vinduet med teksten, når oplæsningen er færdig
     dictation_enabled: bool = True
     dictation_model: str = "dansk-hurtig"
+    voice_commands: bool = False  # "ny linje", "nyt afsnit" og "slet det sidste"
     prediction_enabled: bool = True
     hotkeys: dict[str, str] = field(
         default_factory=lambda: {
@@ -111,6 +112,10 @@ class Config:
     @property
     def dictation_active(self) -> bool:
         return self.dictation_enabled and self.uses_dictation
+
+    @property
+    def voice_commands_active(self) -> bool:
+        return self.voice_commands and self.dictation_active
 
     @property
     def prediction_active(self) -> bool:
@@ -181,6 +186,7 @@ class Config:
         dictation = raw.get("diktering", {})
         cfg.dictation_enabled = bool(dictation.get("aktiv", cfg.dictation_enabled))
         cfg.dictation_model = str(dictation.get("model", cfg.dictation_model))
+        cfg.voice_commands = bool(dictation.get("talte_kommandoer", False))
         prediction = raw.get("ordforslag", {})
         cfg.prediction_enabled = bool(prediction.get("aktiv", cfg.prediction_enabled))
         # [pdf] soegbar (til og med version 0.4) viste kun menupunktet. Nu styrer [ikoner] pdf
@@ -256,6 +262,9 @@ aktiv = {b(self.dictation_enabled)}
 #   "dansk-hurtig" – dansk, hurtig (standard)      "dansk-turbo" – dansk, mere præcis, langsommere
 #   "dansk-stor"   – dansk (CoRal røst), langsom   "hurtig"/"turbo" – generelle modeller
 model = {s(self.dictation_model)}
+# Talte kommandoer: sig "ny linje", "nyt afsnit" eller "slet det sidste" (sletter det,
+# der sidst blev dikteret). Kommandoen udføres og bliver ikke skrevet ind.
+talte_kommandoer = {b(self.voice_commands)}
 
 [ordforslag]
 # Forslag mens der skrives (på Linux kræver det IBus – se README)

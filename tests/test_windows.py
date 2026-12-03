@@ -278,3 +278,19 @@ def test_hotkeys_start_and_stop() -> None:
     hotkeys = WindowsHotkeys()
     hotkeys.start({"laes": "CTRL+ALT+SHIFT+F11"}, lambda _a: None)
     hotkeys.stop()
+
+
+# -- diktering: slet det sidste ------------------------------------------------
+def test_keyboard_delete_back_sends_backspace(monkeypatch) -> None:
+    from laesmed.platform.windows.inject import WindowsKeyboard
+
+    sent = []
+    monkeypatch.setattr(win32, "wait_for_modifiers_released", lambda: sent.append("vent"))
+    monkeypatch.setattr(win32, "send_inputs", sent.append)
+    WindowsKeyboard().delete_back(3)
+    assert sent[0] == "vent"  # ellers bliver Backspace til Ctrl+Alt+Backspace
+    keys = [(i.u.ki.wVk, i.u.ki.dwFlags) for i in sent[1]]
+    assert keys == [(win32.VK_BACK, 0), (win32.VK_BACK, win32.KEYEVENTF_KEYUP)] * 3
+    sent.clear()
+    WindowsKeyboard().delete_back(0)
+    assert sent == []

@@ -389,3 +389,24 @@ def test_wider_for_readability_but_fits_a_small_school_screen(app, hooks) -> Non
     # 1366x768 med 125 % skalering giver ca. 1093x614 punkter
     assert 760 <= d.minimumSizeHint().width() <= 1050
     assert d.minimumSizeHint().height() <= 600
+
+
+# -- talte kommandoer ----------------------------------------------------------
+def test_voice_commands_are_off_by_default_save_and_apply_without_restart(app, hooks) -> None:
+    h, calls, tmp = hooks
+    d = SettingsDialog(h)
+    assert not d.voice_commands.isChecked()
+    assert next(i for i, (_, c) in enumerate(d._pages) if c.isAncestorOf(d.voice_commands)) == 2
+    d.voice_commands.setChecked(True)
+    d.accept()
+    assert Config.from_toml((tmp / "config.toml").read_text()).voice_commands is True
+    assert h.config.voice_commands is True
+    assert calls["restart"] == 0
+
+
+def test_voice_commands_follow_dictation(app, hooks) -> None:
+    h, _calls, _tmp = hooks
+    d = SettingsDialog(h)
+    assert d.voice_commands.isEnabled()
+    d.dictation.setChecked(False)
+    assert not d.voice_commands.isEnabled()
