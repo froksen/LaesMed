@@ -103,3 +103,23 @@ def test_show_text_is_off_by_default_and_roundtrips() -> None:
 def test_close_text_when_done_roundtrips() -> None:
     assert Config.from_toml(DEFAULT_CONFIG).close_text_when_done is False
     assert Config.from_toml(Config(close_text_when_done=True).to_toml()).close_text_when_done
+
+
+def test_read_back_dictation_is_off_by_default_and_roundtrips() -> None:
+    assert Config().read_back_dictation is False
+    assert Config.from_toml("").read_back_dictation is False
+    cfg = Config(read_back_dictation=True)
+    assert Config.from_toml(cfg.to_toml()).read_back_dictation is True
+    assert "laes_op_bagefter = true" in cfg.to_toml()
+
+
+def test_read_back_dictation_needs_dictation_and_the_voice() -> None:
+    assert not Config().read_back_dictation_active  # slået fra som standard
+    assert Config(read_back_dictation=True).read_back_dictation_active
+    assert not Config(read_back_dictation=True, dictation_enabled=False).read_back_dictation_active
+    assert not Config(read_back_dictation=True, usage="oplaesning").read_back_dictation_active
+    # Kun diktering med beskeder på skærmen: stemmen er ikke hentet
+    no_voice = Config(read_back_dictation=True, usage="diktering", messages="skaerm")
+    assert not no_voice.needs_voice and not no_voice.read_back_dictation_active
+    voice = Config(read_back_dictation=True, usage="diktering", messages="oplaes")
+    assert voice.read_back_dictation_active
