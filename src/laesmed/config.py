@@ -76,6 +76,7 @@ class Config:
     dictation_enabled: bool = True
     dictation_model: str = "dansk-hurtig"
     voice_commands: bool = False  # "ny linje", "nyt afsnit" og "slet det sidste"
+    read_back_dictation: bool = False  # læs den dikterede tekst op, når den er skrevet
     prediction_enabled: bool = True
     hotkeys: dict[str, str] = field(
         default_factory=lambda: {
@@ -116,6 +117,11 @@ class Config:
     @property
     def voice_commands_active(self) -> bool:
         return self.voice_commands and self.dictation_active
+
+    @property
+    def read_back_dictation_active(self) -> bool:
+        """Læs den dikterede tekst op? Kræver stemmen (se needs_voice)."""
+        return self.read_back_dictation and self.dictation_active and self.needs_voice
 
     @property
     def prediction_active(self) -> bool:
@@ -187,6 +193,7 @@ class Config:
         cfg.dictation_enabled = bool(dictation.get("aktiv", cfg.dictation_enabled))
         cfg.dictation_model = str(dictation.get("model", cfg.dictation_model))
         cfg.voice_commands = bool(dictation.get("talte_kommandoer", False))
+        cfg.read_back_dictation = bool(dictation.get("laes_op_bagefter", False))
         prediction = raw.get("ordforslag", {})
         cfg.prediction_enabled = bool(prediction.get("aktiv", cfg.prediction_enabled))
         # [pdf] soegbar (til og med version 0.4) viste kun menupunktet. Nu styrer [ikoner] pdf
@@ -265,6 +272,9 @@ model = {s(self.dictation_model)}
 # Talte kommandoer: sig "ny linje", "nyt afsnit" eller "slet det sidste" (sletter det,
 # der sidst blev dikteret). Kommandoen udføres og bliver ikke skrevet ind.
 talte_kommandoer = {b(self.voice_commands)}
+# Læs teksten op, når den er skrevet, så du kan høre, om den blev rigtig.
+# Kræver stemmen: virker ikke med kun diktering og beskeder på skærmen.
+laes_op_bagefter = {b(self.read_back_dictation)}
 
 [ordforslag]
 # Forslag mens der skrives (på Linux kræver det IBus – se README)

@@ -128,3 +128,55 @@ def test_time_limit_finishes_recording() -> None:
     rec.on_limit_reached()  # optageren melder: 2 minutter nået
     svc.wait(2)
     assert injector.inserted == ["Hej med dig. "]
+
+
+# -- læs den dikterede tekst op ----------------------------------------------------
+def make_with_read_back(transcriber=None, read_back=None):
+    injector, said, read = FakeInjector(), [], []
+    svc = DictationService(
+        FakeRecorder(),
+        transcriber or FakeTranscriber(),
+        injector,
+        tell_user=said.append,
+        read_back=read_back or read.append,
+    )
+    return svc, injector, said, read
+
+
+def dictate(svc) -> None:
+    svc.toggle()
+    svc.toggle()
+    svc.wait(2)
+
+
+def test_read_back_gets_the_text_after_it_is_written() -> None:
+    order = []
+    svc, injector, said, _ = make_with_read_back(read_back=lambda t: order.append(("læs", t)))
+    injector.insert = lambda t: order.append(("skriv", t))
+    dictate(svc)
+    assert order == [("skriv", "Hej med dig. "), ("læs", "Hej med dig.")]
+    assert said == []
+
+
+def test_read_back_is_not_called_when_nothing_was_heard() -> None:
+    svc, injector, said, read = make_with_read_back(FakeTranscriber(text="  "))
+    dictate(svc)
+    assert read == [] and injector.inserted == []
+    assert said == [MSG_NOTHING_HEARD]
+
+
+def test_read_back_error_does_not_report_dictation_error() -> None:
+    def broken(text):
+        raise RuntimeError("stemmen fejlede")
+
+    svc, injector, said, _ = make_with_read_back(read_back=broken)
+    dictate(svc)
+    assert injector.inserted == ["Hej med dig. "]
+    assert said == []  # teksten blev skrevet: ingen "Dikteringen virkede ikke"
+    assert svc.state is DictationState.IDLE
+
+
+def test_without_read_back_nothing_is_read() -> None:
+    svc, injector, said, *_ = make()
+    dictate(svc)
+    assert injector.inserted == ["Hej med dig. "] and said == []

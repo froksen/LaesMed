@@ -2,7 +2,8 @@
 
 Klik én gang: optagelse starter. Klik igen: teksten genkendes og skrives ind,
 hvor markøren står. Er talte kommandoer slået til, udføres "ny linje", "nyt afsnit"
-og "slet det sidste" i stedet for at blive skrevet (se voice_commands).
+og "slet det sidste" i stedet for at blive skrevet (se voice_commands). Er det slået
+til, læses teksten op bagefter, så man kan høre, om den blev rigtig.
 """
 
 from __future__ import annotations
@@ -65,6 +66,7 @@ class DictationService:
         before_recording: Callable[[], None] | None = None,
         tell_user: Callable[[str], None] | None = None,
         use_commands: Callable[[], bool] | None = None,
+        read_back: Callable[[str], object] | None = None,
     ) -> None:
         self._recorder = recorder
         self._transcriber = transcriber
@@ -76,6 +78,9 @@ class DictationService:
         self._use_commands = use_commands or (lambda: False)
         # Det, diktering har skrevet ind (nyeste sidst), til "slet det sidste"
         self._history: deque[str] = deque(maxlen=HISTORY)
+        # Læs den indsatte tekst op. Kaldes hver gang: funktionen afgør selv, om det er
+        # slået til, så indstillingen virker uden genstart.
+        self._read_back = read_back
         self._state = DictationState.IDLE
         self._lock = threading.Lock()
         self._listeners: list[Callable[[DictationState], None]] = []
@@ -151,16 +156,20 @@ class DictationService:
                 self._say(MSG_NOTHING_HEARD)
                 return
             if self._use_commands():
-                self._write_with_commands(text)
+                written = self._write_with_commands(text)
             else:
                 self._insert(text + " ")
+                written = text
+            if written:  # kun kommandoer: intet at læse op
+                self._read_back_text(written)
         except Exception:
             log.exception("Fejl under diktering")
             self._say(MSG_ERROR)
         finally:
             self._set(DictationState.IDLE)
 
-    def _write_with_commands(self, text: str) -> None:
+    def _write_with_commands(self, text: str) -> str:
+        """Skriv teksten og udfør kommandoerne. Returnerer den skrevne tekst (til oplæsning)."""
         pieces = split_commands(text)
         for i, piece in enumerate(pieces):
             if piece.command is None:
@@ -172,6 +181,7 @@ class DictationService:
             elif piece.command is Command.DELETE_LAST:
                 self._delete_last()
             log.info("Kommando: %s", piece.command.value if piece.command else "tekst")
+        return " ".join(piece.text for piece in pieces if piece.command is None)
 
     def _insert(self, text: str) -> None:
         self._injector.insert(text)
@@ -183,6 +193,14 @@ class DictationService:
             self._say(MSG_NOTHING_TO_DELETE)
             return
         self._injector.delete_back(len(self._history.pop()))
+
+    def _read_back_text(self, text: str) -> None:
+        if self._read_back is None:
+            return
+        try:
+            self._read_back(text)
+        except Exception:  # teksten er skrevet: en fejl i oplæsningen må ikke melde fejl
+            log.exception("Kunne ikke læse den dikterede tekst op")
 
     def _say(self, message: str) -> None:
         if self._tell_user:

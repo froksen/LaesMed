@@ -82,6 +82,10 @@ PREVIEW_TEXT = "Hej! Sådan lyder jeg, når jeg læser op for dig."
 KEYS_HELP_LINUX = "Tastaturgenveje ændres i Systemindstillinger →\nTastaturgenveje → LæsMed."
 VOICE_COMMANDS_LABEL = 'Talte kommandoer: "ny linje", "nyt afsnit"\nog "slet det sidste"'
 VOICE_COMMANDS_NOTE = "Sig kommandoen, når du dikterer.\nDen bliver udført og ikke skrevet."
+READ_BACK_LABEL = "Læs teksten op, når den er skrevet"
+READ_BACK_NEEDS_VOICE = (
+    'Oplæsning kræver stemmen. Vælg "Læs op" under\n"Beskeder fra diktering" på fanen Brug.'
+)
 KEYS_HELP_WINDOWS = "Tastaturgenveje ændres under [genveje]\ni indstillingsfilen (config.toml)."
 SMALL = 0.56  # animationerne i rækkerne: mindre end i velkomstguiden
 ROW_SPACING = 10
@@ -283,17 +287,29 @@ class SettingsDialog(QDialog):
         mcol.addWidget(manage, 0, Qt.AlignmentFlag.AlignLeft)  # under: vinduet bliver smallere
         self.voice_commands = QCheckBox(VOICE_COMMANDS_LABEL)
         self.voice_commands.setChecked(cfg.voice_commands)
+        # Læs op bagefter: så kan man høre, om teksten blev rigtig. Kræver stemmen.
+        self.read_back = QCheckBox(READ_BACK_LABEL)
+        self.read_back.setChecked(cfg.read_back_dictation)
+        self.read_back_note = _note(READ_BACK_NEEDS_VOICE)
         self.dictation_box = SettingRow(
             "Diktering",
             "Tal, og LæsMed skriver det, du siger.",
             DictateScene(),
             self.dictation,
-            extras=(model_box, self.voice_commands, _note(VOICE_COMMANDS_NOTE)),
+            extras=(
+                model_box,
+                self.read_back,
+                self.read_back_note,
+                self.voice_commands,
+                _note(VOICE_COMMANDS_NOTE),
+            ),
         )
         layout.addWidget(self.dictation_box)
         self._update_model_enabled()
         self.voice_commands.setEnabled(self.dictation.isChecked())
         self.dictation.toggled.connect(self.voice_commands.setEnabled)
+        self.dictation.toggled.connect(self._update_read_back)
+        self.messages_speak.toggled.connect(self._update_read_back)
 
         self.typing_box = QWidget()
         col = QVBoxLayout(self.typing_box)
@@ -471,6 +487,17 @@ class SettingsDialog(QDialog):
             self.row_of(control).setVisible(reading)
         if hasattr(self, "_typing_row"):
             self._update_typing_status()
+        self._update_read_back()
+
+    def _voice_chosen(self) -> bool:
+        """Bliver stemmen hentet med de valg, der står i vinduet nu? (som Config.needs_voice)"""
+        return self.usage != USAGE_DICTATION or self.messages_speak.isChecked()
+
+    def _update_read_back(self) -> None:
+        """Læs op bagefter tilbydes kun, når diktering er slået til, og stemmen er der."""
+        voice = self._voice_chosen()
+        self.read_back.setEnabled(self.dictation.isChecked() and voice)
+        self.read_back_note.setVisible(not voice)
 
     def _add_page(self, title: str) -> QVBoxLayout:
         """En ny fane, der kan rulles. Returnerer layoutet, som rækkerne lægges i."""
@@ -612,6 +639,7 @@ class SettingsDialog(QDialog):
         cfg.dictation_enabled = self.dictation.isChecked()
         cfg.dictation_model = str(self.model.currentData() or cfg.dictation_model)
         cfg.voice_commands = self.voice_commands.isChecked()
+        cfg.read_back_dictation = self.read_back.isChecked()
         # Ingen talemodel hentet: diktering forbliver valgt, og LæsMed spørger, om
         # modellen skal hentes, når den starter igen (velkomstguidens side med modeller)
         cfg.prediction_enabled = self.prediction.isChecked()

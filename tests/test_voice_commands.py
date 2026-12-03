@@ -163,3 +163,17 @@ def test_commands_are_written_as_text_when_turned_off() -> None:
     dictate("Hej. Ny linje. Slet det sidste.")
     assert doc.text == "Hej. Ny linje. Slet det sidste. "
     assert doc.deleted == []
+
+
+def test_read_back_hears_the_text_but_not_the_commands() -> None:
+    transcriber, doc, read = FakeTranscriber(), FakeDocument(), []
+    svc = DictationService(
+        FakeRecorder(), transcriber, doc, use_commands=lambda: True, read_back=read.append
+    )
+    for said in ("Hej. Ny linje. Hvordan går det?", "Nyt afsnit."):
+        transcriber.text = said
+        svc.toggle()
+        svc.toggle()
+        svc.wait(2)
+    assert doc.text == "Hej.\nHvordan går det? \n\n"
+    assert read == ["Hej. Hvordan går det?"]  # kun kommandoer: intet læses op
