@@ -22,8 +22,10 @@ class Command(enum.Enum):
 
 
 # Hvad der skal siges (som ord). Flere udgaver, fordi Whisper staver forskelligt.
+# Whisper hører ofte "ny linje" som "nye linje". Den form findes ikke i almindelig
+# dansk ("en ny linje", "nye linjer"), så den kan trygt regnes for kommandoen.
 PHRASES: dict[Command, tuple[tuple[str, ...], ...]] = {
-    Command.NEW_LINE: (("ny", "linje"), ("ny", "linie")),
+    Command.NEW_LINE: (("ny", "linje"), ("ny", "linie"), ("nye", "linje"), ("nye", "linie")),
     Command.NEW_PARAGRAPH: (("nyt", "afsnit"),),
     Command.DELETE_LAST: (("slet", "det", "sidste"),),
 }
