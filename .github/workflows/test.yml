@@ -42,13 +42,15 @@ jobs:
       - name: Tesseract med dansk sprogpakke (søgbare PDF'er)
         shell: pwsh
         run: |
-          C:\msys64\usr\bin\pacman.exe -Sy --noconfirm --needed mingw-w64-x86_64-tesseract-ocr
+          # ucrt64: MSYS2 har fjernet Tesseract fra mingw64 (december 2026)
+          C:\msys64\usr\bin\pacman.exe -Sy --noconfirm --needed mingw-w64-ucrt-x86_64-tesseract-ocr
+          if ($LASTEXITCODE) { throw "pacman fejlede" }
           $tessdata = Join-Path $env:RUNNER_TEMP "tessdata"
           New-Item -ItemType Directory -Force -Path $tessdata | Out-Null
           Invoke-WebRequest -OutFile (Join-Path $tessdata "dan.traineddata") `
             -Uri "https://github.com/tesseract-ocr/tessdata_fast/raw/4.1.0/dan.traineddata"
           "TESSDATA_PREFIX=$tessdata" | Out-File -Append -Encoding utf8 $env:GITHUB_ENV
-          "C:\msys64\mingw64\bin" | Out-File -Append -Encoding utf8 $env:GITHUB_PATH
+          "C:\msys64\ucrt64\bin" | Out-File -Append -Encoding utf8 $env:GITHUB_PATH
       - run: uv sync
       - run: uv run pytest -q
         env:
