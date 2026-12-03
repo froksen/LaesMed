@@ -18,7 +18,7 @@ def cmd(c):
 # -- genkendelse ---------------------------------------------------------------
 @pytest.mark.parametrize(
     "said",
-    ["ny linje", "Ny linje.", "NY LINJE!", "ny linie", "Ny, linje", " ny   linje "],
+    ["ny linje", "Ny linje.", "NY LINJE!", "ny linie", "Ny, linje", " ny   linje ", "Nye linje."],
 )
 def test_new_line_regardless_of_case_and_punctuation(said) -> None:
     assert split_commands(said) == [cmd(Command.NEW_LINE)]
@@ -57,6 +57,9 @@ def test_only_whole_words_are_commands() -> None:
 
 def test_text_without_commands_is_unchanged() -> None:
     assert split_commands("Jeg har en ny cykel.") == [text("Jeg har en ny cykel.")]
+    # "nye linjer" (flertal) er almindelig tekst, kun "nye linje" regnes for kommandoen
+    said = "Skriv to nye linjer."
+    assert split_commands(said) == [text(said)]
     assert split_commands("") == []
 
 
