@@ -299,7 +299,7 @@ wheels = [
 
 [[package]]
 name = "laesmed"
-version = "0.4.3"
+version = "0.4.4.0"
 source = { editable = "." }
 dependencies = [
     { name = "dbus-fast", marker = "sys_platform == 'linux'" },
