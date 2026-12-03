@@ -2,7 +2,8 @@
 
 Reglerne dækker typiske fejl hos ordblinde og yngre elever:
 stumme bogstaver (hvad, hjem, mand, dejlig), b/p-d/t-g/k efter s (sgole),
-dobbeltkonsonanter, c/k/s, æ/e, å/o og endelser som -er/-re/-a.
+dobbeltkonsonanter, c/k/s, æ/e, å/o, endelser som -er/-re/-a, j-lyden (jai = jeg,
+majet = meget), u som v (sjou = sjov) og sj-lyden (sjorte = skjorte).
 
 Nøglen bruges kun til at *finde* kandidater – rækkefølgen afgøres bagefter af
 hyppighed og hvor tæt stavningen er på.
@@ -28,6 +29,13 @@ _RULES: list[tuple[re.Pattern[str], str]] = [
         (r"z", "s"),
         (r"w", "v"),
         (r"é", "e"),
+        # sj-lyden: skjorte = sjorte, tjener = sjener, kjole = kole, gjorde = jorde
+        (r"^skj", "sj"),
+        (r"^tj", "sj"),
+        (r"^kj", "k"),
+        (r"^gj", "j"),
+        # i efter en vokal er en j-lyd: jai = jeg, tøi = tøj, vai = vej
+        (r"(?<=[aeouyæøå])i(?=[^aeiouyæøå]|$)", "j"),
         (r"aa", "å"),
         # Stumme bogstaver i starten: hvad, hvor, hjem, hjælpe
         (r"^hv", "v"),
@@ -41,14 +49,20 @@ _RULES: list[tuple[re.Pattern[str], str]] = [
         (r"(?<=[lnr])d(?=e)", ""),
         (r"ds", "s"),
         (r"dst", "st"),
+        # mig, dig og sig udtales maj, daj og saj
+        (r"^([mds])ig$", r"\1aj"),
         # Stumt g: dejlig, pludselig, selvfølgelig, sjov/sjo
         (r"ig(?=e?$|t$|s$)", "i"),
         (r"lgel", "lel"),
+        # eg foran e er en j-lyd: meget = majet, lege = leje, egentlig = ejentlig
+        (r"(?<=e)g(?=e)", "j"),
         (r"(?<=[aeiouyæøå])g(?=e)", ""),
         # g efter a/o/å i slutningen: dag → da, bog → bo
         (r"(?<=[aoå])g$", ""),
         # r efter vokal før konsonant udtales næsten ikke: lørdag → lødag, tirsdag
         (r"(?<=[aeiouyæøå])r(?=[^aeiouyæøå])", ""),
+        # u efter vokal lyder som v: sjou = sjov, haun = havn, tou = tog
+        (r"(?<=[aeoyæøå])u(?=[^aeiouyæøå]|$)", "v"),
         # v efter vokal i slutningen: sjov → sjo, selv → sel
         (r"(?<=[aeiouyæøå])v$", ""),
         (r"(?<=l)v(?=f)", ""),
@@ -59,6 +73,8 @@ _RULES: list[tuple[re.Pattern[str], str]] = [
         # Endelser: sover/sova, lærer/læra, større/størra
         (r"(er|re|ar|or)$", "a"),
         (r"(?<=[^aeiouyæøå])e$", "e"),
+        # kk og gg efter vokal lyder ens: ikke = igge, kigge = kikke
+        (r"(?<=[aeiouyæøå])(kk|gg)", "g"),
         # Dobbeltkonsonanter → én
         (r"([bdfgjklmnprstv])\1+", r"\1"),
     ]

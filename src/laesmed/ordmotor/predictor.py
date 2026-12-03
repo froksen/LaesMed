@@ -1,9 +1,11 @@
 """Ordforslag: fuldfør ord og ret stavefejl – også fonetiske.
 
-Tre veje til kandidater, som derefter rangeres samlet:
+Veje til kandidater, som derefter rangeres samlet:
 1. Begyndelsen passer:   "sko"    → skole, skoen, sko …
 2. Lyden passer:         "sgole"  → skole,  "vordan" → hvordan
 3. Stavningen er tæt på: "fotbol" → fodbold
+4. Beslægtet første lyd: "dak"    → tak,    "ekke"   → ikke
+5. Kendt stavemåde:      "osse"   → også,   "dæ"     → der   (data/udtale.tsv)
 """
 
 from __future__ import annotations
@@ -12,6 +14,7 @@ import bisect
 import math
 from collections.abc import Iterable
 from dataclasses import dataclass
+from pathlib import Path
 
 from rapidfuzz.distance import Levenshtein
 
@@ -19,6 +22,46 @@ from laesmed.ordmotor.lexicon import Entry
 from laesmed.ordmotor.phonetic import danish_key
 
 MAX_SCAN = 4000  # højst så mange ord gennemgås pr. vej (holder det hurtigt)
+SAME_SOUND_BONUS = 1.0  # hele ordet lyder som det skrevne (ikke kun begyndelsen)
+# Første lyde, der let forveksles: b/p, d/t og g/k (dak = tak, bige = pige) og vokaler,
+# der ligger tæt (ekke = ikke, søtten = sytten, ondervisning = undervisning).
+# Nøglerne er lydnøglens bogstaver (æ er allerede e, og å er o).
+RELATED_FIRST_SOUNDS = {
+    "b": "p",
+    "p": "b",
+    "d": "t",
+    "t": "d",
+    "g": "k",
+    "k": "g",
+    "i": "e",
+    "e": "i",
+    "y": "ø",
+    "ø": "y",
+    "u": "o",
+    "o": "u",
+}
+RELATED_FIRST_PENALTY = 0.8  # et ord med en anden første lyd er et dårligere bud
+# Hyppige ord, der staves helt anderledes, end de lyder (osse = også, dæ = der)
+SPELLINGS = Path(__file__).with_name("data") / "udtale.tsv"
+# Samme bonus som et ord, der begynder med det skrevne: skriver man et rigtigt ord, der
+# også er en kendt stavemåde (fx "te"), står det hyppigste af de to først. Begge foreslås.
+SPELLING_BONUS = 2.0
+SPELLING_PREFIX_BONUS = 1.0  # det skrevne er begyndelsen af en kendt stavemåde ("oss")
+
+
+def load_spellings(path: Path = SPELLINGS) -> dict[str, list[str]]:
+    """Ord -> stavemåder efter lyden (tom ordbog, hvis filen mangler)."""
+    spellings: dict[str, list[str]] = {}
+    try:
+        text = path.read_text(encoding="utf-8")
+    except OSError:
+        return spellings
+    for line in text.splitlines():
+        if not line.strip() or line.startswith("#") or "\t" not in line:
+            continue
+        word, variants = line.split("\t", 1)
+        spellings[word.strip().lower()] = [v.strip().lower() for v in variants.split(",")]
+    return spellings
 
 
 @dataclass(frozen=True)
@@ -29,7 +72,14 @@ class Suggestion:
 
 
 class Predictor:
-    def __init__(self, entries: Iterable[Entry], learned: dict[str, int] | None = None) -> None:
+    def __init__(
+        self,
+        entries: Iterable[Entry],
+        learned: dict[str, int] | None = None,
+        spellings: dict[str, list[str]] | None = None,
+    ) -> None:
+        """:param spellings: ord -> stavemåder efter lyden (standard: data/udtale.tsv)."""
+        self._spellings = load_spellings() if spellings is None else spellings
         self._learned: dict[str, int] = dict(learned or {})
         self._learned_low: dict[str, int] = {}
         for word, count in self._learned.items():
@@ -85,6 +135,35 @@ class Predictor:
                 sim = max(whole, start * 0.95, sound * 0.95)
                 if sim >= 0.7:
                     consider(low, 3.0 * sim - 1.5, False)
+            # 4) samme lyd, men en beslægtet første lyd: dak → tak, ekke → ikke
+            related = RELATED_FIRST_SOUNDS.get(first)
+            if related and typed_low not in self._zipf:
+                alt_key = related + typed_key[1:]
+                for low in self._by_first_sound.get(related, ()):
+                    sound = Levenshtein.normalized_similarity(alt_key, self._key_of[low])
+                    start = Levenshtein.normalized_similarity(
+                        alt_key, self._key_of[low][: len(alt_key)]
+                    )
+                    sim = max(sound, start * 0.95)
+                    if sim >= 0.75:
+                        consider(low, 3.0 * sim - 1.5 - RELATED_FIRST_PENALTY, False)
+
+        if len(typed_low) >= 2:
+            # 5) en kendt stavemåde efter lyden: osse → også, dæ → der, majet → meget
+            key = danish_key(typed_low)
+            for spelling_key, words in self._spelling_prefix_range(key):
+                bonus = SPELLING_BONUS if spelling_key == key else SPELLING_PREFIX_BONUS
+                for low in words:
+                    consider(low, bonus, False)
+
+        # Lyder et ord helt som det skrevne, er det et godt bud, også selvom hyppigere ord
+        # begynder ens: hau → hav, haun → havn. Kun når det skrevne ikke selv er et ord,
+        # så et rigtigt stavet ord (fx "da") bliver ved med at stå først.
+        if len(typed_low) >= 2 and typed_low not in self._zipf:
+            key = danish_key(typed_low)
+            for low, (score, exact) in scores.items():
+                if self._key_of.get(low) == key:
+                    scores[low] = (score + SAME_SOUND_BONUS, exact)
 
         ranked = sorted(scores.items(), key=lambda kv: kv[1][0], reverse=True)
         return [
@@ -136,6 +215,16 @@ class Predictor:
                     if len(lst) < 200:
                         lst.append(word)
         self._by_prefix2 = by_prefix
+        by_spelling: dict[str, set[str]] = {}
+        for word, variants in self._spellings.items():
+            if word not in self._zipf:  # kun ord, der står i ordlisten
+                continue
+            for variant in variants:
+                key = danish_key(variant)
+                if key and key != self._key_of[word]:  # lyder ens: klares allerede af vej 2
+                    by_spelling.setdefault(key, set()).add(word)
+        self._spelling_keys = sorted(by_spelling)
+        self._spelling_words = by_spelling
 
     def _base(self, low: str) -> float:
         return self._zipf.get(low, 2.0) + 1.5 * math.log1p(self._learned_low.get(low, 0))
@@ -145,6 +234,12 @@ class Predictor:
         lo = bisect.bisect_left(sorted_words, prefix)
         hi = bisect.bisect_left(sorted_words, prefix + "￿")
         return sorted_words[lo : min(hi, lo + MAX_SCAN)]
+
+    def _spelling_prefix_range(self, key: str) -> list[tuple[str, set[str]]]:
+        """Kendte stavemåder, hvis lydnøgle begynder med key."""
+        lo = bisect.bisect_left(self._spelling_keys, key)
+        hi = bisect.bisect_left(self._spelling_keys, key + "￿")
+        return [(k, self._spelling_words[k]) for k in self._spelling_keys[lo:hi]]
 
     def _key_prefix_range(self, key: str) -> list[str]:
         lo = bisect.bisect_left(self._keys, key)
