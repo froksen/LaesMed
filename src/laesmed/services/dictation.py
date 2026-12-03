@@ -1,7 +1,8 @@
 """Tjenesten 'diktér' – uafhængig af styresystem.
 
 Klik én gang: optagelse starter. Klik igen: teksten genkendes og skrives ind,
-hvor markøren står.
+hvor markøren står. Er det slået til, læses teksten op bagefter, så man kan høre,
+om den blev rigtig.
 """
 
 from __future__ import annotations
@@ -56,6 +57,7 @@ class DictationService:
         cues: SoundCues | None = None,
         before_recording: Callable[[], None] | None = None,
         tell_user: Callable[[str], None] | None = None,
+        read_back: Callable[[str], object] | None = None,
     ) -> None:
         self._recorder = recorder
         self._transcriber = transcriber
@@ -63,6 +65,9 @@ class DictationService:
         self._cues = cues
         self._before_recording = before_recording
         self._tell_user = tell_user
+        # Læs den indsatte tekst op. Kaldes hver gang: funktionen afgør selv, om det er
+        # slået til, så indstillingen virker uden genstart.
+        self._read_back = read_back
         self._state = DictationState.IDLE
         self._lock = threading.Lock()
         self._listeners: list[Callable[[DictationState], None]] = []
@@ -138,11 +143,20 @@ class DictationService:
                 self._say(MSG_NOTHING_HEARD)
                 return
             self._injector.insert(text + " ")
+            self._read_back_text(text)
         except Exception:
             log.exception("Fejl under diktering")
             self._say(MSG_ERROR)
         finally:
             self._set(DictationState.IDLE)
+
+    def _read_back_text(self, text: str) -> None:
+        if self._read_back is None:
+            return
+        try:
+            self._read_back(text)
+        except Exception:  # teksten er skrevet: en fejl i oplæsningen må ikke melde fejl
+            log.exception("Kunne ikke læse den dikterede tekst op")
 
     def _say(self, message: str) -> None:
         if self._tell_user:

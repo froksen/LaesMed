@@ -49,6 +49,7 @@ læse og skrive på dansk, fx elever og voksne med ordblindhed. Det kører på
 |---|---|---|
 | 🔊 | **Læs op** | Markér tekst hvor som helst, og klik på den **blå knap** (eller **Ctrl+Alt+L**). Klik igen for at stoppe |
 | 🎤 | **Diktering** | Klik i et dokument, klik på den **grønne knap** (eller **Ctrl+Alt+D**), og tal. Klik igen – teksten skrives ind, hvor markøren står |
+| 🔁 | **Hør det, du dikterede** | Teksten læses op, når den er skrevet, så du kan høre, om den blev rigtig. Kræver stemmen (slås til i indstillingerne) |
 | ⬚ | **Læs fra skærmen** | Klik på den **lilla knap** (eller **Ctrl+Alt+B**), og træk en firkant om tekst i et billede, en PDF eller et spil |
 | ✍️ | **Ordforslag** | Forslag ved markøren, mens der skrives – også ved lydret stavning |
 | 🖱️ | **Læs under musen** | Peg med musen og tryk **Ctrl+Alt+1** (ordet), **Ctrl+Alt+2** (sætningen) eller **Ctrl+Alt+3** (herfra og videre). Slås til i indstillingerne |
@@ -132,7 +133,7 @@ fem faner:
 |---|---|
 | **Brug** | Læse op, diktere eller begge dele, og om beskeder fra diktering læses op eller vises på skærmen |
 | **Læs op** | Taletempo (med "Prøv stemmen"), vis teksten, læs ved markering, læs under musen, udklipsholderen |
-| **Skriv** | Diktering og talemodel, ordforslag, læs mens du skriver |
+| **Skriv** | Diktering og talemodel, læs det dikterede op, ordforslag, læs mens du skriver |
 | **Knapper** | Knaplinje eller ikoner ved uret, og hvilke knapper der vises |
 | **Start og genveje** | Autostart ved login og oversigt over genvejene |
 

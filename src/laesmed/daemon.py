@@ -336,6 +336,7 @@ def _make_dictation(
             cues=Cues(),
             before_recording=service.stop,
             tell_user=tell_user,
+            read_back=_make_read_back(cfg, service),
         )
     except Exception as exc:  # noqa: BLE001 - oplæsning skal virke, selv hvis diktering ikke gør
         log.warning("Diktering er ikke tilgængelig: %s", exc)
@@ -343,6 +344,15 @@ def _make_dictation(
     # Hent/indlæs modellen i baggrunden, så første diktering går hurtigt
     threading.Thread(target=_preload, args=(engine,), daemon=True, name="whisper-load").start()
     return dictation
+
+
+def _make_read_back(cfg: Config, service: ReadAloudService) -> Callable[[str], bool]:
+    """Læs den dikterede tekst op, hvis det er slået til (virker uden genstart)."""
+
+    def read_back(text: str) -> bool:
+        return cfg.read_back_dictation_active and service.say(text)
+
+    return read_back
 
 
 def _preload(engine) -> None:  # noqa: ANN001

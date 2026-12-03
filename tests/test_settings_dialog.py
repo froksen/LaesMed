@@ -389,3 +389,35 @@ def test_wider_for_readability_but_fits_a_small_school_screen(app, hooks) -> Non
     # 1366x768 med 125 % skalering giver ca. 1093x614 punkter
     assert 760 <= d.minimumSizeHint().width() <= 1050
     assert d.minimumSizeHint().height() <= 600
+
+
+# -- læs den dikterede tekst op ----------------------------------------------------
+def test_read_back_is_off_by_default_saves_and_applies_without_restart(app, hooks) -> None:
+    h, calls, tmp = hooks
+    d = SettingsDialog(h)
+    assert not d.read_back.isChecked() and d.read_back.isEnabled()
+    assert tab_of_widget(d, d.read_back) == 2  # fanen Skriv
+    d.read_back.setChecked(True)
+    d.accept()
+    assert Config.from_toml((tmp / "config.toml").read_text()).read_back_dictation is True
+    assert h.config.read_back_dictation is True
+    assert calls["restart"] == 0
+
+
+def test_read_back_is_only_offered_with_the_voice(app, hooks) -> None:
+    h, _calls, _tmp = hooks
+    d = SettingsDialog(h)
+    assert d.read_back_note.isHidden()
+    d.usage_buttons["diktering"].setChecked(True)
+    d.messages_screen.setChecked(True)  # kun diktering, beskeder på skærmen: ingen stemme
+    assert not d.read_back.isEnabled()
+    assert not d.read_back_note.isHidden()
+    d.messages_speak.setChecked(True)
+    assert d.read_back.isEnabled()
+    assert d.read_back_note.isHidden()
+    d.dictation.setChecked(False)
+    assert not d.read_back.isEnabled()
+
+
+def tab_of_widget(d, widget) -> int:
+    return next(i for i, (_, c) in enumerate(d._pages) if c.isAncestorOf(widget))
