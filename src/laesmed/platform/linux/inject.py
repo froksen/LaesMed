@@ -34,6 +34,7 @@ PERSIST_UNTIL_REVOKED = 2
 
 KEYSYM_CONTROL_L = 0xFFE3
 KEYSYM_V = 0x76  # lille v – kræver ikke Shift
+KEYSYM_BACKSPACE = 0xFF08
 
 CLIPBOARD_SETTLE = 0.08  # vent til udklipsholderen er klar, før Ctrl+V
 RESTORE_DELAY = 0.5  # vent til programmet har indsat, før gammel tekst lægges tilbage
@@ -63,6 +64,14 @@ def _write_clipboard(text: str) -> None:
     )
 
 
+# (keysym, 1 = ned / 0 = op)
+PASTE_KEYS = [(KEYSYM_CONTROL_L, 1), (KEYSYM_V, 1), (KEYSYM_V, 0), (KEYSYM_CONTROL_L, 0)]
+
+
+def backspace_keys(count: int) -> list[tuple[int, int]]:
+    return [(KEYSYM_BACKSPACE, state) for _ in range(count) for state in (1, 0)]
+
+
 class PortalKeyboard:
     def __init__(self) -> None:
         self._portal = Portal.shared()
@@ -77,25 +86,30 @@ class PortalKeyboard:
             _write_clipboard(text)
             time.sleep(CLIPBOARD_SETTLE)
             try:
-                self._portal.run(self._paste(), timeout=310)
-            except PortalError as exc:
-                # Sessionen kan være lukket (fx efter dvale) – prøv én gang mere.
-                log.info("Genstarter tastatur-session (%s)", exc)
-                self._session = None
-                self._portal.run(self._paste(), timeout=310)
+                self._send_keys(PASTE_KEYS)
             finally:
                 if previous is not None:
                     threading.Timer(RESTORE_DELAY, _write_clipboard, (previous,)).start()
 
-    async def _paste(self) -> None:
+    def delete_back(self, count: int) -> None:
+        if count <= 0:
+            return
+        with self._lock:
+            self._send_keys(backspace_keys(count))
+
+    def _send_keys(self, keys: list[tuple[int, int]]) -> None:
+        try:
+            self._portal.run(self._press(keys), timeout=310)
+        except PortalError as exc:
+            # Sessionen kan være lukket (fx efter dvale) – prøv én gang mere.
+            log.info("Genstarter tastatur-session (%s)", exc)
+            self._session = None
+            self._portal.run(self._press(keys), timeout=310)
+
+    async def _press(self, keys: list[tuple[int, int]]) -> None:
         if self._session is None:
             self._session = await self._start_session()
-        for sym, state in (
-            (KEYSYM_CONTROL_L, 1),
-            (KEYSYM_V, 1),
-            (KEYSYM_V, 0),
-            (KEYSYM_CONTROL_L, 0),
-        ):
+        for sym, state in keys:
             await self._portal.call(
                 RD_IFACE, "NotifyKeyboardKeysym", "oa{sv}iu", [self._session, {}, sym, state]
             )

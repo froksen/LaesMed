@@ -16,3 +16,9 @@ class WindowsKeyboard:
             return
         win32.wait_for_modifiers_released()
         win32.send_inputs(win32.unicode_inputs(text))
+
+    def delete_back(self, count: int) -> None:
+        if count <= 0:
+            return
+        win32.wait_for_modifiers_released()
+        win32.send_inputs(win32.backspace_inputs(count))

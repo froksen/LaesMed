@@ -105,6 +105,17 @@ def test_close_text_when_done_roundtrips() -> None:
     assert Config.from_toml(Config(close_text_when_done=True).to_toml()).close_text_when_done
 
 
+def test_voice_commands_are_off_by_default_and_roundtrip() -> None:
+    assert Config().voice_commands is False
+    assert Config.from_toml("").voice_commands is False
+    cfg = Config(voice_commands=True)
+    assert "talte_kommandoer = true" in cfg.to_toml()
+    assert Config.from_toml(cfg.to_toml()).voice_commands is True
+    assert cfg.voice_commands_active
+    assert not Config(voice_commands=True, dictation_enabled=False).voice_commands_active
+    assert not Config(voice_commands=True, usage="oplaesning").voice_commands_active
+
+
 def test_read_back_dictation_is_off_by_default_and_roundtrips() -> None:
     assert Config().read_back_dictation is False
     assert Config.from_toml("").read_back_dictation is False

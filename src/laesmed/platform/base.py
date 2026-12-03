@@ -61,6 +61,10 @@ class TextInjector(Protocol):
         """Skriv tekst ind, hvor markøren står i det aktive program."""
         ...
 
+    def delete_back(self, count: int) -> None:
+        """Slet tegn til venstre for markøren (som at trykke Backspace count gange)."""
+        ...
+
 
 class ScreenCapture(Protocol):
     def capture(self) -> bytes:

@@ -80,6 +80,8 @@ log = logging.getLogger(__name__)
 
 PREVIEW_TEXT = "Hej! Sådan lyder jeg, når jeg læser op for dig."
 KEYS_HELP_LINUX = "Tastaturgenveje ændres i Systemindstillinger →\nTastaturgenveje → LæsMed."
+VOICE_COMMANDS_LABEL = 'Talte kommandoer: "ny linje", "nyt afsnit"\nog "slet det sidste"'
+VOICE_COMMANDS_NOTE = "Sig kommandoen, når du dikterer.\nDen bliver udført og ikke skrevet."
 READ_BACK_LABEL = "Læs teksten op, når den er skrevet"
 READ_BACK_NEEDS_VOICE = (
     'Oplæsning kræver stemmen. Vælg "Læs op" under\n"Beskeder fra diktering" på fanen Brug.'
@@ -283,6 +285,8 @@ class SettingsDialog(QDialog):
         mcol.addWidget(QLabel("Talegenkendelse:"))
         mcol.addWidget(self.model)
         mcol.addWidget(manage, 0, Qt.AlignmentFlag.AlignLeft)  # under: vinduet bliver smallere
+        self.voice_commands = QCheckBox(VOICE_COMMANDS_LABEL)
+        self.voice_commands.setChecked(cfg.voice_commands)
         # Læs op bagefter: så kan man høre, om teksten blev rigtig. Kræver stemmen.
         self.read_back = QCheckBox(READ_BACK_LABEL)
         self.read_back.setChecked(cfg.read_back_dictation)
@@ -292,10 +296,18 @@ class SettingsDialog(QDialog):
             "Tal, og LæsMed skriver det, du siger.",
             DictateScene(),
             self.dictation,
-            extras=(model_box, self.read_back, self.read_back_note),
+            extras=(
+                model_box,
+                self.read_back,
+                self.read_back_note,
+                self.voice_commands,
+                _note(VOICE_COMMANDS_NOTE),
+            ),
         )
         layout.addWidget(self.dictation_box)
         self._update_model_enabled()
+        self.voice_commands.setEnabled(self.dictation.isChecked())
+        self.dictation.toggled.connect(self.voice_commands.setEnabled)
         self.dictation.toggled.connect(self._update_read_back)
         self.messages_speak.toggled.connect(self._update_read_back)
 
@@ -626,6 +638,7 @@ class SettingsDialog(QDialog):
         cfg.close_text_when_done = self.close_text.isChecked()
         cfg.dictation_enabled = self.dictation.isChecked()
         cfg.dictation_model = str(self.model.currentData() or cfg.dictation_model)
+        cfg.voice_commands = self.voice_commands.isChecked()
         cfg.read_back_dictation = self.read_back.isChecked()
         # Ingen talemodel hentet: diktering forbliver valgt, og LæsMed spørger, om
         # modellen skal hentes, når den starter igen (velkomstguidens side med modeller)
