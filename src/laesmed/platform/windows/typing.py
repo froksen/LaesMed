@@ -74,11 +74,11 @@ def _replace(count: int, text: str) -> None:
     )
 
 
-def _ipc_ask(word: str) -> list[str]:
+def _ipc_ask(word: str, previous: str = "") -> list[str]:
     from laesmed import ipc
 
     try:
-        reply = ipc.send({"cmd": "forslag", "ord": word}, timeout=1.0)
+        reply = ipc.send({"cmd": "forslag", "ord": word, "forrige": previous}, timeout=1.0)
     except ipc.CONNECT_ERRORS:
         return []
     return [str(w) for w in reply.get("forslag", [])]

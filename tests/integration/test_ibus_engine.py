@@ -44,7 +44,8 @@ def isolated_service(tmp_path, monkeypatch):
         if req.get("cmd") == "skrevet":
             written.append({"ord": req.get("ord"), "saetning": req.get("saetning")})
         if req.get("cmd") == "forslag":
-            return {"ok": True, "forslag": [s.word for s in predictor.suggest(req["ord"])]}
+            found = predictor.suggest(req["ord"], previous=req.get("forrige") or "")
+            return {"ok": True, "forslag": [s.word for s in found]}
         if req.get("cmd") == "laer":
             learned.append(req["ord"])
         return {"ok": True}

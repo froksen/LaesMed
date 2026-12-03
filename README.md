@@ -105,6 +105,15 @@ endelser m.m.) og stavelighed. Den tåler også en forkert første lyd (*b/p*, *
 de lyder ([`udtale.tsv`](src/laesmed/ordmotor/data/udtale.tsv)). Den testes mod en
 samling typiske stavefejl ([`tests/ordmotor/fejlkorpus.tsv`](tests/ordmotor/fejlkorpus.tsv)).
 
+Ordmotoren ser også på **ordet før**: efter *jeg* er *har* og *skal* gode bud. Det
+bygger på en lille model over ord, der ofte kommer efter hinanden
+([`naeste_ord.json.gz`](src/laesmed/ordmotor/data/naeste_ord.json.gz)). Den er lavet med
+[`scripts/byg_naeste_ord.py`](scripts/byg_naeste_ord.py) ud fra danske tekster med
+licensen CC-0 (Danish Dynaword: bl.a. Folketinget, Nordjyske og danske taler). Modellen
+følger med programmet, så intet sendes over nettet. Med ét skrevet bogstav rammer det
+første forslag rigtigt i 31 % af tilfældene mod 18 % uden modellen
+([`scripts/proev_naeste_ord.py`](scripts/proev_naeste_ord.py)).
+
 ### Læs under musen
 
 LæsMed spørger programmet, hvilken tekst der står under musen. Det bruger
