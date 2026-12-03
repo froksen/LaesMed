@@ -80,6 +80,9 @@ Ordforslag forstår typiske fejl, fx hos ordblinde og yngre elever:
 | fotbol | **fodbold** |
 | pluseli | **pludselig** |
 | løda | **lørdag** |
+| jai / majet / sjou | **jeg** / **meget** / **sjov** |
+| dak / ekke | **tak** / **ikke** |
+| osse / vonå | **også** / **hvornår** |
 | Køben | **København** |
 
 <img src="docs/billeder/ordforslag.png" width="205" alt="Forslagsvinduet ved markøren: F1 skole, F2 skolen, F3 skoler, F4 skov">
@@ -93,10 +96,12 @@ Ordforslag forstår typiske fejl, fx hos ordblinde og yngre elever:
   tillader Windows ikke). Nogle programmer (fx Chrome og Word) fortæller ikke, hvor
   markøren står. Så vises forslagene ved musen i stedet
 
-Ordmotoren kombinerer tre ting: begyndelsen af ordet, en **dansk lydnøgle** (stumme
-bogstaver som i *hvad/hjem/mand/dejlig*, *sg/sk*, *æ/e*, endelser m.m.) og stavelighed.
-Den testes mod en samling typiske stavefejl
-([`tests/ordmotor/fejlkorpus.tsv`](tests/ordmotor/fejlkorpus.tsv)).
+Ordmotoren kombinerer begyndelsen af ordet, en **dansk lydnøgle** (stumme bogstaver som
+i *hvad/hjem/mand/dejlig*, *sg/sk*, *æ/e*, j-lyden i *jeg/meget*, *u/v*, *sj/skj/tj*,
+endelser m.m.) og stavelighed. Den tåler også en forkert første lyd (*b/p*, *d/t*, *g/k*,
+*i/e*, *y/ø*, *u/o*) og kender en liste med hyppige ord, der staves helt anderledes, end
+de lyder ([`udtale.tsv`](src/laesmed/ordmotor/data/udtale.tsv)). Den testes mod en
+samling typiske stavefejl ([`tests/ordmotor/fejlkorpus.tsv`](tests/ordmotor/fejlkorpus.tsv)).
 
 ### Læs under musen
 
