@@ -57,6 +57,11 @@ cp -a %{stage}/. %{buildroot}/
 /usr/bin/gtk-update-icon-cache -q %{_datadir}/icons/hicolor &>/dev/null || :
 
 %changelog
+* Thu Dec 03 2026 Ole Frandsen - 0.4.4.0-1
+- Ordforslag ser på ordet før og forstår flere lydrette stavemåder og et forkert første bogstav
+- Diktering kan læse teksten op bagefter (slås til i indstillingerne)
+- Talte kommandoer i diktering: ny linje, nyt afsnit og slet det sidste (slås til i indstillingerne)
+
 * Thu Dec 03 2026 Ole Frandsen - 0.4.3-1
 - Knapperne og ikonerne vises også første gang efter installation fra Microsoft Store (Windows)
 

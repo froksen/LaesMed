@@ -1,12 +1,12 @@
 # Butikstekst til Microsoft Store (dansk)
 
-Passer til **version 0.4.3** (MSIX-version 0.4.300.0).
+Passer til **version 0.4.4.0** (MSIX-version 0.4.400.0).
 
 ## Sådan opdaterer du Store-udgaven
 
 Det hele ligger på GitHub, så det kan gøres fra en hvilken som helst pc:
 
-1. **Hent pakken:** `LaesMed-0.4.3.msix` ligger på udgivelseskladden *v0.4.3* under
+1. **Hent pakken:** `LaesMed-0.4.4.0.msix` ligger på udgivelseskladden *v0.4.4.0* under
    [Releases](https://github.com/froksen/LaesMed/releases) (kun synlig for ejeren,
    indtil den udgives). Den er også artefaktet *LaesMed-MSIX* fra workflowen
    *Windows-installer*.
@@ -65,13 +65,11 @@ Gratis dansk læse- og skrivehjælp. LæsMed læser tekst op, skriver det, du si
 
 ## Nyheder i denne version (højst 1.500 tegn)
 
-- Knapperne og ikonerne vises nu også første gang, LæsMed starter efter installationen. Før skulle LæsMed genstartes.
-- Ny velkomst: én ting ad gangen, store knapper og små animationer, der viser, hvad hvert valg gør.
-- Indstillingerne er lettere at læse: hver indstilling har sin egen række med en animation og Ja eller Nej.
-- Vis teksten, mens den læses op: ordet, der læses, lyser gult. Slås til i indstillingerne.
-- Læsevinduet har én knap, "Stop og luk", og du kan vælge, om det lukker, når oplæsningen er færdig.
-- LæsMed går ikke længere ned, når man skifter mellem læse op og diktere i indstillingerne.
-- Talegenkendelsen kan nu hentes, også når brugernavnet på computeren er langt.
+- Bedre ordforslag: LæsMed ser nu også på ordet før. Skriver du "jeg h", foreslås "har" først.
+- Ordforslag forstår flere ord, der er stavet, som de lyder, fx "jai" (jeg), "majet" (meget), "sjorte" (skjorte) og "osse" (også). Et forkert første bogstav rettes også, fx "bige" (pige) og "dak" (tak).
+- Diktering kan læse teksten op, lige efter den er skrevet, så du kan høre, om den blev rigtig. Slås til i indstillingerne.
+- Talte kommandoer, når du dikterer: "ny linje", "nyt afsnit" og "slet det sidste". Slås til i indstillingerne.
+- Knapperne og ikonerne vises nu også første gang, LæsMed starter efter installationen.
 
 ## Produktfunktioner (højst 20, hver højst 200 tegn)
 
