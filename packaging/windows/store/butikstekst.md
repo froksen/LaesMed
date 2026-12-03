@@ -1,12 +1,12 @@
 # Butikstekst til Microsoft Store (dansk)
 
-Passer til **version 0.4.2** (MSIX-version 0.4.200.0).
+Passer til **version 0.4.3** (MSIX-version 0.4.300.0).
 
 ## Sådan opdaterer du Store-udgaven
 
 Det hele ligger på GitHub, så det kan gøres fra en hvilken som helst pc:
 
-1. **Hent pakken:** `LaesMed-0.4.2.msix` ligger på udgivelseskladden *v0.4.2* under
+1. **Hent pakken:** `LaesMed-0.4.3.msix` ligger på udgivelseskladden *v0.4.3* under
    [Releases](https://github.com/froksen/LaesMed/releases) (kun synlig for ejeren,
    indtil den udgives). Den er også artefaktet *LaesMed-MSIX* fra workflowen
    *Windows-installer*.
@@ -65,6 +65,7 @@ Gratis dansk læse- og skrivehjælp. LæsMed læser tekst op, skriver det, du si
 
 ## Nyheder i denne version (højst 1.500 tegn)
 
+- Knapperne og ikonerne vises nu også første gang, LæsMed starter efter installationen. Før skulle LæsMed genstartes.
 - Ny velkomst: én ting ad gangen, store knapper og små animationer, der viser, hvad hvert valg gør.
 - Indstillingerne er lettere at læse: hver indstilling har sin egen række med en animation og Ja eller Nej.
 - Vis teksten, mens den læses op: ordet, der læses, lyser gult. Slås til i indstillingerne.

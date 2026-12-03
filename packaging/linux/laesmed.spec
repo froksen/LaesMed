@@ -57,6 +57,9 @@ cp -a %{stage}/. %{buildroot}/
 /usr/bin/gtk-update-icon-cache -q %{_datadir}/icons/hicolor &>/dev/null || :
 
 %changelog
+* Thu Dec 03 2026 Ole Frandsen - 0.4.3-1
+- Knapperne og ikonerne vises også første gang efter installation fra Microsoft Store (Windows)
+
 * Tue Dec 01 2026 Ole Frandsen - 0.4.2-1
 - Ny velkomstguide: én ting ad gangen, store valg og små animationer, der viser, hvad hvert valg gør
 - Indstillingerne i samme udtryk: hver indstilling på sin egen række med en animation og Ja/Nej

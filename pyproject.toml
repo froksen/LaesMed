@@ -1,6 +1,6 @@
 [project]
 name = "laesmed"
-version = "0.4.2"
+version = "0.4.3"
 description = "Dansk læse- og skrivehjælp (LST) – oplæsning, diktering og ordforslag"
 readme = "README.md"
 authors = [
