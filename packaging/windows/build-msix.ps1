@@ -1,7 +1,7 @@
 # Byg MSIX-pakken til Microsoft Store: dist\LaesMed-<version>.msix
 #
 # Kræver, at programmappen er bygget først:
-#   powershell -File packaging\windows\build-installer.ps1 -SkipInstaller
+#   powershell -File packaging\windows\build-installer.ps1
 # og Windows SDK (makeappx.exe), som findes på GitHubs Windows-maskiner.
 #
 # Pakken er ikke signeret: Microsoft Store signerer den selv. Til afprøvning på egen
@@ -16,7 +16,7 @@ Set-Location $root
 $version = (Select-String -Path pyproject.toml -Pattern '^version = "(.+)"').Matches[0].Groups[1].Value
 $app = Join-Path $root "dist\LaesMed"
 if (-not (Test-Path (Join-Path $app "LaesMed.exe"))) {
-  throw "dist\LaesMed mangler. Byg først med build-installer.ps1 -SkipInstaller"
+  throw "dist\LaesMed mangler. Byg først med build-installer.ps1"
 }
 
 Write-Host "== Kopi af programmappen"

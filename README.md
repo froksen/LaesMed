@@ -368,12 +368,12 @@ artefakt (*LaesMed-MSIX*) på workflow-kørslen, ikke på udgivelsen. **RPM'en**
 GitHub Actions i en Fedora-container, der afprøver, at den kan installeres med dnf. Lokalt:
 `packaging/linux/build-rpm.sh` (kræver `rpm-build`).
 
-Windows lokalt (kræver Inno Setup 6, og MSYS2 for at få Tesseract med):
+Windows lokalt (kræver MSYS2 for at få Tesseract med):
 
 ```powershell
-powershell -File packaging\windows\build-installer.ps1                            # Setup.exe og zip-filen i dist\
-powershell -File packaging\windows\build-installer.ps1 -SkipInstaller -NoTools   # kun dist\LaesMed\
-powershell -File packaging\windows\build-msix.ps1                                 # MSIX til Microsoft Store
+powershell -File packaging\windows\build-installer.ps1            # dist\LaesMed\ og zip-filen i dist\
+powershell -File packaging\windows\build-installer.ps1 -NoTools   # uden Tesseract
+powershell -File packaging\windows\build-msix.ps1                 # MSIX til Microsoft Store
 ```
 
 **Skærmbillederne og demoen** i README laves med LæsMeds rigtige vinduer, uden at de

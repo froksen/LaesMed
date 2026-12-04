@@ -220,12 +220,6 @@ PROJECTS: list[tuple[str, list[Project]]] = [
                 "https://pyinstaller.org",
             ),
             Project(
-                "Inno Setup",
-                "installationsprogrammet",
-                "Inno Setup-licensen",
-                "https://jrsoftware.org/isinfo.php",
-            ),
-            Project(
                 "MSYS2",
                 "Tesseract til Windows",
                 "BSD-3-Clause",

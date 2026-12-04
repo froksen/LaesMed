@@ -1,11 +1,11 @@
-﻿# Byg Windows-installeren: dist\LaesMed-<version>-Setup.exe
-# og zip-filen, som install.ps1 (PowerShell-kommandoen) henter: dist\LaesMed-<version>-Windows.zip
+﻿# Byg Windows-udgaven: programmappen dist\LaesMed\ og zip-filen, som install.ps1
+# (PowerShell-kommandoen) henter: dist\LaesMed-<version>-Windows.zip.
+# MSIX-pakken til Microsoft Store bygges bagefter af build-msix.ps1 ud fra dist\LaesMed\.
 #
-# Kræver uv og Inno Setup 6 (winget install JRSoftware.InnoSetup).
+# Kræver uv.
 # Brug (fra repoets rod eller herfra):  powershell -File packaging\windows\build-installer.ps1
-# -SkipInstaller bygger kun programmappen dist\LaesMed\ (uden Inno Setup).
 # Tesseract kommer med, hvis MSYS2 findes (se fetch-tools.ps1). -NoTools springer det over.
-param([switch]$SkipInstaller, [switch]$NoTools, [string]$Msys = "C:\msys64")
+param([switch]$NoTools, [string]$Msys = "C:\msys64")
 
 $ErrorActionPreference = "Stop"
 $here = $PSScriptRoot
@@ -73,19 +73,4 @@ Add-Type -AssemblyName System.IO.Compression.FileSystem
   (Join-Path $root "dist\LaesMed"), $zip, [IO.Compression.CompressionLevel]::Optimal, $true)
 Write-Host "Zip: dist\LaesMed-$version-Windows.zip"
 
-if ($SkipInstaller) { Write-Host "Færdig: dist\LaesMed\"; exit 0 }
-
-Write-Host "== Inno Setup"
-$iscc = (Get-Command iscc -ErrorAction SilentlyContinue).Source
-if (-not $iscc) {
-  $iscc = @(
-    "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe",
-    "$env:ProgramFiles\Inno Setup 6\ISCC.exe",
-    "$env:LOCALAPPDATA\Programs\Inno Setup 6\ISCC.exe"
-  ) | Where-Object { Test-Path $_ } | Select-Object -First 1
-}
-if (-not $iscc) { throw "Inno Setup 6 mangler: winget install JRSoftware.InnoSetup" }
-& $iscc /Qp "/DAppVersion=$version" (Join-Path $here "laesmed.iss")
-if ($LASTEXITCODE) { throw "Inno Setup fejlede" }
-
-Write-Host "Færdig: dist\LaesMed-$version-Setup.exe"
+Write-Host "Færdig: dist\LaesMed\ og dist\LaesMed-$version-Windows.zip"
