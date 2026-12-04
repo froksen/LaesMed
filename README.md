@@ -169,53 +169,38 @@ udgaver har de samme funktioner.
 
 ### Windows
 
+Der er to måder: **Microsoft Store** til de fleste og **PowerShell** til tekniske brugere.
+Ingen af dem kræver administrator.
+
 **Anbefalet: [hent LæsMed i Microsoft Store](https://apps.microsoft.com/detail/9P9XVQ48S5MJ).** Det er den nemmeste måde.
 Programmet opdateres af sig selv, og Windows stoler på det, også når Smart App Control er
-slået til. Det kræver ikke administrator.
+slået til.
 
-Kan Microsoft Store ikke bruges, fx fordi skolen har slået den fra, er der tre andre måder.
-Ingen af dem kræver **administrator**, og alle installerer kun for den bruger, der er
-logget ind (i `%LOCALAPPDATA%\Programs\LaesMed`).
-
-**1. Installationsprogrammet:** hent **LaesMed-<version>-Setup.exe** under
-[Releases](https://github.com/froksen/LaesMed/releases), og dobbeltklik på den. Der kommer en
-genvej i startmenuen, og LæsMed kan fjernes under *Indstillinger → Apps*.
-
-**2. PowerShell:** åbn PowerShell, og kopiér denne linje ind:
+**PowerShell (for tekniske brugere):** åbn PowerShell, og kopiér denne linje ind:
 
 ```powershell
 irm https://github.com/froksen/LaesMed/releases/latest/download/install.ps1 | iex
 ```
 
-Scriptet henter LæsMed, lægger en genvej i startmenuen, slår autostart til og starter
-LæsMed. LæsMed kan bagefter fjernes under *Indstillinger → Apps* som andre programmer.
-Scriptet kan også hentes og læses igennem først:
+Scriptet henter den nyeste udgave af LæsMed, installerer den for den bruger, der er logget
+ind (i `%LOCALAPPDATA%\Programs\LaesMed`), lægger en genvej i startmenuen, slår autostart til
+og starter LæsMed. LæsMed kan bagefter fjernes under *Indstillinger → Apps* som andre
+programmer. Scriptet kan også læses igennem først:
 [`packaging/windows/install.ps1`](packaging/windows/install.ps1). Valg (fx uden autostart):
 
 ```powershell
 & ([scriptblock]::Create((irm https://github.com/froksen/LaesMed/releases/latest/download/install.ps1))) -IngenAutostart -Skrivebord
 ```
 
-**3. winget** (på vej, venter på godkendelse hos Microsoft):
-
-```powershell
-winget install OleFrandsen.LaesMed
-```
-
-winget bruger det samme installationsprogram og kan også opdatere LæsMed
-(`winget upgrade OleFrandsen.LaesMed`). Det er praktisk for skolens IT, fordi det kan
-køres på mange computere på én gang.
-
 - Tesseract (læs fra skærmen) og ordlisten til ordforslag følger med. Der skal ikke
   installeres andet.
-- De tre måder uden for Store er ikke signeret endnu. Windows kan derfor vise "Windows
-  beskyttede din pc". Klik på **Flere oplysninger** og derefter **Kør alligevel**. Er Smart
-  App Control slået til, blokerer Windows installationsprogrammet. Brug så Microsoft Store.
+- Udgaven fra PowerShell er ikke signeret. Er Smart App Control slået til, kan Windows
+  blokere den. Brug så Microsoft Store.
 
 ### Fedora KDE
 
 Hent `laesmed-<version>-1.fc<NN>.x86_64.rpm` under
-[Releases](https://github.com/froksen/LaesMed/releases), og installér den:
+[den nyeste udgivelse](https://github.com/froksen/LaesMed/releases/latest), og installér den:
 
 ```bash
 sudo dnf install ./laesmed-*.x86_64.rpm
@@ -376,8 +361,10 @@ LAESMED_IBUS_TEST=1 uv run pytest tests/integration   # IBus-test med privat ibu
 LAESMED_ATSPI_TEST=1 uv run pytest tests/integration/test_atspi.py   # læs under musen (hovedløs KWin + AT-SPI)
 ```
 
-**Windows-installationsprogrammet** og zip-filen, som PowerShell-kommandoen henter, bygges af
-GitHub Actions ved en tag (`v0.3.0`) og lægges på udgivelsen. **RPM'en** bygges også af
+Zip-filen, som PowerShell-kommandoen henter, bygges af
+GitHub Actions ved en tag (fx `v0.4.4.0`, samme version som i `pyproject.toml`) og lægges
+på udgivelsen. MSIX-pakken til Microsoft Store bygges samtidig, men lægges kun som
+artefakt (*LaesMed-MSIX*) på workflow-kørslen, ikke på udgivelsen. **RPM'en** bygges også af
 GitHub Actions i en Fedora-container, der afprøver, at den kan installeres med dnf. Lokalt:
 `packaging/linux/build-rpm.sh` (kræver `rpm-build`).
 
@@ -412,11 +399,9 @@ har de samme funktioner, og testene kører automatisk på begge styresystemer ve
 - [x] Velkomstguide: én ting ad gangen med store valg og små animationer, og kun de
   nødvendige sprogmodeller
 - [x] Indstillinger i samme udtryk, genveje og start ved login
-- [x] Windows: installationsprogram og PowerShell-installation uden administrator
+- [x] Windows: Microsoft Store og PowerShell-installation uden administrator
 - [x] Fedora: RPM-pakke
-- [ ] winget: venter på godkendelse hos Microsoft
-- [x] [Microsoft Store](https://apps.microsoft.com/detail/9P9XVQ48S5MJ) (anbefalet på Windows)
-- [ ] Windows: signeret installationsprogram
+- [ ] Windows: signeret udgave til PowerShell-installationen
 - [ ] macOS
 
 ## Forfattere

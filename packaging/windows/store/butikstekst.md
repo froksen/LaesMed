@@ -6,10 +6,9 @@ Passer til **version 0.4.4.0** (MSIX-version 0.4.400.0).
 
 Det hele ligger på GitHub, så det kan gøres fra en hvilken som helst pc:
 
-1. **Hent pakken:** `LaesMed-0.4.4.0.msix` ligger på udgivelseskladden *v0.4.4.0* under
-   [Releases](https://github.com/froksen/LaesMed/releases) (kun synlig for ejeren,
-   indtil den udgives). Den er også artefaktet *LaesMed-MSIX* fra workflowen
-   *Windows-installer*.
+1. **Hent pakken:** `LaesMed-0.4.4.0.msix` er artefaktet *LaesMed-MSIX* på kørslen af
+   workflowen *Windows-installer* for tagget `v0.4.4.0` (under *Actions*). Den ligger
+   ikke på den offentlige udgivelse.
 2. **Partner Center:** åbn LæsMed, og klik på **Opdater** (en ny indsendelse).
 3. **Packages:** upload `.msix`-filen. Fjern den gamle pakke fra listen, hvis Partner
    Center ikke selv gør det.
