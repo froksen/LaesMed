@@ -173,12 +173,12 @@ udgaver har de samme funktioner.
 Programmet opdateres af sig selv, og Windows stoler på det, også når Smart App Control er
 slået til. Det kræver ikke administrator.
 
-Kan Microsoft Store ikke bruges, fx fordi skolen har slået den fra, er der tre andre måder.
+Kan Microsoft Store ikke bruges, fx fordi skolen har slået den fra, er der to andre måder (og senere winget).
 Ingen af dem kræver **administrator**, og alle installerer kun for den bruger, der er
 logget ind (i `%LOCALAPPDATA%\Programs\LaesMed`).
 
 **1. Installationsprogrammet:** hent **LaesMed-<version>-Setup.exe** under
-[Releases](https://github.com/froksen/LaesMed/releases), og dobbeltklik på den. Der kommer en
+[den nyeste udgivelse](https://github.com/froksen/LaesMed/releases/latest), og dobbeltklik på den. Der kommer en
 genvej i startmenuen, og LæsMed kan fjernes under *Indstillinger → Apps*.
 
 **2. PowerShell:** åbn PowerShell, og kopiér denne linje ind:
@@ -196,7 +196,7 @@ Scriptet kan også hentes og læses igennem først:
 & ([scriptblock]::Create((irm https://github.com/froksen/LaesMed/releases/latest/download/install.ps1))) -IngenAutostart -Skrivebord
 ```
 
-**3. winget** (på vej, venter på godkendelse hos Microsoft):
+**3. winget** (kommer senere: LæsMed er ikke sendt ind til winget endnu):
 
 ```powershell
 winget install OleFrandsen.LaesMed
@@ -208,14 +208,14 @@ køres på mange computere på én gang.
 
 - Tesseract (læs fra skærmen) og ordlisten til ordforslag følger med. Der skal ikke
   installeres andet.
-- De tre måder uden for Store er ikke signeret endnu. Windows kan derfor vise "Windows
+- Måderne uden for Store er ikke signeret endnu. Windows kan derfor vise "Windows
   beskyttede din pc". Klik på **Flere oplysninger** og derefter **Kør alligevel**. Er Smart
   App Control slået til, blokerer Windows installationsprogrammet. Brug så Microsoft Store.
 
 ### Fedora KDE
 
 Hent `laesmed-<version>-1.fc<NN>.x86_64.rpm` under
-[Releases](https://github.com/froksen/LaesMed/releases), og installér den:
+[den nyeste udgivelse](https://github.com/froksen/LaesMed/releases/latest), og installér den:
 
 ```bash
 sudo dnf install ./laesmed-*.x86_64.rpm
@@ -377,7 +377,9 @@ LAESMED_ATSPI_TEST=1 uv run pytest tests/integration/test_atspi.py   # læs unde
 ```
 
 **Windows-installationsprogrammet** og zip-filen, som PowerShell-kommandoen henter, bygges af
-GitHub Actions ved en tag (`v0.3.0`) og lægges på udgivelsen. **RPM'en** bygges også af
+GitHub Actions ved en tag (fx `v0.4.4.0`, samme version som i `pyproject.toml`) og lægges
+på udgivelsen. MSIX-pakken til Microsoft Store bygges samtidig, men lægges kun som
+artefakt (*LaesMed-MSIX*) på workflow-kørslen, ikke på udgivelsen. **RPM'en** bygges også af
 GitHub Actions i en Fedora-container, der afprøver, at den kan installeres med dnf. Lokalt:
 `packaging/linux/build-rpm.sh` (kræver `rpm-build`).
 
@@ -414,7 +416,7 @@ har de samme funktioner, og testene kører automatisk på begge styresystemer ve
 - [x] Indstillinger i samme udtryk, genveje og start ved login
 - [x] Windows: installationsprogram og PowerShell-installation uden administrator
 - [x] Fedora: RPM-pakke
-- [ ] winget: venter på godkendelse hos Microsoft
+- [ ] winget: ikke sendt ind endnu
 - [x] [Microsoft Store](https://apps.microsoft.com/detail/9P9XVQ48S5MJ) (anbefalet på Windows)
 - [ ] Windows: signeret installationsprogram
 - [ ] macOS
