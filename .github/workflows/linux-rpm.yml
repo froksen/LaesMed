@@ -1,7 +1,8 @@
 name: Linux-RPM
 
 # Bygger build/rpm/laesmed-<version>-1.fc<NN>.x86_64.rpm i en Fedora-container.
-# - Ved en tag som v0.3.0 lægges RPM-filen på GitHub-udgivelsen.
+# - Ved en tag som v0.3.0 lægges RPM-filen på GitHub-udgivelsen, både med versionsnummer
+#   og under det faste navn laesmed.x86_64.rpm (til den korte installationslinje i README).
 # - Ellers kan den hentes under "Artifacts" på workflow-kørslen.
 # - Manuelt (Actions → Linux-RPM → Run workflow) kan den bygges til en udgivelse, der
 #   allerede findes, fx v0.3.0.
@@ -69,4 +70,8 @@ jobs:
             # Windows-workflowen kan nå at oprette den samme udgivelse først
             gh release create "$UDGIVELSE" -R "$GITHUB_REPOSITORY" --title "LæsMed $UDGIVELSE" --generate-notes || true
           fi
-          gh release upload "$UDGIVELSE" build/rpm/*.rpm -R "$GITHUB_REPOSITORY" --clobber
+          # Også under et fast navn, så den nyeste altid kan hentes med samme adresse:
+          # sudo dnf install https://github.com/<repo>/releases/latest/download/laesmed.x86_64.rpm
+          RPM=$(ls build/rpm/laesmed-*.x86_64.rpm)
+          cp "$RPM" build/laesmed.x86_64.rpm
+          gh release upload "$UDGIVELSE" "$RPM" build/laesmed.x86_64.rpm -R "$GITHUB_REPOSITORY" --clobber

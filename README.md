@@ -199,12 +199,17 @@ programmer. Scriptet kan også læses igennem først:
 
 ### Fedora KDE
 
-Hent `laesmed-<version>-1.fc<NN>.x86_64.rpm` under
-[den nyeste udgivelse](https://github.com/froksen/LaesMed/releases/latest), og installér den:
+Åbn en terminal, og kopiér denne linje ind:
 
 ```bash
-sudo dnf install ./laesmed-*.x86_64.rpm
+sudo dnf install https://github.com/froksen/LaesMed/releases/latest/download/laesmed.x86_64.rpm
 ```
+
+Linjen henter altid den nyeste udgave. Kør den samme linje igen for at opdatere LæsMed.
+
+Du kan også hente RPM-filen under
+[den nyeste udgivelse](https://github.com/froksen/LaesMed/releases/latest) og installere den
+med `sudo dnf install ./laesmed-*.x86_64.rpm`.
 
 RPM'en medbringer sin egen Python 3.13 og alle Python-pakker i `/opt/laesmed`, og den
 trækker systemværktøjerne (Tesseract, IBus, wl-clipboard m.fl.) ind via dnf.
