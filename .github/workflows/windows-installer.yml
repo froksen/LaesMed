@@ -1,8 +1,9 @@
 name: Windows-installer
 
-# Bygger dist/LaesMed-<version>-Setup.exe og dist/LaesMed-<version>-Windows.zip.
-# - Ved en tag som v0.3.0 lægges begge på GitHub-udgivelsen.
-# - Ellers kan den hentes under "Artifacts" på workflow-kørslen.
+# Bygger de to Windows-udgaver:
+# - dist/LaesMed-<version>-Windows.zip, som install.ps1 (PowerShell) henter. Ved en tag som
+#   v0.4.4.0 lægges den og install.ps1 på GitHub-udgivelsen.
+# - MSIX-pakken til Microsoft Store. Den lægges kun under "Artifacts" på workflow-kørslen.
 on:
   push:
     tags: ["v*"]
@@ -21,7 +22,7 @@ concurrency:
   cancel-in-progress: true
 
 permissions:
-  contents: write # til at lægge installeren på udgivelsen
+  contents: write # til at lægge zip-filen på udgivelsen
 
 jobs:
   installer:
@@ -29,32 +30,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v6
-      - name: Inno Setup
-        shell: pwsh
-        run: |
-          if (-not (Test-Path "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe")) {
-            choco install innosetup -y --no-progress
-          }
       - run: uv sync --group windows-build
-      - name: Byg installeren
+      - name: Byg programmet og zip-filen
         shell: pwsh
         run: powershell -NoProfile -ExecutionPolicy Bypass -File packaging\windows\build-installer.ps1
-      - name: Afprøv installeren (stille installation uden administrator)
-        shell: pwsh
-        run: |
-          $setup = Get-ChildItem dist\LaesMed-*-Setup.exe | Select-Object -First 1
-          $proc = Start-Process $setup.FullName -ArgumentList "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/TASKS=" -PassThru -Wait
-          if ($proc.ExitCode -ne 0) { throw "Installationen fejlede ($($proc.ExitCode))" }
-          $exe = "$env:LOCALAPPDATA\Programs\LaesMed\LaesMed.exe"
-          if (-not (Test-Path $exe)) { throw "LaesMed.exe blev ikke installeret i brugerens mappe" }
-          $tools = "$env:LOCALAPPDATA\Programs\LaesMed\tools"
-          if (-not (Test-Path "$tools\tesseract\tesseract.exe")) { throw "tesseract mangler" }
-          # Ordlisten følger med programmet, så Hunspell skal ikke køre hos eleven
-          if (Test-Path "$tools\hunspell") { throw "Hunspell skal ikke længere følge med" }
-          $proc = Start-Process $exe -ArgumentList "--help" -PassThru -Wait
-          if ($proc.ExitCode -ne 0) { throw "LaesMed.exe --help fejlede" }
-          $uninstall = "$env:LOCALAPPDATA\Programs\LaesMed\unins000.exe"
-          Start-Process $uninstall -ArgumentList "/VERYSILENT", "/SUPPRESSMSGBOXES" -Wait
       - name: Afprøv zip-filen (pak ud og kør)
         shell: pwsh
         run: |
@@ -139,22 +118,17 @@ jobs:
           compression-level: 0
       - uses: actions/upload-artifact@v4
         with:
-          name: LaesMed-Setup
-          path: dist/LaesMed-*-Setup.exe
-          if-no-files-found: error
-      - uses: actions/upload-artifact@v4
-        with:
           name: LaesMed-Windows-zip
           path: dist/LaesMed-*-Windows.zip
           if-no-files-found: error
           compression-level: 0 # er allerede pakket
-      - name: Læg installeren, zip-filen og install.ps1 på udgivelsen
+      - name: Læg zip-filen og install.ps1 på udgivelsen
         if: startsWith(github.ref, 'refs/tags/v')
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          $files = (Get-ChildItem dist\LaesMed-*-Setup.exe, dist\LaesMed-*-Windows.zip, packaging\windows\install.ps1).FullName
+          $files = (Get-ChildItem dist\LaesMed-*-Windows.zip, packaging\windows\install.ps1).FullName
           gh release view $env:GITHUB_REF_NAME 2>$null
           if ($LASTEXITCODE) {
             # RPM-workflowen kan nå at oprette den samme udgivelse først
@@ -162,19 +136,3 @@ jobs:
             $global:LASTEXITCODE = 0
           }
           gh release upload $env:GITHUB_REF_NAME @files --clobber
-      - name: Opdatér LæsMed i winget
-        if: startsWith(github.ref, 'refs/tags/v')
-        shell: pwsh
-        env:
-          WINGET_TOKEN: ${{ secrets.WINGET_TOKEN }}
-        run: |
-          # Se packaging/windows/winget/README.md. Kræver, at pakken allerede findes i winget-pkgs.
-          if (-not $env:WINGET_TOKEN) {
-            Write-Host "WINGET_TOKEN er ikke sat, så winget opdateres ikke"
-            exit 0
-          }
-          $version = $env:GITHUB_REF_NAME.TrimStart("v")
-          $url = "https://github.com/$env:GITHUB_REPOSITORY/releases/download/$env:GITHUB_REF_NAME/LaesMed-$version-Setup.exe"
-          Invoke-WebRequest https://aka.ms/wingetcreate/latest -OutFile wingetcreate.exe
-          .\wingetcreate.exe update OleFrandsen.LaesMed --version $version --urls $url --submit --token $env:WINGET_TOKEN
-          if ($LASTEXITCODE) { throw "wingetcreate fejlede ($LASTEXITCODE)" }

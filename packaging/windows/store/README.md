@@ -39,7 +39,7 @@ testcertifikat, installerer den, kører `laesmed --help` og tjekker, at
    navnet er et andet end LæsMed.
 4. **Byg pakken** (eller hent den fra CI: artefaktet *LaesMed-MSIX*):
    ```powershell
-   powershell -File packaging\windows\build-installer.ps1 -SkipInstaller
+   powershell -File packaging\windows\build-installer.ps1
    powershell -File packaging\windows\build-msix.ps1
    ```
 5. **Opret indsendelsen**: upload `.msix`-filen. Udfyld:

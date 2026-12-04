@@ -2,7 +2,7 @@
 
 Kalder tesseract-programmet direkte (ingen ekstra Python-pakker).
 Linux:   sudo dnf install tesseract tesseract-langpack-dan
-Windows: følger med LæsMeds installer (ellers: winget install UB-Mannheim.TesseractOCR).
+Windows: følger med LæsMed (ellers: winget install UB-Mannheim.TesseractOCR).
 """
 
 from __future__ import annotations
