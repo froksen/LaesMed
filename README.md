@@ -199,12 +199,23 @@ programmer. Scriptet kan også læses igennem først:
 
 ### Fedora KDE
 
-Hent `laesmed-<version>-1.fc<NN>.x86_64.rpm` under
+Der er to måder. Begge installerer den nyeste udgave.
+
+**Med én linje:** åbn Konsole, og kopiér denne linje ind. Den finder den nyeste RPM på
+GitHub og installerer den med dnf:
+
+```bash
+sudo dnf install "$(curl -s https://api.github.com/repos/froksen/LaesMed/releases/latest | grep -o 'https://[^"]*\.x86_64\.rpm' | head -1)"
+```
+
+**Eller hent RPM'en selv:** hent `laesmed-<version>-1.fc<NN>.x86_64.rpm` under
 [den nyeste udgivelse](https://github.com/froksen/LaesMed/releases/latest), og installér den:
 
 ```bash
 sudo dnf install ./laesmed-*.x86_64.rpm
 ```
+
+En ny udgave installeres på samme måde. LæsMed opdaterer ikke sig selv på Fedora.
 
 RPM'en medbringer sin egen Python 3.13 og alle Python-pakker i `/opt/laesmed`, og den
 trækker systemværktøjerne (Tesseract, IBus, wl-clipboard m.fl.) ind via dnf.
@@ -400,7 +411,7 @@ har de samme funktioner, og testene kører automatisk på begge styresystemer ve
   nødvendige sprogmodeller
 - [x] Indstillinger i samme udtryk, genveje og start ved login
 - [x] Windows: Microsoft Store og PowerShell-installation uden administrator
-- [x] Fedora: RPM-pakke
+- [x] Fedora: RPM-pakke, også med én linje
 - [ ] Windows: signeret udgave til PowerShell-installationen
 - [ ] macOS
 
@@ -421,7 +432,7 @@ LæsMed kører på computeren og sender ingen tekst, lyd eller oplysninger om br
 Programmet henter kun noget fra internettet, når brugeren beder om det eller første gang:
 
 - sprogmodeller (stemme og talegenkendelse) fra [Hugging Face](https://huggingface.co)
-- ved installation med PowerShell: den nyeste udgave fra GitHub (`api.github.com` og `github.com`)
+- ved installation med PowerShell eller med én linje på Fedora: den nyeste udgave fra GitHub (`api.github.com` og `github.com`)
 
 Der er ingen statistik, sporing eller automatisk opdatering. Indstillinger og sprogmodeller
 ligger kun på computeren (`%LOCALAPPDATA%\laesmed` på Windows, `~/.config/laesmed` og
@@ -437,7 +448,7 @@ anywhere. It only downloads something from the internet the first time, or when 
 asks for it:
 
 - language models (voice and speech recognition) from [Hugging Face](https://huggingface.co)
-- when installing with PowerShell: the latest release from GitHub (`api.github.com` and `github.com`)
+- when installing with PowerShell, or with the one-line command on Fedora: the latest release from GitHub (`api.github.com` and `github.com`)
 
 There are no analytics, no tracking and no automatic updates. Settings and language
 models are stored only on the computer (`%LOCALAPPDATA%\laesmed` on Windows,
