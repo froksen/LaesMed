@@ -6,7 +6,7 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 from PySide6.QtWidgets import QApplication  # noqa: E402
 
 from laesmed import config as config_mod  # noqa: E402
-from laesmed.config import Config  # noqa: E402
+from laesmed.config import Config, load_config  # noqa: E402
 from laesmed.ui.settings import SettingsDialog, SettingsHooks, needs_restart  # noqa: E402
 
 
@@ -442,3 +442,13 @@ def test_read_back_is_only_offered_with_the_voice(app, hooks) -> None:
 
 def tab_of_widget(d, widget) -> int:
     return next(i for i, (_, c) in enumerate(d._pages) if c.isAncestorOf(widget))
+
+
+def test_language_changed_while_the_settings_are_open_is_kept(app, hooks) -> None:
+    """Skifter man sprog med flaget, mens indstillingerne er åbne, må OK ikke skifte tilbage."""
+    h, _calls, tmp = hooks
+    d = SettingsDialog(h)
+    h.config.language = "en"  # flaget i knaplinjen
+    d.accept()
+    assert h.config.language == "en"
+    assert load_config().language == "en"
