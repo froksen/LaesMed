@@ -627,7 +627,9 @@ class SettingsDialog(QDialog):
         self._hooks.set_speed(speed)  # så "Prøv stemmen" bruger det nye tempo
 
     def collect(self) -> Config:
-        cfg = copy.deepcopy(self._original)
+        # Fra de indstillinger, der gælder nu, ikke dem fra da vinduet blev åbnet: sproget
+        # kan være skiftet med flaget imens, og det skal ikke skrives tilbage til det gamle
+        cfg = copy.deepcopy(self._hooks.config)
         cfg.usage = self.usage
         cfg.messages = MESSAGES_SPEAK if self.messages_speak.isChecked() else MESSAGES_SCREEN
         cfg.speed = self.speed.value() / 100

@@ -17,6 +17,9 @@ from laesmed.tts.word_timing import utf16_offset
 
 SENTENCE_COLOR = QColor("#FFF4C2")  # lys gul: sætningen
 WORD_COLOR = QColor("#FFD54A")  # gul: ordet
+# Tekst på det gule er altid mørk. I et mørkt tema er teksten ellers hvid og kan ikke
+# læses på den lyse baggrund.
+HIGHLIGHT_TEXT_COLOR = QColor("#1A1A1A")
 TEXT_POINT_SIZE = 20
 LINE_HEIGHT = 150  # procent: luft mellem linjerne gør teksten lettere at følge
 CLOSE_TEXT_LABEL = "Luk vinduet, når oplæsningen er færdig"
@@ -109,6 +112,7 @@ class ReadingWindow(QWidget):
             selection.cursor = self._cursor(*span)
             fmt = QTextCharFormat()
             fmt.setBackground(color)
+            fmt.setForeground(HIGHLIGHT_TEXT_COLOR)
             selection.format = fmt
             selections.append(selection)
         self.view.setExtraSelections(selections)

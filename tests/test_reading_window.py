@@ -99,3 +99,28 @@ def test_checkbox_in_the_window_is_saved_and_settings_update_it(app) -> None:
     w.set_close_when_done(False)  # ændret i indstillingerne
     assert w.close_when_done.isChecked() is False
     assert saved == [True]  # ikke gemt igen
+
+
+def _contrast(a, b) -> float:
+    def lum(c) -> float:
+        def ch(v: float) -> float:
+            return v / 12.92 if v <= 0.03928 else ((v + 0.055) / 1.055) ** 2.4
+
+        return 0.2126 * ch(c.redF()) + 0.7152 * ch(c.greenF()) + 0.0722 * ch(c.blueF())
+
+    light, dark = sorted((lum(a), lum(b)), reverse=True)
+    return (light + 0.05) / (dark + 0.05)
+
+
+def test_highlighted_text_is_dark_so_it_can_be_read_in_a_dark_theme(app) -> None:
+    """Med et mørkt tema er teksten hvid. På det lyse gule kunne den ikke læses."""
+    from laesmed.ui.reading_window import HIGHLIGHT_TEXT_COLOR
+
+    w = ReadingWindow(stop=lambda: None)
+    w.update_progress(ReadingProgress(TEXT, (2, 18), (2, 8)))
+    for selection in w.view.extraSelections():
+        text = selection.format.foreground().color()
+        background = selection.format.background().color()
+        assert text == HIGHLIGHT_TEXT_COLOR
+        assert _contrast(text, background) >= 7  # WCAG AAA for almindelig tekst
+    w.close()
