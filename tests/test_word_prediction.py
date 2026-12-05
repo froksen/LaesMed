@@ -8,7 +8,7 @@ from laesmed.services.word_prediction import WordPredictionService
 
 def make(tmp_path, monkeypatch, learned=None):
     entries = [Entry("skole", 5.0), Entry("skal", 6.0), Entry("hvordan", 5.5)]
-    monkeypatch.setattr(word_prediction, "load_entries", lambda path: entries)
+    monkeypatch.setattr(word_prediction, "load_entries", lambda path, *_: entries)
     path = tmp_path / "egne_ord.json"
     if learned is not None:
         path.write_text(json.dumps(learned))
@@ -45,8 +45,8 @@ def test_corrupt_learned_file_is_ignored(tmp_path, monkeypatch) -> None:
 
 def test_lexicon_cache_roundtrip(tmp_path, monkeypatch) -> None:
     monkeypatch.setattr(lexicon, "BUNDLED", tmp_path / "findes-ikke.json")
-    monkeypatch.setattr(lexicon, "build_entries", lambda: [Entry("hej", 5.0)])
+    monkeypatch.setattr(lexicon, "build_entries", lambda *_: [Entry("hej", 5.0)])
     cache = tmp_path / "ordliste.json"
     assert lexicon.load_entries(cache) == [Entry("hej", 5.0)]
-    monkeypatch.setattr(lexicon, "build_entries", lambda: [])  # bruges ikke: cache findes
+    monkeypatch.setattr(lexicon, "build_entries", lambda *_: [])  # bruges ikke: cache findes
     assert lexicon.load_entries(cache) == [Entry("hej", 5.0)]

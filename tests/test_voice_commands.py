@@ -180,3 +180,51 @@ def test_read_back_hears_the_text_but_not_the_commands() -> None:
         svc.wait(2)
     assert doc.text == "Hej.\nHvordan går det? \n\n"
     assert read == ["Hej. Hvordan går det?"]  # kun kommandoer: intet læses op
+
+
+# -- engelsk ---------------------------------------------------------------------
+@pytest.mark.parametrize(
+    ("said", "command"),
+    [
+        ("New line.", Command.NEW_LINE),
+        ("newline", Command.NEW_LINE),
+        ("New paragraph!", Command.NEW_PARAGRAPH),
+        ("Delete that.", Command.DELETE_LAST),
+        ("scratch that", Command.DELETE_LAST),
+    ],
+)
+def test_english_commands(said, command) -> None:
+    assert split_commands(said, "en") == [cmd(command)]
+
+
+def test_commands_follow_the_language() -> None:
+    """Man siger kommandoerne på det sprog, man dikterer på."""
+    assert split_commands("Ny linje.", "en") == [text("Ny linje.")]
+    assert split_commands("New line.", "da") == [text("New line.")]
+    assert split_commands("Hello. New line. Bye", "en") == [
+        text("Hello."),
+        cmd(Command.NEW_LINE),
+        text("Bye"),
+    ]
+
+
+def test_language_without_commands_gives_only_text() -> None:
+    assert split_commands("ny linje", "xx") == [text("ny linje")]
+
+
+def test_dictation_uses_the_chosen_language() -> None:
+    transcriber, doc = FakeTranscriber(), FakeDocument()
+    language = ["da"]
+    svc = DictationService(
+        FakeRecorder(),
+        transcriber,
+        doc,
+        use_commands=lambda: True,
+        language=lambda: language[0],
+    )
+    language[0] = "en"  # sproget skiftes, mens LæsMed kører
+    transcriber.text = "Dear Tom. New paragraph. Thanks."
+    svc.toggle()
+    svc.toggle()
+    svc.wait(2)
+    assert doc.text == "Dear Tom.\n\nThanks. "

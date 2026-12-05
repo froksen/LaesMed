@@ -1,8 +1,9 @@
 """Ordliste med hyppigheder – bygget af færdige, vedligeholdte kilder.
 
-* Hyppigheder: wordfreq (dansk).
-* Filter og store bogstaver: den danske Hunspell-ordbog (Stavekontrolden.dk),
-  så engelske ord, tal og stavefejl fra internettet ikke bliver foreslået.
+* Hyppigheder: wordfreq (dansk eller engelsk).
+* Filter og store bogstaver: Hunspell-ordbogen (dansk fra Stavekontrolden.dk,
+  britisk engelsk fra LibreOffice), så fremmede ord, tal og stavefejl fra internettet
+  ikke bliver foreslået.
 
 Listen bygges, når LæsMed udgives (scripts/byg_ordliste.py), og følger med i
 pakken (data/ordliste.json). Så skal Hunspell ikke køre hos eleven, hvor fx
@@ -14,22 +15,33 @@ from __future__ import annotations
 
 import json
 import logging
-import re
 import shutil
 import subprocess
 from dataclasses import dataclass
 from pathlib import Path
 
+from laesmed.ordmotor.languages import DANISH, WordLanguage
+
 log = logging.getLogger(__name__)
 
 LEXICON_VERSION = 1
 MAX_WORDS = 100_000
-BUNDLED = Path(__file__).with_name("data") / "ordliste.json"
-SOURCES = (
-    "Hyppigheder fra wordfreq (data CC-BY-SA-4.0), filtreret med den danske ordbog "
-    "fra Stavekontrolden.dk (GPL-2.0+ / LGPL-2.1+ / MPL-1.1) og Hunspell."
-)
-_WORD = re.compile(r"[a-zæøåéü]+(?:-[a-zæøåéü]+)?")
+BUNDLED = Path(__file__).with_name("data") / "ordliste.json"  # den danske
+SOURCES = {
+    "da": (
+        "Hyppigheder fra wordfreq (data CC-BY-SA-4.0), filtreret med den danske ordbog "
+        "fra Stavekontrolden.dk (GPL-2.0+ / LGPL-2.1+ / MPL-1.1) og Hunspell."
+    ),
+    "en": (
+        "Hyppigheder fra wordfreq (data CC-BY-SA-4.0), filtreret med den britiske "
+        "engelske ordbog fra LibreOffice (en_GB, LGPL) og Hunspell."
+    ),
+}
+
+
+def bundled_path(lang: WordLanguage = DANISH) -> Path:
+    """Ordlisten, der følger med LæsMed, for sproget."""
+    return BUNDLED.with_name(lang.lexicon_file)
 
 
 @dataclass(frozen=True)
@@ -38,21 +50,21 @@ class Entry:
     zipf: float  # hyppighed, 1 (sjælden) – 7 (meget hyppig)
 
 
-def hunspell_command() -> list[str] | None:
-    """Hunspell med dansk ordbog: fra Windows-installeren eller systemet (None = mangler)."""
+def hunspell_command(dictionary: str = DANISH.hunspell) -> list[str] | None:
+    """Hunspell med ordbogen: fra en ældre Windows-installation eller systemet (None = mangler)."""
     from laesmed import bundled
 
     exe = bundled.tool("hunspell")
     if exe is not None:  # ordbogen ligger ved siden af programmet
-        return [str(exe), "-d", str(exe.parent / "da_DK")]
+        return [str(exe), "-d", str(exe.parent / dictionary)]
     if shutil.which("hunspell") is None:
         return None
-    return ["hunspell", "-d", "da_DK"]
+    return ["hunspell", "-d", dictionary]
 
 
-def _hunspell_accepts(words: list[str]) -> set[str] | None:
-    """Ord, som den danske Hunspell-ordbog godkender (None hvis Hunspell mangler)."""
-    command = hunspell_command()
+def _hunspell_accepts(words: list[str], dictionary: str) -> set[str] | None:
+    """Ord, som Hunspell-ordbogen godkender (None hvis Hunspell mangler)."""
+    command = hunspell_command(dictionary)
     if command is None:
         return None
     try:
@@ -71,34 +83,36 @@ def _hunspell_accepts(words: list[str]) -> set[str] | None:
     return set(result.stdout.decode("utf-8").split())
 
 
-def build_entries() -> list[Entry]:
+def build_entries(lang: WordLanguage = DANISH) -> list[Entry]:
     from wordfreq import top_n_list, zipf_frequency
 
     words = [
         w
-        for w in top_n_list("da", MAX_WORDS)
-        if _WORD.fullmatch(w) and len(w) > 1 or w in ("i", "å", "ø")
+        for w in top_n_list(lang.wordfreq, MAX_WORDS)
+        if lang.word.fullmatch(w) and len(w) > 1 or w in lang.short_words
     ]
-    # Engelske ord fra sociale medier: meget hyppigere på engelsk end på dansk
-    words = [
-        w
-        for w in words
-        if not (
-            zipf_frequency(w, "en") > 5.0
-            and zipf_frequency(w, "en") - zipf_frequency(w, "da") > 1.0
-        )
-    ]
+    if lang.foreign:  # fx engelske ord fra sociale medier: meget hyppigere på engelsk
+        words = [
+            w
+            for w in words
+            if not (
+                zipf_frequency(w, lang.foreign) > 5.0
+                and zipf_frequency(w, lang.foreign) - zipf_frequency(w, lang.wordfreq) > 1.0
+            )
+        ]
     capitalized = [w[:1].upper() + w[1:] for w in words]
-    accepted = _hunspell_accepts(words + capitalized)
+    accepted = _hunspell_accepts(words + capitalized, lang.hunspell)
     if accepted is None:
-        log.warning("Hunspell (da_DK) ikke fundet – ordlisten bliver ikke filtreret")
+        log.warning("Hunspell (%s) ikke fundet – ordlisten bliver ikke filtreret", lang.hunspell)
+    elif lang.code == "en":  # "I" skrives altid med stort, men ordbogen kender også "i"
+        accepted.discard("i")
 
     entries: list[Entry] = []
     for word, cap in zip(words, capitalized, strict=True):
         if accepted is None or word in accepted:
-            entries.append(Entry(word, zipf_frequency(word, "da")))
+            entries.append(Entry(word, zipf_frequency(word, lang.wordfreq)))
         elif cap in accepted:  # findes kun med stort: navne og stednavne
-            entries.append(Entry(cap, zipf_frequency(word, "da")))
+            entries.append(Entry(cap, zipf_frequency(word, lang.wordfreq)))
     return entries
 
 
@@ -113,10 +127,12 @@ def _read(path: Path) -> tuple[list[Entry], bool] | None:
         return None
 
 
-def write_entries(path: Path, entries: list[Entry], filtered: bool) -> None:
+def write_entries(
+    path: Path, entries: list[Entry], filtered: bool, lang: WordLanguage = DANISH
+) -> None:
     """Gem listen med ét ord pr. linje, så ændringer kan læses i git."""
     head = json.dumps(
-        {"version": LEXICON_VERSION, "hunspell": filtered, "kilder": SOURCES},
+        {"version": LEXICON_VERSION, "hunspell": filtered, "kilder": SOURCES[lang.code]},
         ensure_ascii=False,
         indent=1,
     )
@@ -127,17 +143,17 @@ def write_entries(path: Path, entries: list[Entry], filtered: bool) -> None:
     tmp.replace(path)
 
 
-def load_entries(cache: Path) -> list[Entry]:
-    bundled = _read(BUNDLED)
+def load_entries(cache: Path, lang: WordLanguage = DANISH) -> list[Entry]:
+    bundled = _read(bundled_path(lang))
     if bundled is not None and bundled[1]:
         return bundled[0]
     cached = _read(cache)
     # En ordliste uden Hunspell bygges igen, når Hunspell er kommet til
-    if cached is not None and (cached[1] or hunspell_command() is None):
+    has_hunspell = hunspell_command(lang.hunspell) is not None
+    if cached is not None and (cached[1] or not has_hunspell):
         return cached[0]
-    log.info("Bygger ordliste …")
-    filtered = hunspell_command() is not None
-    entries = build_entries()
-    write_entries(cache, entries, filtered)
+    log.info("Bygger ordliste (%s) …", lang.code)
+    entries = build_entries(lang)
+    write_entries(cache, entries, has_hunspell, lang)
     log.info("Ordliste klar: %d ord", len(entries))
     return entries

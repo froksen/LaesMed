@@ -11,7 +11,8 @@ from collections.abc import Callable
 
 from laesmed import ipc
 from laesmed.audio.player import Player
-from laesmed.config import Config, learned_words_path, lexicon_path, voices_dir, whisper_dir
+from laesmed.config import Config, data_dir, save_config, voices_dir, whisper_dir
+from laesmed.languages import Language, get_language, speech_model_for, voice_for
 from laesmed.platform import (
     PlatformNotSupported,
     get_autostart,
@@ -25,12 +26,14 @@ from laesmed.platform import (
 )
 from laesmed.platform.base import HotkeyProvider
 from laesmed.services.dictation import DictationService
+from laesmed.services.language import LanguageService, ensure_usable_language
 from laesmed.services.pointer_read import UNITS, PointerReadService
 from laesmed.services.read_aloud import ReadAloudService
 from laesmed.services.screen_read import ScreenReadService
 from laesmed.services.selection_read import SelectionAutoReader
 from laesmed.services.word_prediction import WordPredictionService
 from laesmed.tts.piper_engine import PiperEngine, ensure_voice
+from laesmed.tts.switchable import SwitchableVoice
 
 log = logging.getLogger(__name__)
 
@@ -51,7 +54,13 @@ def run(cfg: Config, hotkeys: bool = True, tray: bool = True) -> None:
     except BaseException:
         server.close()
         raise
-    tts = _make_tts(cfg)
+    from laesmed.models.store import ModelStore
+    from laesmed.ocr.tesseract import TesseractOCR
+
+    store = ModelStore(voices_dir(), whisper_dir())
+    ensure_usable_language(cfg, store)
+    lang = get_language(cfg.language)
+    tts = _make_tts(cfg, lang)
     selection = get_selection_provider()
     service = ReadAloudService(
         tts=tts,
@@ -65,11 +74,26 @@ def run(cfg: Config, hotkeys: bool = True, tray: bool = True) -> None:
     # Handlinger som kun brugerfladen kan udføre (fx vise markeringsoverlay eller en besked)
     ui_actions: dict[str, Callable[..., None]] = {}
     tell_user = _make_tell_user(cfg, service, ui_actions)
-    dictation = _make_dictation(cfg, service, tell_user) if cfg.dictation_active else None
-    screen = _make_screen_reader(service) if cfg.uses_reading else None
-    pointer = _make_pointer_reader(service) if cfg.read_at_pointer_active else None
-    prediction = WordPredictionService(lexicon_path(), learned_words_path())
-    prediction.load_in_background()
+    say_message = _make_say_message(cfg, service, tell_user)
+    service.on_nothing_selected = say_message
+    engine = None
+    dictation = None
+    if cfg.dictation_active:
+        dictation, engine = _make_dictation(cfg, service, tell_user, lang)
+    ocr = TesseractOCR(lang.ocr)
+    screen = _make_screen_reader(ocr, service, say_message) if cfg.uses_reading else None
+    pointer = _make_pointer_reader(service, say_message) if cfg.read_at_pointer_active else None
+    languages = LanguageService(
+        cfg,
+        store,
+        save_config,
+        voice=tts if isinstance(tts, SwitchableVoice) else None,
+        load_voice=lambda new: _load_voice(cfg, new),
+        transcriber=engine,
+        ocr=ocr,
+        make_prediction=_make_prediction,
+    )
+    languages.prediction()  # indlæs ordlisten i baggrunden
     restart_requested = threading.Event()
 
     def handle(req: ipc.Request) -> ipc.Response:
@@ -87,7 +111,9 @@ def run(cfg: Config, hotkeys: bool = True, tray: bool = True) -> None:
             if not cfg.prediction_active:  # IBus kører måske kun for at læse op
                 return {"ok": True, "forslag": []}
             typed, previous = str(req.get("ord", "")), str(req.get("forrige") or "")
-            return {"ok": True, "forslag": prediction.suggest(typed, previous)}
+            prediction = languages.prediction()
+            words = prediction.suggest(typed, previous) if prediction is not None else []
+            return {"ok": True, "forslag": words}
         if cmd == "skrevet":  # fra ordforslag: et ord og/eller en sætning er skrevet færdig
             return {"ok": True, "laeser": _read_while_typing(cfg, service, req)}
         if cmd in POINTER_COMMANDS:
@@ -100,7 +126,9 @@ def run(cfg: Config, hotkeys: bool = True, tray: bool = True) -> None:
             ).start()  # fmt: skip
             return {"ok": True}
         if cmd == "laer":
-            prediction.learn(str(req.get("ord", "")))
+            prediction = languages.prediction()
+            if prediction is not None:
+                prediction.learn(str(req.get("ord", "")))
             return {"ok": True}
         if cmd == "skaerm":
             action = ui_actions.get("skaerm")
@@ -171,12 +199,14 @@ def run(cfg: Config, hotkeys: bool = True, tray: bool = True) -> None:
     try:
         hooks = _settings_hooks(cfg, tts, service, restart, set_read_on_select) if tray else None
         shown_keys = cfg.hotkeys if hotkeys else None  # uden genveje vises ingen i menuerne
-        shown = tray and _run_tray(service, dictation, screen, ui_actions, hooks, shown_keys)
+        shown = tray and _run_tray(
+            service, dictation, screen, ui_actions, hooks, shown_keys, languages
+        )
         if not shown:
             _wait_for_signal()
     finally:
         log.info("Lukker ned")
-        prediction.save()
+        languages.save()
         if input_method:
             input_method.stop()
         service.stop()
@@ -290,16 +320,32 @@ def _read_while_typing(cfg: Config, service: ReadAloudService, req: ipc.Request)
     return False
 
 
-def _make_tts(cfg: Config):  # noqa: ANN202
-    """Stemmen, eller en stum stemme, hvis den ikke skal bruges (og ikke er hentet)."""
+def _make_tts(cfg: Config, lang: Language):  # noqa: ANN202
+    """Stemmen til sproget, eller en stum stemme, hvis den ikke skal bruges."""
     if not cfg.needs_voice:
         from laesmed.tts.silent import SilentTTS
 
         log.info("Kun diktering med beskeder på skærmen: stemmen indlæses ikke")
         return SilentTTS(cfg.speed)
-    model = ensure_voice(cfg.voice, voices_dir())
-    log.info("Indlæser stemmen %s", cfg.voice)
+    return SwitchableVoice(_load_voice(cfg, lang))
+
+
+def _load_voice(cfg: Config, lang: Language) -> PiperEngine:
+    """Indlæs sprogets stemme (og hent den, hvis den mangler)."""
+    voice = voice_for(lang, cfg.voice)
+    model = ensure_voice(voice, voices_dir())
+    log.info("Indlæser stemmen %s", voice)
     return PiperEngine(model, speed=cfg.speed, word_timing=cfg.show_text_active)
+
+
+def _make_prediction(code: str) -> WordPredictionService:
+    """Ordforslag på sproget: egen ordliste og egne ord i LæsMeds datamappe."""
+    from laesmed.ordmotor.languages import word_language
+
+    lang = word_language(code)
+    return WordPredictionService(
+        data_dir() / lang.lexicon_file, data_dir() / lang.learned_file, language=lang
+    )
 
 
 def _make_tell_user(
@@ -309,9 +355,10 @@ def _make_tell_user(
 
     def tell(message: str) -> None:
         show = ui_actions.get("besked")  # sættes af knaplinjen/ikonerne
-        if show is not None and not cfg.speaks_messages:
+        # Beskederne er på dansk: på et andet sprog vises de, så stemmen ikke læser dansk
+        if show is not None and (not cfg.speaks_messages or not _danish(cfg)):
             show(message)
-        elif cfg.needs_voice:
+        elif cfg.needs_voice and _danish(cfg):
             service.say(message)
         elif show is not None:
             show(message)
@@ -321,15 +368,39 @@ def _make_tell_user(
     return tell
 
 
-def _make_dictation(
+def _danish(cfg: Config) -> bool:
+    return get_language(cfg.language).code == "da"
+
+
+def _make_say_message(
     cfg: Config, service: ReadAloudService, tell_user: Callable[[str], None]
-) -> DictationService | None:
+) -> Callable[[str], None]:
+    """Læs en kort besked op (fx "Markér noget tekst først").
+
+    Beskederne er på dansk. Er et andet sprog valgt, vises de på skærmen i stedet, så
+    den engelske stemme ikke skal læse dansk.
+    """
+
+    def say(message: str) -> None:
+        if _danish(cfg):
+            service.say(message)
+        else:
+            tell_user(message)
+
+    return say
+
+
+def _make_dictation(
+    cfg: Config, service: ReadAloudService, tell_user: Callable[[str], None], lang: Language
+):  # noqa: ANN202
+    """Diktering og talegenkendelsen bag den, eller (None, None), hvis det ikke virker."""
     try:
         from laesmed.audio.cues import Cues
         from laesmed.audio.recorder import Recorder
         from laesmed.stt.whisper_engine import WhisperEngine
 
-        engine = WhisperEngine(cfg.dictation_model, whisper_dir())
+        model = speech_model_for(lang, cfg.dictation_model)
+        engine = WhisperEngine(model, whisper_dir(), language=lang.code)
         dictation = DictationService(
             recorder=Recorder(),
             transcriber=engine,
@@ -339,13 +410,14 @@ def _make_dictation(
             tell_user=tell_user,
             use_commands=lambda: cfg.voice_commands_active,  # virker uden genstart
             read_back=_make_read_back(cfg, service),
+            language=lambda: get_language(cfg.language).code,  # følger sprogskift
         )
     except Exception as exc:  # noqa: BLE001 - oplæsning skal virke, selv hvis diktering ikke gør
         log.warning("Diktering er ikke tilgængelig: %s", exc)
-        return None
+        return None, None
     # Hent/indlæs modellen i baggrunden, så første diktering går hurtigt
     threading.Thread(target=_preload, args=(engine,), daemon=True, name="whisper-load").start()
-    return dictation
+    return dictation, engine
 
 
 def _make_read_back(cfg: Config, service: ReadAloudService) -> Callable[[str], bool]:
@@ -364,24 +436,29 @@ def _preload(engine) -> None:  # noqa: ANN001
         log.exception("Kunne ikke indlæse talegenkendelse")
 
 
-def _make_pointer_reader(service: ReadAloudService) -> PointerReadService | None:
+def _make_pointer_reader(
+    service: ReadAloudService, say_message: Callable[[str], None]
+) -> PointerReadService | None:
     try:
         provider = get_pointer_text()
     except PlatformNotSupported as exc:
         log.warning("Læs under musen er ikke tilgængelig: %s", exc)
         return None
     threading.Thread(target=provider.prepare, daemon=True, name="pointer-prepare").start()
-    return PointerReadService(provider, say=service.say, read=service.read_text)
+    return PointerReadService(provider, say=say_message, read=service.read_text)
 
 
-def _make_screen_reader(service: ReadAloudService) -> ScreenReadService | None:
-    from laesmed.ocr.tesseract import TesseractOCR
-
-    if not TesseractOCR.available():
+def _make_screen_reader(
+    ocr,
+    service: ReadAloudService,
+    say_message: Callable[[str], None],  # noqa: ANN001
+) -> ScreenReadService | None:
+    """Læs fra skærmen med tekstgenkendelsen ocr (dens sprog følger det valgte)."""
+    if not ocr.available():
         how = (
             "winget install UB-Mannheim.TesseractOCR"
             if sys.platform == "win32"
-            else "sudo dnf install tesseract tesseract-langpack-dan"
+            else "sudo dnf install tesseract tesseract-langpack-dan tesseract-langpack-eng"
         )
         log.warning("Læs fra skærmen kræver Tesseract: %s", how)
     try:
@@ -390,7 +467,7 @@ def _make_screen_reader(service: ReadAloudService) -> ScreenReadService | None:
         log.warning("Læs fra skærmen er ikke tilgængelig: %s", exc)
         return None
     return ScreenReadService(
-        capture, TesseractOCR(), say=service.say, stop_reading=service.stop, read=service.read_text
+        capture, ocr, say=say_message, stop_reading=service.stop, read=service.read_text
     )
 
 
@@ -401,6 +478,7 @@ def _run_tray(
     ui_actions: dict[str, Callable[..., None]],
     hooks=None,  # noqa: ANN001
     hotkeys: dict[str, str] | None = None,
+    languages: LanguageService | None = None,
 ) -> bool:
     """Vis knaplinjen eller ikonerne ved uret. False, hvis det ikke kan lade sig gøre."""
     try:
@@ -417,7 +495,7 @@ def _run_tray(
         wants_tray = False
     where = "ikonet ved uret" if wants_tray else "den blå knap i knaplinjen"
     log.info("LæsMed kører. Markér tekst og klik på %s.", where)
-    TrayApp(service, dictation, screen, ui_actions, hooks, hotkeys).run()
+    TrayApp(service, dictation, screen, ui_actions, hooks, hotkeys, languages).run()
     return True
 
 

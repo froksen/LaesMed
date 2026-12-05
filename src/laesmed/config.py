@@ -12,6 +12,9 @@ from pathlib import Path
 
 from platformdirs import user_config_dir, user_data_dir
 
+from laesmed.languages import DEFAULT as DEFAULT_LANGUAGE
+from laesmed.languages import LANGUAGES
+
 APP_NAME = "laesmed"
 APP_ID = "dk.laesmed.LaesMed"
 
@@ -100,6 +103,9 @@ class Config:
     # Har eleven været gennem velkomstguiden? Nye brugere: nej. Gamle indstillingsfiler
     # uden [brug] er fra før guiden fandtes, og de brugere skal ikke se den igen.
     welcome_done: bool = False
+    # Sproget, der læses op, dikteres og gives ordforslag på (se languages.py).
+    # Brugerfladen er altid på dansk.
+    language: str = DEFAULT_LANGUAGE
 
     # -- det, der faktisk er slået til, når brugen er valgt ---------------------
     @property
@@ -213,6 +219,8 @@ class Config:
             cfg.messages = MESSAGES_SPEAK
         # Uden [brug] er filen fra før velkomstguiden: den er der ikke brug for igen
         cfg.welcome_done = bool(usage.get("velkommen_vist", "brug" not in raw))
+        language = str(raw.get("sprog", {}).get("valgt", cfg.language))
+        cfg.language = language if language in LANGUAGES else DEFAULT_LANGUAGE
         return cfg
 
     def to_toml(self) -> str:
@@ -240,6 +248,11 @@ funktioner = {s(self.usage)}
 beskeder = {s(self.messages)}
 # Velkomstguiden vises ved første start
 velkommen_vist = {b(self.welcome_done)}
+
+[sprog]
+# Sproget, der læses op, dikteres og gives ordforslag på: "da" (dansk) eller "en"
+# (engelsk). Skiftes med flaget i knaplinjen. LæsMed selv er altid på dansk.
+valgt = {s(self.language)}
 
 [oplaesning]
 # Piper-stemme. Se https://huggingface.co/rhasspy/piper-voices

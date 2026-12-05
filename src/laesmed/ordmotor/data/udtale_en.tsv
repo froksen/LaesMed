@@ -1,0 +1,59 @@
+# Hyppige engelske ord, der staves helt anderledes, end de lyder.
+# Format: ordet <TAB> stavemåder efter lyden, adskilt af komma.
+# Den engelske lydnøgle kan ikke klare dem med generelle regler (fx "wun" = one).
+# Skrevet til LæsMed (december 2026). Tilføj gerne flere, fx fra rigtige tekster.
+one	wun, wan
+once	wons, wuns, wunce
+because	cos, coz, cuz, bcos, bcoz
+through	thru, throo, frew
+though	tho, thoe
+thought	thort, fort, thot
+enough	enuf, inuf, enouf
+answer	anser, ansa, aanser
+sure	shur, shure, shoor
+sugar	shugar, shuger
+island	iland, ieland, ailand
+listen	lisen, lissen
+often	ofen, offen
+eight	ate, eyt
+two	tu, tuu
+who	hu, hoo
+whose	hoos, hooz
+women	wimin, wimen
+busy	bizzy, bizi
+any	eny, enny
+many	meny, menny
+said	sed, sedd
+says	sez, sayz
+does	duz, dus
+done	dun
+gone	gon
+come	cum
+some	sum
+of	ov, uv
+have	hav, haf
+are	ar, aa
+were	wer, wur
+was	wos, woz, wuz
+what	wot, wat, wut
+the	da, teh
+you	u, yu, yoo
+your	yor, ur, yore
+they	thay, dey
+there	thare, ther, dere
+their	thier, thare
+people	peple, peepul, pepul
+friend	frend, freind
+school	skool, scool, skul
+laugh	laf, larf, laff
+knowledge	nolij, nollege, nolege
+knew	new, nu
+caught	cort, corght, cot
+talk	tork, tawk
+walk	wark, wawk
+door	dor, dore
+floor	flor, flore
+four	for, fore
+more	mor, moar
+water	worter, wota
+beautiful	bewtiful, butiful, byootiful

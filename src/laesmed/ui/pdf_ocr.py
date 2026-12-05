@@ -43,8 +43,10 @@ class _Bridge(QObject):
 class PdfOcrJob:
     """Ét job: kører i en baggrundstråd og viser fremskridt i et lille vindue."""
 
-    def __init__(self, src: Path, parent: QWidget | None = None) -> None:
+    def __init__(self, src: Path, parent: QWidget | None = None, language: str = "dan") -> None:
+        """:param language: Tesseracts sprog, fx "dan+eng", når engelsk er valgt."""
         self.src = src
+        self.language = language
         self.dst = searchable_path(src)
         self._cancel = threading.Event()
         self._bridge = _Bridge()
@@ -70,7 +72,7 @@ class PdfOcrJob:
             return not self._cancel.is_set()
 
         try:
-            make_searchable(self.src, self.dst, progress)
+            make_searchable(self.src, self.dst, progress, language=self.language)
             outcome: object = None
         except Cancelled as exc:
             outcome = exc

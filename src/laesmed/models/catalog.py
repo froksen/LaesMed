@@ -24,6 +24,8 @@ class ModelInfo:
     size_mb: int
     source: str  # Piper-stemmenavn eller Hugging Face-repo/faster-whisper-navn
     recommended: bool = False
+    # Sproget (fx "da" eller "en"), eller None for en flersproget talemodel
+    language: str | None = "da"
 
 
 CATALOG: list[ModelInfo] = [
@@ -35,6 +37,15 @@ CATALOG: list[ModelInfo] = [
         63,
         "da_DK-talesyntese-medium",
         recommended=True,
+    ),
+    ModelInfo(
+        "en_GB-alba-medium",
+        Kind.VOICE,
+        "Engelsk stemme",
+        "Læser engelsk tekst op med en britisk stemme.",
+        63,
+        "en_GB-alba-medium",
+        language="en",
     ),
     ModelInfo(
         "dansk-hurtig",
@@ -68,6 +79,7 @@ CATALOG: list[ModelInfo] = [
         "Generel model (også engelsk), svagere på dansk.",
         486,
         "small",
+        language=None,
     ),
     ModelInfo(
         "turbo",
@@ -76,6 +88,7 @@ CATALOG: list[ModelInfo] = [
         "Generel model (også engelsk), langsommere.",
         1621,
         "large-v3-turbo",
+        language=None,
     ),
 ]
 
@@ -86,8 +99,9 @@ def get(model_id: str) -> ModelInfo | None:
     return _BY_ID.get(model_id)
 
 
-def of_kind(kind: Kind) -> list[ModelInfo]:
-    return [m for m in CATALOG if m.kind is kind]
+def of_kind(kind: Kind, languages: tuple[str | None, ...] | None = None) -> list[ModelInfo]:
+    """Modellerne af en slags. languages: kun disse sprog (None i listen = flersproget)."""
+    return [m for m in CATALOG if m.kind is kind and (languages is None or m.language in languages)]
 
 
 def size_text(size_mb: int) -> str:

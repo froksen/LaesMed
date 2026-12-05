@@ -67,7 +67,9 @@ class DictationService:
         tell_user: Callable[[str], None] | None = None,
         use_commands: Callable[[], bool] | None = None,
         read_back: Callable[[str], object] | None = None,
+        language: Callable[[], str] | None = None,
     ) -> None:
+        """:param language: sproget, der dikteres på lige nu (til talte kommandoer)."""
         self._recorder = recorder
         self._transcriber = transcriber
         self._injector = injector
@@ -76,6 +78,7 @@ class DictationService:
         self._tell_user = tell_user
         # Spørges ved hver diktering, så indstillingen virker uden genstart
         self._use_commands = use_commands or (lambda: False)
+        self._language = language or (lambda: "da")
         # Det, diktering har skrevet ind (nyeste sidst), til "slet det sidste"
         self._history: deque[str] = deque(maxlen=HISTORY)
         # Læs den indsatte tekst op. Kaldes hver gang: funktionen afgør selv, om det er
@@ -170,7 +173,7 @@ class DictationService:
 
     def _write_with_commands(self, text: str) -> str:
         """Skriv teksten og udfør kommandoerne. Returnerer den skrevne tekst (til oplæsning)."""
-        pieces = split_commands(text)
+        pieces = split_commands(text, self._language())
         for i, piece in enumerate(pieces):
             if piece.command is None:
                 following = pieces[i + 1].command if i + 1 < len(pieces) else None

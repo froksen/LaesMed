@@ -57,7 +57,12 @@ from laesmed.ui.cards import (
     choice_page,
     use_surface,
 )
-from laesmed.ui.model_manager import NETWORK_HELP, _Downloader, _ModelList
+from laesmed.ui.model_manager import (
+    FIRST_RUN_LANGUAGES,
+    NETWORK_HELP,
+    _Downloader,
+    _ModelList,
+)
 from laesmed.ui.scenes import (
     AutostartScene,
     BothScene,
@@ -342,7 +347,7 @@ class FirstRunDialog(QDialog):
         if self.list is not None:
             self.list.setParent(None)
             self.list.deleteLater()
-        self.list = _ModelList(choose=True, kinds=kinds)
+        self.list = _ModelList(choose=True, kinds=kinds, languages=FIRST_RUN_LANGUAGES)
         self.list.setMinimumHeight(160)
         self._list_holder.addWidget(self.list)
         self._installed = set()
@@ -362,7 +367,7 @@ class FirstRunDialog(QDialog):
                 row.status.setText("✓ Hentet")
             row.check.toggled.connect(self._update_summary)
         # Er der kun én stemme og skal den bruges, kan den ikke fravælges
-        voices = of_kind(Kind.VOICE)
+        voices = of_kind(Kind.VOICE, FIRST_RUN_LANGUAGES)
         if need_voice and len(voices) == 1:
             only = self.list.rows[voices[0].id]
             assert only.check is not None

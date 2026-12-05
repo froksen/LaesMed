@@ -1,4 +1,4 @@
-﻿# Hent Tesseract med dansk sprogmodel til Windows-installeren.
+﻿# Hent Tesseract med dansk og engelsk sprogmodel til Windows-pakken.
 #
 # Hunspell følger ikke længere med: ordlisten til ordforslag bygges på forhånd
 # (scripts/byg_ordliste.py) og ligger i programmet.
@@ -40,12 +40,12 @@ function Copy-WithDlls([string]$exe, [string]$dest) {
 
 if (Test-Path $tools) { Remove-Item -Recurse -Force $tools }
 
-Write-Host "== Tesseract + dansk sprogmodel"
+Write-Host "== Tesseract + dansk og engelsk sprogmodel"
 $tesseract = Join-Path $tools "tesseract"
 Copy-WithDlls "tesseract.exe" $tesseract
 $tessdata = Join-Path $tesseract "tessdata"
 New-Item -ItemType Directory -Force -Path $tessdata | Out-Null
-foreach ($lang in "dan", "osd") {
+foreach ($lang in "dan", "eng", "osd") {
   Invoke-WebRequest -OutFile (Join-Path $tessdata "$lang.traineddata") `
     -Uri "$tessdataUrl/$lang.traineddata"
 }

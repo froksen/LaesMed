@@ -1,5 +1,8 @@
 """Talte kommandoer i diktering: "ny linje", "nyt afsnit" og "slet det sidste".
 
+På engelsk: "new line", "new paragraph" og "delete that". Man siger kommandoerne på
+det sprog, man dikterer på.
+
 Whisper skriver kommandoerne som almindelig tekst, ofte med stort bogstav og
 tegnsætning ("Hej. Ny linje. Hvordan går det?"). Her deles teksten op i stykker
 tekst og kommandoer, så kommandoen udføres og ikke bliver skrevet ind.
@@ -29,6 +32,13 @@ PHRASES: dict[Command, tuple[tuple[str, ...], ...]] = {
     Command.NEW_PARAGRAPH: (("nyt", "afsnit"),),
     Command.DELETE_LAST: (("slet", "det", "sidste"),),
 }
+# Whisper skriver "new line" som to ord, men også som "newline"
+PHRASES_EN: dict[Command, tuple[tuple[str, ...], ...]] = {
+    Command.NEW_LINE: (("new", "line"), ("newline",)),
+    Command.NEW_PARAGRAPH: (("new", "paragraph"),),
+    Command.DELETE_LAST: (("delete", "that"), ("scratch", "that")),
+}
+PHRASES_BY_LANGUAGE = {"da": PHRASES, "en": PHRASES_EN}
 
 # Det, der står ved siden af en kommando, og som hører til den, ikke til teksten:
 # "Hej med dig, ny linje." -> "Hej med dig" + ny linje. Punktum før kommandoen bliver
@@ -47,14 +57,18 @@ class Piece:
     command: Command | None = None
 
 
-def split_commands(text: str) -> list[Piece]:
-    """Del det dikterede op i tekst og kommandoer, i den rækkefølge de blev sagt."""
+def split_commands(text: str, language: str = "da") -> list[Piece]:
+    """Del det dikterede op i tekst og kommandoer, i den rækkefølge de blev sagt.
+
+    :param language: sproget, der dikteres på. Et sprog uden kommandoer giver kun tekst.
+    """
+    phrases = PHRASES_BY_LANGUAGE.get(language, {})
     words = [(m.group().lower(), m.start(), m.end()) for m in _WORD.finditer(text)]
     pieces: list[Piece] = []
     start = 0  # hvor den tekst, der endnu ikke er brugt, begynder
     i = 0
     while i < len(words):
-        found = _command_at(words, i)
+        found = _command_at(words, i, phrases)
         if found is None:
             i += 1
             continue
@@ -69,8 +83,12 @@ def split_commands(text: str) -> list[Piece]:
     return pieces
 
 
-def _command_at(words: list[tuple[str, int, int]], i: int) -> tuple[Command, int] | None:
-    for command, phrases in PHRASES.items():
+def _command_at(
+    words: list[tuple[str, int, int]],
+    i: int,
+    all_phrases: dict[Command, tuple[tuple[str, ...], ...]],
+) -> tuple[Command, int] | None:
+    for command, phrases in all_phrases.items():
         for phrase in phrases:
             if tuple(w for w, _, _ in words[i : i + len(phrase)]) == phrase:
                 return command, len(phrase)

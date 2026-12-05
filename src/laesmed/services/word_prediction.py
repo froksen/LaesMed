@@ -12,6 +12,7 @@ import logging
 import threading
 from pathlib import Path
 
+from laesmed.ordmotor.languages import DANISH, WordLanguage
 from laesmed.ordmotor.lexicon import load_entries
 from laesmed.ordmotor.predictor import Predictor
 
@@ -21,7 +22,15 @@ SAVE_EVERY = 10  # gem egne ord efter så mange nye
 
 
 class WordPredictionService:
-    def __init__(self, lexicon_cache: Path, learned_path: Path, count: int = 5) -> None:
+    def __init__(
+        self,
+        lexicon_cache: Path,
+        learned_path: Path,
+        count: int = 5,
+        language: WordLanguage = DANISH,
+    ) -> None:
+        """:param language: sproget. Hvert sprog har sin egen tjeneste og egne ord."""
+        self.language = language
         self._lexicon_cache = lexicon_cache
         self._learned_path = learned_path
         self._count = count
@@ -34,14 +43,14 @@ class WordPredictionService:
 
     def _load(self) -> None:
         try:
-            entries = load_entries(self._lexicon_cache)
-            predictor = Predictor(entries, self._read_learned())
+            entries = load_entries(self._lexicon_cache, self.language)
+            predictor = Predictor(entries, self._read_learned(), language=self.language)
         except Exception:
             log.exception("Kunne ikke indlæse ordlisten")
             return
         with self._lock:
             self._predictor = predictor
-        log.info("Ordforslag klar")
+        log.info("Ordforslag klar (%s)", self.language.code)
 
     @property
     def ready(self) -> bool:

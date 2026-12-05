@@ -25,6 +25,7 @@ from laesmed.config import (  # noqa: E402
 from laesmed.models.catalog import CATALOG, Kind, of_kind  # noqa: E402
 from laesmed.ui import tray_help  # noqa: E402
 from laesmed.ui.cards import YesNo  # noqa: E402
+from laesmed.ui.model_manager import FIRST_RUN_LANGUAGES  # noqa: E402
 from laesmed.ui.scenes import Scene  # noqa: E402
 from laesmed.ui.welcome import (  # noqa: E402
     PAGE_AUTOSTART,
@@ -40,7 +41,7 @@ from laesmed.ui.welcome import (  # noqa: E402
 )
 from laesmed.ui.welcome import FirstRunDialog as Wizard  # noqa: E402
 
-VOICE = of_kind(Kind.VOICE)[0]
+VOICE = of_kind(Kind.VOICE, FIRST_RUN_LANGUAGES)[0]
 
 
 @pytest.fixture(scope="module")
@@ -331,12 +332,20 @@ def test_all_functions_preselects_recommended(app) -> None:
     assert "312 MB" in dialog.summary.text()
 
 
+def test_first_run_does_not_ask_about_other_languages(app) -> None:
+    """Velkomsten handler om at komme i gang: andre sprog vælges senere med flaget."""
+    dialog = Wizard(FakeStore(), Config())
+    go_to_models(dialog, USAGE_ALL)
+    assert "en_GB-alba-medium" not in dialog.list.rows
+    assert all(dialog.list.rows[i].model.language in ("da", None) for i in dialog.list.rows)
+
+
 def test_read_only_fetches_only_the_voice(app, tmp_path) -> None:
     store = FakeStore()
     cfg = Config()
     dialog = Wizard(store, cfg)
     go_to_models(dialog, USAGE_READ)
-    assert set(dialog.list.rows) == {m.id for m in of_kind(Kind.VOICE)}
+    assert set(dialog.list.rows) == {m.id for m in of_kind(Kind.VOICE, FIRST_RUN_LANGUAGES)}
     finish(dialog)
     assert store.downloaded == [VOICE.id]
     assert saved(tmp_path).usage == USAGE_READ and saved(tmp_path).welcome_done

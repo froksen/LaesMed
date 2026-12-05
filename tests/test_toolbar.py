@@ -46,7 +46,7 @@ class FakeScreen:
     pass
 
 
-def make_tray(view=VIEW_TOOLBAR, icons=None, usage="alt", ui_actions=None):
+def make_tray(view=VIEW_TOOLBAR, icons=None, usage="alt", ui_actions=None, languages=None):
     from laesmed.ui.tray import TrayApp
 
     cfg = Config(usage=usage)
@@ -63,7 +63,7 @@ def make_tray(view=VIEW_TOOLBAR, icons=None, usage="alt", ui_actions=None):
     )
     service, dictation = FakeService(), FakeService()
     actions = {} if ui_actions is None else ui_actions
-    tray = TrayApp(service, dictation, FakeScreen(), actions, hooks, Config().hotkeys)
+    tray = TrayApp(service, dictation, FakeScreen(), actions, hooks, Config().hotkeys, languages)
     tray.set_view(view)
     return tray, service, dictation, hooks
 
@@ -335,3 +335,45 @@ def test_message_is_shown_while_folded(app) -> None:
     tray.show_message("Noget gik galt")
     assert tray.toolbar.message == "Noget gik galt"
     tray.toolbar.hide()
+
+
+# -- sprog -----------------------------------------------------------------------
+class _AllInstalled:
+    def is_installed(self, _model):
+        return True
+
+
+def _languages(cfg=None):
+    from laesmed.services.language import LanguageService
+
+    return LanguageService(cfg or Config(), _AllInstalled(), lambda _c: None)
+
+
+def test_flag_comes_first_in_the_toolbar(app) -> None:
+    tray, *_ = make_tray(languages=_languages())
+    row = tray.toolbar._row
+    widgets = [row.itemAt(i).widget() for i in range(row.count())]
+    buttons = [w for w in widgets if w in tray.toolbar.buttons.values()]
+    assert buttons[0] is tray.toolbar.buttons["sprog"]
+    assert tray.toolbar.buttons["sprog"].toolTip().startswith("Sprog: Dansk")
+
+
+def test_language_menu_is_also_in_the_menu(app) -> None:
+    """Med ikoner ved uret er der ingen knaplinje: sproget vælges i menuen."""
+    tray, *_ = make_tray(view=VIEW_TRAY, languages=_languages())
+    assert "Sprog" in [a.text() for a in tray._menu.actions()]
+
+
+def test_flag_changes_when_the_language_changes(app) -> None:
+    tray, *_ = make_tray(languages=_languages())
+    before = tray.toolbar.buttons["sprog"].icon().pixmap(26).toImage()
+    tray._languages.switch("en")
+    tray._set_language(None)
+    button = tray.toolbar.buttons["sprog"]
+    assert button.toolTip().startswith("Sprog: Engelsk")
+    assert button.icon().pixmap(26).toImage() != before
+
+
+def test_without_languages_there_is_no_flag(app) -> None:
+    tray, *_ = make_tray()
+    assert "sprog" not in tray.toolbar.buttons

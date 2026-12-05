@@ -80,8 +80,11 @@ class TrayApp:
         ui_actions: dict[str, Callable[..., None]] | None = None,
         settings=None,  # noqa: ANN001 - SettingsHooks (importeres først ved brug)
         hotkeys: dict[str, str] | None = None,
+        languages=None,  # noqa: ANN001 - LanguageService: sproget, der læses og skrives på
     ) -> None:
-        """:param hotkeys: de aktive genveje (vises i menuerne), None uden genveje."""
+        """:param hotkeys: de aktive genveje (vises i menuerne), None uden genveje.
+        :param languages: skift sprog med flaget i knaplinjen og under "Sprog" i menuen.
+        """
         from laesmed.ui.shortcuts import shortcut_for, with_shortcut
 
         self._hotkeys = hotkeys
@@ -117,6 +120,15 @@ class TrayApp:
         menu.addAction(self._act_stop)
         self._act_read.setVisible(self._reading)
         self._act_stop.setVisible(self._reading)
+        # Sprog: det, der læses op, dikteres og foreslås ord på (LæsMed selv er på dansk)
+        self._languages = languages
+        self.language_menu = None
+        if languages is not None:
+            from laesmed.ui.language_menu import LanguageMenu
+
+            self.language_menu = LanguageMenu(languages, languages.store, self.show_message)
+            self.language_menu.add_listener(self._set_language)
+            menu.addMenu(self.language_menu.menu)
         menu.addSeparator()
         # Følger PDF-knappen: vises begge eller ingen af dem
         self._act_pdf = QAction("Gør en PDF søgbar …", menu)
@@ -242,6 +254,13 @@ class TrayApp:
         )
         self._read_tip = tooltip_with_key("Læs markeret tekst op", hotkeys, "laes")
         self._stop_tip = tooltip_with_key("Stop oplæsningen", hotkeys, "stop")
+        if self.language_menu is not None:  # flaget står forrest
+            bar.add_menu_button(
+                "sprog",
+                self.language_menu.icon,
+                self.language_menu.tooltip,
+                self.language_menu.menu,
+            )
         bar.add_button("laes", self._icon_idle, self._read_tip, self._service.toggle)
         bar.set_button_visible("laes", self._reading)
         if self.mic is not None:
@@ -376,7 +395,8 @@ class TrayApp:
         src = choose_pdf()
         if src is None:
             return
-        job = PdfOcrJob(src)
+        language = self._languages.ocr_language() if self._languages is not None else "dan"
+        job = PdfOcrJob(src, language=language)
         job.dialog.setWindowIcon(self._icon_idle)
         job.on_done = lambda: self._pdf_jobs.remove(job)
         self._pdf_jobs.append(job)
@@ -492,6 +512,11 @@ class TrayApp:
         self.mic.setIcon(self._mic_icons[state])
         self.mic.setToolTip(MIC_TOOLTIPS[state])
         self.toolbar.set_button("dikter", self._mic_icons[state], self._mic_tips[state])
+
+    def _set_language(self, _lang) -> None:  # noqa: ANN001
+        """Sproget er skiftet: vis det nye flag."""
+        assert self.language_menu is not None
+        self.toolbar.set_button("sprog", self.language_menu.icon, self.language_menu.tooltip)
 
     def _set_speaking(self, speaking: bool) -> None:
         self.tray.setIcon(self._icon_stop if speaking else self._icon_idle)

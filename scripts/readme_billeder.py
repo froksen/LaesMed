@@ -92,10 +92,14 @@ def _hooks():
 
 def make_tray():
     from laesmed.config import VIEW_TOOLBAR, Config
+    from laesmed.services.language import LanguageService
     from laesmed.ui.tray import TrayApp
 
     service = _FakeService()
-    tray = TrayApp(service, _FakeService(), _FakeService(), {}, _hooks(), Config().hotkeys)
+    hooks = _hooks()
+    # Flaget forrest i knaplinjen (dansk valgt)
+    languages = LanguageService(hooks.config, _FakeStore(), lambda _cfg: None)
+    tray = TrayApp(service, _FakeService(), _FakeService(), {}, hooks, Config().hotkeys, languages)
     tray.set_view(VIEW_TOOLBAR)
     tray.toolbar.hide()
     tray.toolbar._shrink()
@@ -271,8 +275,9 @@ class Demo:
         return QRect(place, size)
 
     def _button(self, bar: QRect, index: int) -> QPoint:
-        """Midten af knap nr. index (0 = læs op) i knaplinjen."""
-        button = list(self.tray.toolbar.buttons.values())[index]
+        """Midten af knap nr. index (0 = læs op) i knaplinjen. Flaget tælles ikke med."""
+        buttons = [b for name, b in self.tray.toolbar.buttons.items() if name != "sprog"]
+        button = buttons[index]
         return bar.topLeft() + button.geometry().center() + self.tray.toolbar._frame.pos()
 
     def _bubble(self, p: QPainter, text: str, near: QPoint, color: QColor) -> None:

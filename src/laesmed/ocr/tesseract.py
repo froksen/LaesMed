@@ -1,7 +1,7 @@
-"""Tekstgenkendelse (OCR) med Tesseract og den færdige danske sprogmodel.
+"""Tekstgenkendelse (OCR) med Tesseract og de færdige sprogmodeller (dansk og engelsk).
 
 Kalder tesseract-programmet direkte (ingen ekstra Python-pakker).
-Linux:   sudo dnf install tesseract tesseract-langpack-dan
+Linux:   sudo dnf install tesseract tesseract-langpack-dan tesseract-langpack-eng
 Windows: følger med LæsMed (ellers: winget install UB-Mannheim.TesseractOCR).
 """
 
@@ -21,7 +21,8 @@ _LINE_NOISE = re.compile(r"^[\W_]{1,3}$")  # linjer med kun et par tegn/streger
 
 class TesseractOCR:
     def __init__(self, language: str = "dan") -> None:
-        self._language = language
+        """:param language: Tesseracts sprog, fx "dan" eller "dan+eng". Kan skiftes."""
+        self.language = language
 
     @staticmethod
     def available() -> bool:
@@ -33,7 +34,7 @@ class TesseractOCR:
             raise OcrUnavailable("Tesseract er ikke installeret")
         result = subprocess.run(
             # --psm 6: én blok tekst – passer godt til et udsnit, eleven har markeret
-            [exe, *_tessdata_args(exe), "stdin", "stdout", "-l", self._language, "--psm", "6"],
+            [exe, *_tessdata_args(exe), "stdin", "stdout", "-l", self.language, "--psm", "6"],
             input=png,
             capture_output=True,
             timeout=60,
@@ -44,7 +45,7 @@ class TesseractOCR:
         if result.returncode != 0:
             err = result.stderr.decode("utf-8", errors="replace").strip()
             if "Failed loading language" in err:
-                raise OcrUnavailable(f"Sprogpakken '{self._language}' til Tesseract mangler")
+                raise OcrUnavailable(f"Sprogpakken '{self.language}' til Tesseract mangler")
             raise RuntimeError(f"Tesseract fejlede: {err}")
         return clean_ocr_text(result.stdout.decode("utf-8", errors="replace"))
 

@@ -88,3 +88,77 @@ def danish_key(word: str) -> str:
     for pattern, replacement in _RULES:
         key = pattern.sub(replacement, key)
     return key
+
+
+# -- engelsk ---------------------------------------------------------------
+# En engelsk lydnøgle i samme ånd: skelettet af medlyde, så stavefejl, der lyder ens,
+# får samme nøgle (becos = because, frend = friend, nite = night, fone = phone,
+# skool = school, wos = was). Engelske vokaler staves så forskelligt, at de fjernes
+# (undtagen en vokal først i ordet, som bliver til "a"). Stumme bogstaver (know, write,
+# walk, could, night) og lyde med flere stavemåder (ph/f, c/k/s, tion/shun) gøres ens.
+# Rangeringen bagefter (hyppighed og stavning) vælger mellem ord med samme skelet.
+_EN_RULES: list[tuple[re.Pattern[str], str]] = [
+    (re.compile(p), r)
+    for p, r in [
+        # Stumme bogstaver først i ordet: know, gnome, write, psychology, who
+        (r"^kn", "n"),
+        (r"^gn", "n"),
+        (r"^wr", "r"),
+        (r"^ps", "s"),
+        (r"^wh", "w"),
+        (r"^x", "s"),
+        (r"^chr", "kr"),  # christmas, chrome
+        (r"mb$", "m"),  # climb, thumb
+        # gh: laugh, cough, enough, night, thought, caught, ghost
+        (r"^gh", "g"),
+        (r"augh(?=t)", "o"),
+        (r"ough(?=t)", "o"),
+        (r"augh", "af"),
+        (r"ough$", "uf"),
+        (r"igh", "i"),
+        (r"gh", ""),
+        # Stumt l og w: walk, talk, could, would, should
+        (r"alk", "ok"),
+        (r"ould", "ud"),
+        # Endelser: nation, mission, musician, picture
+        (r"(?:ss|s|t)ion|cian", "shun"),
+        (r"ture", "cher"),
+        (r"(?<=f)t(?=en$)", ""),  # often, soften
+        # Lyde, der skrives med to bogstaver: gemmes som ét tegn, før c og h ændres
+        (r"sch", "sk"),  # school
+        (r"tch", "ç"),
+        (r"ch", "ç"),
+        (r"sh", "š"),
+        (r"th", "þ"),
+        (r"dge|dg", "j"),
+        (r"ph", "f"),
+        (r"ck", "k"),
+        (r"qu?", "kw"),
+        (r"x", "ks"),
+        (r"sc(?=[eiy])", "s"),  # science, scene
+        (r"c(?=[eiy])", "s"),
+        (r"c", "k"),
+        (r"z", "s"),
+        # w og h efter en vokal er en del af vokalen: know/no, saw, oh
+        (r"(?<=[aeiouy])[wh]", ""),
+        (r"(?<=.)h", ""),  # h midt i ordet: ghost, school (sch → sk ovenfor)
+        # y som vokal (happy, they), j-lyd først i ordet (yes)
+        (r"(?<=.)y", "e"),
+    ]
+]
+_EN_NON_LETTERS = re.compile(r"[^a-z]")
+_EN_VOWELS = re.compile(r"[aeiou]+")
+_DOUBLE = re.compile(r"(.)\1+")
+
+
+def english_key(word: str) -> str:
+    """Lydnøgle for et (helt eller delvist) engelsk ord."""
+    # Dobbelte bogstaver slås sammen før vokalerne fjernes: happy = hapy, men mum ≠ my
+    key = _DOUBLE.sub(r"\1", _EN_NON_LETTERS.sub("", word.lower()))
+    for pattern, replacement in _EN_RULES:
+        key = pattern.sub(replacement, key)
+    key = _DOUBLE.sub(r"\1", key)  # fx ck → k i "backk"
+    if not key:
+        return ""
+    first = "a" if key[0] in "aeiou" else key[0]
+    return first + _EN_VOWELS.sub("", key[1:])

@@ -55,6 +55,9 @@ class ReadAloudService:
         use_clipboard_fallback: bool = True,
         nothing_selected_hint: str | None = NOTHING_SELECTED_HINT,
     ) -> None:
+        """:param nothing_selected_hint: læses op, når der ikke er markeret noget. Sæt
+        on_nothing_selected for at give beskeden på en anden måde (fx på skærmen).
+        """
         self._tts = tts
         self._player = player
         self._selection = selection
@@ -63,6 +66,7 @@ class ReadAloudService:
         self._stop = threading.Event()
         self._worker: threading.Thread | None = None
         self._hint = nothing_selected_hint
+        self.on_nothing_selected: Callable[[str], None] | None = None
         self._listeners: list[Callable[[bool], None]] = []
         self._progress_listeners: list[Callable[[ReadingProgress], None]] = []
 
@@ -123,7 +127,9 @@ class ReadAloudService:
             text = self._selection.clipboard_text()
         if not text:
             log.info("Ingen markeret tekst")
-            if self._hint:
+            if self._hint and self.on_nothing_selected is not None:
+                self.on_nothing_selected(self._hint)
+            elif self._hint:
                 self.say(self._hint)
             return False
         return self.say(text, show_text=True)

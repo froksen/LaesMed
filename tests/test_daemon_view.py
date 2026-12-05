@@ -8,6 +8,7 @@ from types import SimpleNamespace  # noqa: E402
 
 from laesmed import daemon  # noqa: E402
 from laesmed.config import VIEW_TOOLBAR, VIEW_TRAY, Config  # noqa: E402
+from laesmed.languages import DANISH  # noqa: E402
 from laesmed.ui import tray as tray_mod  # noqa: E402
 
 
@@ -90,6 +91,26 @@ def test_voice_is_not_loaded_when_not_needed(monkeypatch) -> None:
         raise AssertionError("stemmen må ikke hentes")
 
     monkeypatch.setattr(daemon, "ensure_voice", no_download)
-    tts = daemon._make_tts(Config(usage="diktering", messages="skaerm", speed=1.2))
+    tts = daemon._make_tts(Config(usage="diktering", messages="skaerm", speed=1.2), DANISH)
     assert isinstance(tts, SilentTTS) and tts.speed == 1.2
     assert list(tts.synthesize("hej")) == []
+
+
+def test_messages_shown_on_screen_when_another_language_is_chosen() -> None:
+    """Beskederne er på dansk: den engelske stemme skal ikke læse dem op."""
+    shown, speaker = [], _Speaker()
+    tell = daemon._make_tell_user(Config(language="en"), speaker, {"besked": shown.append})
+    tell("Jeg hørte ikke noget")
+    assert shown == ["Jeg hørte ikke noget"] and speaker.said == []
+
+
+def test_short_messages_follow_the_language() -> None:
+    shown, speaker = [], _Speaker()
+    cfg = Config()
+    tell = daemon._make_tell_user(cfg, speaker, {"besked": shown.append})
+    say = daemon._make_say_message(cfg, speaker, tell)
+    say("Markér noget tekst først.")
+    assert speaker.said == ["Markér noget tekst først."] and shown == []
+    cfg.language = "en"
+    say("Markér noget tekst først.")
+    assert shown == ["Markér noget tekst først."] and len(speaker.said) == 1
