@@ -20,6 +20,7 @@ from PySide6.QtWidgets import (
 )
 
 from laesmed.config import USAGE_ALL, Config
+from laesmed.ui.colors import hint_color, hint_style
 
 # Rækkefølge og forklaring på genvejene (handling i config.toml → hvad den gør)
 GLOBAL_SHORTCUTS: list[tuple[str, str]] = [
@@ -95,7 +96,7 @@ def _key_label(text: str, active: bool = True) -> QLabel:
     """
     label = QLabel(text)
     label.setTextFormat(Qt.TextFormat.PlainText)
-    color = "" if active else " color: gray;"
+    color = "" if active else f" color: {hint_color()};"
     label.setStyleSheet(
         "QLabel { font-weight: bold; border: 1px solid palette(mid); border-radius: 4px;"
         f" padding: 2px 8px; background: palette(base);{color} }}"
@@ -114,7 +115,7 @@ def _grid(rows: list[tuple[str, str, bool]]) -> QWidget:
         grid.addWidget(key_label, row, 0, Qt.AlignmentFlag.AlignLeft)
         info = QLabel(text)
         if not active:
-            info.setStyleSheet("color: gray")
+            info.setStyleSheet(hint_style())
         grid.addWidget(info, row, 1)
     grid.setColumnStretch(1, 1)
     return widget
@@ -149,7 +150,7 @@ class ShortcutsDialog(QDialog):
         col.addWidget(_grid(rows))
         if pointer_off:
             note = QLabel("* Slå »Læs under musen med genveje« til i indstillingerne.")
-            note.setStyleSheet("color: gray")
+            note.setStyleSheet(hint_style())
             col.addWidget(note)
         layout.addWidget(box)
 
@@ -183,7 +184,7 @@ class ShortcutsDialog(QDialog):
         layout.addWidget(box)
 
         help_label = QLabel(change_help())
-        help_label.setStyleSheet("color: gray")
+        help_label.setStyleSheet(hint_style())
         layout.addWidget(help_label)
 
         buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Close)

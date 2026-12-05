@@ -28,6 +28,8 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from laesmed.ui.colors import hint_style
+
 YES_COLOR = "#2f855a"  # grøn
 NO_COLOR = "#6b7280"  # neutral grå: nej er ikke en fejl
 
@@ -95,7 +97,7 @@ def big_label(
     font.setBold(bold)
     label.setFont(font)
     if gray:
-        label.setStyleSheet("color: gray")
+        label.setStyleSheet(hint_style())
     return label
 
 

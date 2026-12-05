@@ -24,6 +24,7 @@ from PySide6.QtWidgets import (
 )
 
 from laesmed.config import Config
+from laesmed.ui.colors import hint_color
 from laesmed.ui.feedback import MENU_TITLE, feedback_menu
 
 HOMEPAGE = "https://github.com/froksen/LaesMed"
@@ -269,7 +270,7 @@ def credits_html() -> str:
         for p in projects:
             parts.append(
                 f'<li><a href="{e(p.url)}"><b>{e(p.name)}</b></a>: {e(p.what)}'
-                f' <span style="color:gray">({e(p.license)})</span></li>'
+                f' <span style="color:{hint_color()}">({e(p.license)})</span></li>'
             )
         parts.append("</ul>")
     parts.append(
