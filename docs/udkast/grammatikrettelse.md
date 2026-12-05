@@ -1,0 +1,164 @@
+# Udkast: Ret teksten (komma, nutids-r m.m.)
+
+*Udkast december 2026. Der er ikke skrevet kode endnu. Planen skal godkendes først.*
+
+LæsMed finder typiske grammatiske fejl i en tekst, fx manglende komma og fejl med
+nutids-r. Man kan arbejde på tre måder, alt efter om man vil have det gjort hurtigt
+eller vil arbejde i detaljen:
+
+| Måde | Til hvem | Hvad sker der |
+|---|---|---|
+| **Ret automatisk** | Den, der vil have det gjort hurtigt | De sikre fejl rettes med det samme. En kort besked fortæller, hvad der blev rettet, med knappen **Fortryd** |
+| **Én ad gangen** | Den, der vil arbejde i detaljen (og lære af det) | Hver fejl vises og læses op med en kort forklaring. Man vælger **Ret** eller **Lad være** |
+| **Godkend alle** | Den, der vil se rettelserne, men ikke klikke på hver | En liste over alle rettelser med flueben. **Ret alle** retter dem, der har flueben |
+
+Alt sker på computeren uden internet, med LæsMeds egne regler (ingen AI-model).
+
+## Hvor man finder det
+
+1. **En knap i knaplinjen: Ret teksten.** Markér tekst i et hvilket som helst program,
+   og klik. LæsMed læser den markerede tekst, finder fejlene og skriver den rettede
+   tekst tilbage i stedet for den markerede. Med *Ret automatisk* sker det med det
+   samme. Ellers åbner vinduet herunder først.
+2. **Et vindue: Ret en tekst …** (under ⋯ i knaplinjen). Man indsætter eller skriver en
+   tekst i vinduet, retter den der og trykker **Kopiér**. Det virker også i programmer,
+   hvor LæsMed ikke kan læse eller skrive den markerede tekst.
+
+### Skitser
+
+**Vinduet, én ad gangen.** Fejlene er understreget i teksten. Den, man arbejder med, er
+fremhævet. Forslaget læses op, når det vises.
+
+```
+┌ Ret teksten ──────────────────────────────────────────── 1 af 3 ┐
+│                                                                  │
+│  Jeg vil gerne lærer at spille guitar. Når jeg kommer hjem       │
+│                ‾‾‾‾‾                                             │
+│  øver jeg men min lillebror larmer altid.                        │
+│                                                                  │
+│ ┌──────────────────────────────────────────────────────────────┐ │
+│ │ Nutids-r                                              🔊     │ │
+│ │ lærer  →  lære                                               │ │
+│ │ Efter "vil" skal udsagnsordet stå i navneform (uden r).      │ │
+│ │                                                              │ │
+│ │   [ Ret ]   [ Lad være ]                [ Ret alle 3 ]       │ │
+│ └──────────────────────────────────────────────────────────────┘ │
+│                                         [ Kopiér ]  [ Færdig ]   │
+└──────────────────────────────────────────────────────────────────┘
+```
+
+**Vinduet, godkend alle.**
+
+```
+┌ Ret teksten ─────────────────────────────────────────────────────┐
+│  ☑  lærer → lære             Nutids-r efter "vil"          🔊    │
+│  ☑  hjem øver → hjem, øver   Komma efter "Når jeg kommer hjem" 🔊│
+│  ☑  øver jeg men → jeg, men  Komma før "men"               🔊    │
+│                                                                  │
+│                              [ Ret de valgte (3) ]  [ Annullér ] │
+└──────────────────────────────────────────────────────────────────┘
+```
+
+**Ret automatisk.** Ingen vindue. En besked i knaplinjen (eller ved uret):
+
+```
+┌──────────────────────────────────────────────┐
+│ ✓ Rettede 3 ting: lærer → lære, 2 kommaer    │
+│   [ Fortryd ]  [ Vis ]                       │
+└──────────────────────────────────────────────┘
+```
+
+Usikre fejl rettes aldrig automatisk. Findes der også usikre fejl, står der fx
+"… og 1 ting, du selv skal se på [Vis]".
+
+## Hvilke fejl (første udgave)
+
+Hver regel har en sikkerhed. Kun **sikre** regler må rette automatisk. De andre vises
+kun som forslag.
+
+| Fejl | Eksempel | Regel | Sikkerhed |
+|---|---|---|---|
+| Nutids-r efter mådesudsagnsord | *jeg vil **lærer*** → lære | Efter kan, vil, skal, må, bør, tør, gider står navneform | Sikker |
+| Nutids-r efter "for at" / "om at" | *for at **spiser*** → spise | Efter "for at", "om at", "uden at" står navneform | Sikker |
+| Manglende nutids-r | *jeg **spise** nu* → spiser | Grundled + navneform uden mådesudsagnsord foran | Forslag |
+| Komma før "men" | *hjem **men** jeg* → hjem, men | Altid komma før "men" mellem to sætninger | Sikker |
+| Komma efter ledsætning først | *Når jeg kommer hjem **øver** jeg* → hjem, øver | Sætningen begynder med når/hvis/fordi/selvom/da, og to udsagnsord mødes | Forslag |
+| Startkomma | *Jeg tror**,** at …* | Kun hvis man har valgt at skrive med startkomma | Forslag |
+| Stort bogstav | *. **jeg** kom* → Jeg | Efter punktum, spørgsmålstegn og udråbstegn | Sikker |
+| Dobbelt ord | *det **det*** | To ens ord efter hinanden (undtagen fx "at at" i nogle sætninger) | Forslag |
+
+**Senere** (kun forslag): nogle/nogen, ligge/lægge, hjem/hjemme, de/dem og -ende/-ene
+(*grinende/grinene*). De er svære at afgøre sikkert og skal testes grundigt først.
+
+### Komma
+
+Begge kommasystemer er rigtige på dansk: med og uden startkomma (komma før en ledsætning).
+LæsMed retter som standard **uden startkomma** og sætter kun de kommaer, der skal være
+i begge systemer (fx før "men" og efter en ledsætning først i sætningen). Den, der vil
+skrive med startkomma, slår det til i indstillingerne.
+
+### Hvordan LæsMed kender ordene
+
+LæsMed skal vide, om et ord er et udsagnsord, og hvilken form det står i (lære, lærer,
+lærte). Det tages fra den danske Hunspell-ordbog, som ordforslagene allerede bruger
+(Stavekontrolden.dk). Listen bygges på forhånd og følger med programmet ligesom
+ordlisten. Der skal ikke hentes noget.
+
+Nogle ord er både udsagnsord og navneord ("min **lærer**", "jeg **lærer**"). Derfor
+retter reglerne kun, hvor sætningen afgør det (efter "vil", "for at" osv.).
+
+## Indstillinger
+
+Under fanen **Skriv**, i samme udtryk som de andre indstillinger (en lille animation og
+Ja eller Nej):
+
+- **Ret teksten**: Nej (standard) / Ja. Viser knappen i knaplinjen og menupunktet.
+- **Når jeg retter**: Ret automatisk / Én ad gangen (standard) / Godkend alle.
+- **Komma**: Uden startkomma (standard) / Med startkomma.
+
+Velkomstguiden spørger ikke om det.
+
+## Sprog
+
+Første udgave er kun på dansk. Er engelsk valgt med flaget, er knappen grå med
+forklaringen "Ret teksten virker kun på dansk indtil videre".
+
+## Sådan testes det
+
+- En samling typiske elevsætninger med og uden fejl
+  (`tests/grammatik/korpus.tsv`: sætning, tabulator, rettet sætning), ligesom
+  `fejlkorpus.tsv` for ordforslag.
+- To tal for hver regel: hvor mange fejl den finder, og hvor ofte den tager fejl.
+- En regel må kun være **sikker** (rette automatisk), hvis den aldrig tager fejl i
+  samlingen. Rigtige elevtekster gør samlingen bedre.
+
+## Teknik (kort)
+
+- `ordmotor/grammatik/`: deler teksten i sætninger og ord, og hver regel er en lille
+  funktion, der giver rettelser: (start, slut, ny tekst, forklaring, sikkerhed).
+- Ordformer (udsagnsord: navneform, nutid, datid) bygges på forhånd af et script med
+  Hunspell, ligesom ordlisten (`scripts/byg_ordliste.py`).
+- Den markerede tekst læses som ved *Læs op*. Den rettede tekst skrives tilbage med
+  samme tekstindsætter som diktering. Den markerede tekst bliver erstattet, når der
+  skrives. **Fortryd** skriver den oprindelige tekst tilbage.
+- Lange tekster skrives langsomt tegn for tegn. Skal undersøges: indsæt via
+  udklipsholderen, som lægges tilbage bagefter (som læs op gør på Windows).
+- Vinduet bruger samme kort og knapper som indstillingerne (`ui/cards.py`).
+
+## Trin
+
+1. **Reglerne og testsamlingen** (ingen brugerflade). Måle, hvor godt det virker.
+2. **Vinduet "Ret en tekst …"**: indsæt, ret én ad gangen eller alle, kopiér.
+3. **Knappen i knaplinjen**: ret den markerede tekst og skriv den tilbage.
+4. **Ret automatisk** med Fortryd.
+5. Flere fejltyper (nogle/nogen, ligge/lægge …) som forslag.
+
+Hvert trin er sin egen PR.
+
+## Åbne spørgsmål
+
+1. Skal **Ret automatisk** også kunne ske af sig selv ved punktum, mens man skriver
+   (ligesom "læs sætningen ved punktum")? Det kræver IBus/tastaturovervågning.
+2. Skal standarden være *Én ad gangen* eller *Godkend alle*?
+3. Er "uden startkomma" den rigtige standard for jeres elever?
+4. Navn og farve på knappen: "Ret teksten", fx en rød pen?
