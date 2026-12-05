@@ -52,7 +52,7 @@ PROJECTS: list[tuple[str, list[Project]]] = [
         [
             Project(
                 "Piper",
-                "læser teksten op med en dansk stemme",
+                "læser teksten op med en dansk eller engelsk stemme",
                 "GPL-3.0",
                 "https://github.com/OHF-Voice/piper1-gpl",
             ),
@@ -60,6 +60,12 @@ PROJECTS: list[tuple[str, list[Project]]] = [
                 "Stemmen da_DK-talesyntese",
                 "den danske stemme til Piper",
                 "CC0, træningsdata",
+                "https://huggingface.co/rhasspy/piper-voices",
+            ),
+            Project(
+                "Stemmen en_GB-alba",
+                "den engelske (britiske) stemme til Piper",
+                "CC BY 4.0, træningsdata",
                 "https://huggingface.co/rhasspy/piper-voices",
             ),
             Project(
@@ -125,6 +131,12 @@ PROJECTS: list[tuple[str, list[Project]]] = [
                 "de rigtige danske ord",
                 "GPL-2.0+ / LGPL-2.1+ / MPL-1.1",
                 "https://stavekontrolden.dk",
+            ),
+            Project(
+                "Den britiske engelske ordbog fra LibreOffice",
+                "de rigtige engelske ord (britisk stavning)",
+                "LGPL",
+                "https://github.com/LibreOffice/dictionaries",
             ),
             Project(
                 "Hunspell",

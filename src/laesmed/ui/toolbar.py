@@ -211,6 +211,18 @@ class Toolbar(QWidget):
         self._wanted[name] = True
         return button
 
+    def add_menu_button(self, name: str, icon: QIcon, tooltip: str, menu: QMenu) -> QToolButton:
+        """En knap, der viser en menu, når man klikker (fx flaget, der vælger sprog)."""
+        button = self._make_button("", tooltip)
+        button.setIcon(icon)
+        button.setMenu(menu)
+        button.setPopupMode(QToolButton.ToolButtonPopupMode.InstantPopup)
+        button.setStyleSheet("QToolButton::menu-indicator { image: none; }")
+        self._row.insertWidget(1 + len(self.buttons), button)  # efter håndtaget
+        self.buttons[name] = button
+        self._wanted[name] = True
+        return button
+
     def set_button(self, name: str, icon: QIcon, tooltip: str) -> None:
         """Skift ikon og forklaring, fx højttaler → stop under oplæsning."""
         button = self.buttons.get(name)

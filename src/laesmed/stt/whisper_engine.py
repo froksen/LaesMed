@@ -30,6 +30,19 @@ class WhisperEngine:
         self._model = None
         self._lock = threading.Lock()
 
+    @property
+    def language(self) -> str:
+        return self._language
+
+    def switch(self, model: str, language: str) -> None:
+        """Skift sprog (og evt. talemodel). En ny model indlæses ved næste brug."""
+        with self._lock:
+            self._language = language
+            if model != self._model_name:
+                log.info("Skifter talegenkendelse til %s", model)
+                self._model_name = model
+                self._model = None
+
     def preload(self) -> None:
         """Indlæs (og evt. hent) modellen, så første diktering går hurtigt."""
         self._get_model()

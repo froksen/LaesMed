@@ -1,8 +1,8 @@
 name: Ordliste
 
-# Bygger ordlisten til ordforslag (src/laesmed/ordmotor/data/ordliste.json) med
-# Hunspell og den danske ordbog fra LibreOffice (samme som Windows fik før).
-# Hent artefaktet "ordliste", læg filen i repoet, og commit den.
+# Bygger ordlisterne til ordforslag (src/laesmed/ordmotor/data/ordliste*.json) med
+# Hunspell og ordbøgerne fra LibreOffice: dansk og britisk engelsk.
+# Hent artefaktet "ordliste", læg filerne i repoet, og commit dem.
 on:
   workflow_dispatch:
   push:
@@ -17,14 +17,15 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v6
-      - name: Hunspell og den danske ordbog
+      - name: Hunspell og ordbøgerne (dansk og britisk engelsk)
         run: |
           sudo apt-get update -q
           sudo apt-get install -y -q hunspell
           mkdir -p "$RUNNER_TEMP/ordbog"
+          base=https://raw.githubusercontent.com/LibreOffice/dictionaries/master
           for ext in aff dic; do
-            curl -fsSL -o "$RUNNER_TEMP/ordbog/da_DK.$ext" \
-              "https://raw.githubusercontent.com/LibreOffice/dictionaries/master/da_DK/da_DK.$ext"
+            curl -fsSL -o "$RUNNER_TEMP/ordbog/da_DK.$ext" "$base/da_DK/da_DK.$ext"
+            curl -fsSL -o "$RUNNER_TEMP/ordbog/en_GB.$ext" "$base/en/en_GB.$ext"
           done
           echo "DICPATH=$RUNNER_TEMP/ordbog" >> "$GITHUB_ENV"
       - run: uv sync
@@ -34,4 +35,4 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: ordliste
-          path: src/laesmed/ordmotor/data/ordliste.json
+          path: src/laesmed/ordmotor/data/ordliste*.json

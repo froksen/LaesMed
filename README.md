@@ -6,7 +6,9 @@
 > on Fedora Linux with KDE Plasma (Wayland). It reads selected text aloud with a natural Danish
 > voice, turns speech into text, reads text from any part of the screen (OCR), and offers
 > word suggestions while typing – including for phonetic misspellings such as
-> *"sgole" → "skole"*. Everything runs offline on the computer, using only ready-made,
+> *"sgole" → "skole"*. A flag on the toolbar switches to English: a British voice,
+> English dictation and English word suggestions (the program itself stays in Danish).
+> Everything runs offline on the computer, using only ready-made,
 > openly licensed models and word lists. It is designed to be simple: one click per
 > function, few words, and small animations in the welcome guide and the settings that
 > show what each choice does. On Windows, the recommended way to install it is from the
@@ -28,8 +30,9 @@ læse og skrive på dansk, fx elever og voksne med ordblindhed. Det kører på
 ## Indhold
 
 - [Funktioner](#funktioner)
-  - [Knaplinjen](#knaplinjen) · [Ordforslag](#ordforslag) · [Læs under musen](#læs-under-musen) ·
-    [Gør en PDF søgbar](#gør-en-pdf-søgbar) · [Indstillinger](#indstillinger)
+  - [Knaplinjen](#knaplinjen) · [Sprog](#sprog) · [Ordforslag](#ordforslag) ·
+    [Læs under musen](#læs-under-musen) · [Gør en PDF søgbar](#gør-en-pdf-søgbar) ·
+    [Indstillinger](#indstillinger)
 - [Installation](#installation): [Windows](#windows) · [Fedora KDE](#fedora-kde)
 - [Første start](#første-start)
 - [Kommandoer](#kommandoer)
@@ -58,10 +61,11 @@ læse og skrive på dansk, fx elever og voksne med ordblindhed. Det kører på
 | 🗣️ | **Læs mens du skriver** | Ordet læses op ved mellemrum og/eller sætningen ved punktum (slås til i indstillingerne) |
 | 🖱️ | **Læs ved markering** | Dobbeltklik på et ord, og det læses op. Trippelklik læser linjen eller afsnittet (slås til i indstillingerne) |
 | 📄 | **Gør en PDF søgbar** | Klik på den **orange knap**, og vælg en scannet PDF. Der kommer en kopi, hvor teksten kan markeres og læses op. Den gamle PDF bliver ikke ændret |
+| 🇬🇧 | **Engelsk** | Klik på **flaget** forrest i knaplinjen, og vælg *Engelsk*. Så læser LæsMed op med en britisk stemme, dikterer på engelsk og giver engelske ordforslag. Se [Sprog](#sprog) |
 
 ### Knaplinjen
 
-![Knaplinjen: læs op (blå), diktering (grøn), læs fra skærmen (lilla), gør en PDF søgbar (orange), menuen ⋯ og fold ind ‹](docs/billeder/knaplinje.png)
+![Knaplinjen: sprog (flaget), læs op (blå), diktering (grøn), læs fra skærmen (lilla), gør en PDF søgbar (orange), menuen ⋯ og fold ind ‹](docs/billeder/knaplinje.png)
 
 Knapperne ligger i en lille knaplinje nederst til højre på skærmen, lige over
 opgavelinjen. Træk i prikkerne (⠿) for at flytte den, og klik på **‹** for at folde den
@@ -70,6 +74,28 @@ og linjen starter altid nederst til højre. Under
 **⋯** ligger indstillinger, genveje og Luk. Når knaplinjen bruges, viser LæsMed intet
 ved uret. Foretrækker man et ikon for hver funktion
 ved uret, vælges det i indstillingerne under **Knapper**.
+
+### Sprog
+
+LæsMed kan læse op, diktere og give ordforslag på **dansk** og **engelsk**. Selve
+LæsMed (menuer, knapper og beskeder) er altid på dansk.
+
+- Flaget forrest i knaplinjen viser sproget. Klik på det, og vælg et andet sprog. Med
+  ikoner ved uret ligger det samme valg under **Sprog** i menuen
+- Første gang man vælger engelsk, spørger LæsMed, om den engelske stemme og
+  talegenkendelsen skal hentes (ca. 550 MB). Det sker én gang, og bagefter virker det
+  uden internet. Bruger man allerede en flersproget talemodel, skal den ikke hentes igen
+- **På engelsk** læser en britisk stemme op, og diktering og ordforslag er på engelsk.
+  Ordforslag forstår også engelsk stavet efter lyden (*becos* → because, *frend* →
+  friend, *nite* → night) og bruger britisk stavning (colour, favourite). Talte
+  kommandoer hedder *"new line"*, *"new paragraph"* og *"delete that"*. Læs fra skærmen
+  og søgbare PDF'er kender både engelske og danske ord
+- Beskeder som "Jeg hørte ikke noget" er på dansk. Mens engelsk er valgt, vises de på
+  skærmen i stedet for at blive læst op
+- Sproget huskes, til man skifter igen. Velkomstguiden spørger ikke om sprog: den
+  handler om at komme hurtigt i gang på dansk
+
+Flere sprog kan tilføjes senere: se `src/laesmed/languages.py`.
 
 ### Ordforslag
 
@@ -285,12 +311,15 @@ trænes eller konverteres ikke egne modeller. Vedligeholdet ligger på selve pro
 | Til | Kilde | Licens |
 |---|---|---|
 | Oplæsning | [Piper](https://github.com/OHF-Voice/piper1-gpl) med stemmen `da_DK-talesyntese-medium` | GPL-3.0 (Piper) / CC0 (stemmens træningsdata) |
+| Oplæsning på engelsk | Piper med den britiske stemme `en_GB-alba-medium` | CC BY 4.0 (stemmens træningsdata) |
 | Diktering (standard) | [faster-whisper](https://github.com/SYSTRAN/faster-whisper) (MIT) med [`lucasw89/whisper-small-danish-ct2-int8`](https://huggingface.co/lucasw89/whisper-small-danish-ct2-int8) (dansk udgave af Whisper small) | MIT |
 | Diktering (valgfrit) | [`q-henric/whisper-large-v3-turbo-danish-ct2`](https://huggingface.co/q-henric/whisper-large-v3-turbo-danish-ct2), CoRal [røst-v3](https://huggingface.co/pluttodk/roest-v3-whisper-1.5b-ct2), OpenAI Whisper small/turbo | MIT / OpenRAIL |
+| Diktering på engelsk | OpenAI Whisper small (flersproget), eller den flersprogede model, der allerede er valgt | MIT |
 | Tekst fra skærmen og søgbare PDF'er | [Tesseract](https://github.com/tesseract-ocr/tesseract) med den danske sprogpakke | Apache-2.0 |
 | Læse og samle PDF'er | [pypdfium2](https://github.com/pypdfium2-team/pypdfium2) med PDFium | Apache-2.0 / BSD-3-Clause |
 | Ordforslag – hyppighed | [wordfreq](https://github.com/rspeer/wordfreq) (dansk) | Apache-2.0 (kode) / CC-BY-SA-4.0 (data) |
 | Ordforslag – ordbog | Den danske Hunspell-ordbog fra [Stavekontrolden.dk](https://stavekontrolden.dk) | GPL-2.0+ / LGPL-2.1+ / MPL-1.1 |
+| Ordforslag på engelsk | wordfreq (engelsk) og den britiske Hunspell-ordbog fra [LibreOffice](https://github.com/LibreOffice/dictionaries) | Apache-2.0 / CC-BY-SA-4.0 / LGPL |
 
 Modellerne er samlet i et katalog ([`models/catalog.py`](src/laesmed/models/catalog.py))
 og hentes af programmet selv – de er ikke pakket med i repoet, RPM'en eller Store-pakken.
@@ -310,7 +339,7 @@ Windows og Linux, og den kan senere genbruges på macOS.
 src/laesmed/
 ├── services/       funktionerne: læs op, diktering, læs fra skærmen, ordforslag
 ├── models/       katalog over sprogmodeller + hent/slet
-├── ordmotor/       ordforslag: ordliste, danske lydregler, rangering
+├── ordmotor/       ordforslag: ordlister, danske og engelske lydregler, rangering
 ├── tts/            oplæsning (Piper)
 ├── stt/            talegenkendelse (faster-whisper)
 ├── ocr/            tekstgenkendelse (Tesseract), søgbare PDF'er
@@ -322,6 +351,7 @@ src/laesmed/
 │   ├── linux/      Fedora KDE (Wayland): xdg-desktop-portal, KWin, IBus, wl-clipboard
 │   ├── windows/    Win32 via ctypes: genveje, UI Automation, SendInput, tastaturovervågning
 │   └── macos/      (senere)
+├── languages.py    sprogene (dansk og engelsk): stemme, talemodel, OCR og ordforslag
 ├── ipc.py          lokal forbindelse mellem kommandoer, IBus og tjenesten
 ├── daemon.py       baggrundstjenesten
 └── cli.py          kommandolinjen
@@ -343,7 +373,7 @@ testes på alle systemer.
 Kør fra kildekoden på Fedora KDE:
 
 ```bash
-sudo dnf install wl-clipboard portaudio tesseract tesseract-langpack-dan ibus at-spi2-core
+sudo dnf install wl-clipboard portaudio tesseract tesseract-langpack-dan tesseract-langpack-eng ibus at-spi2-core
 pip install --user uv
 git clone https://github.com/froksen/LaesMed.git laesmed && cd laesmed
 uv sync
@@ -396,6 +426,7 @@ uv run --with pillow python scripts/readme_billeder.py   # gemmer i docs/billede
 
 **Hjælp med ordforslag:** Den bedste måde at gøre ordforslagene bedre på er rigtige
 stavefejl fra elever. Tilføj dem til [`tests/ordmotor/fejlkorpus.tsv`](tests/ordmotor/fejlkorpus.tsv)
+eller den engelske [`tests/ordmotor/fejlkorpus_en.tsv`](tests/ordmotor/fejlkorpus_en.tsv)
 (det skrevne, tabulator, det rigtige ord) – testen viser, hvilke der ikke bliver fanget.
 
 ## Status
@@ -406,6 +437,7 @@ har de samme funktioner, og testene kører automatisk på begge styresystemer ve
 
 - [x] Læs op, diktering, læs fra skærmen, gør en PDF søgbar
 - [x] Ordforslag med lydret stavning, læs mens du skriver
+- [x] Engelsk: oplæsning, diktering og ordforslag (skift med flaget)
 - [x] Læs ved markering og læs under musen
 - [x] Velkomstguide: én ting ad gangen med store valg og små animationer, og kun de
   nødvendige sprogmodeller

@@ -24,6 +24,8 @@ Requires:       wl-clipboard
 Requires:       portaudio
 Requires:       tesseract
 Requires:       tesseract-langpack-dan
+# Læs fra skærmen og søgbare PDF'er, når engelsk er valgt
+Requires:       tesseract-langpack-eng
 Requires:       ibus
 Requires:       ibus-panel
 Requires:       python3-gobject

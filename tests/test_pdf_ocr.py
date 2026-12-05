@@ -214,7 +214,9 @@ def test_job_saves_next_to_original_and_tells(app, tmp_path, monkeypatch):
 
     src = make_pdf(tmp_path / "Opgave.pdf", [("scannet", SCANNED_TEXT)])
     real = pdf_ocr.make_searchable
-    monkeypatch.setattr(pdf_ocr, "make_searchable", lambda s, d, p: real(s, d, p, fake_ocr([])))
+    monkeypatch.setattr(
+        pdf_ocr, "make_searchable", lambda s, d, p, **_: real(s, d, p, fake_ocr([]))
+    )
     job = _run_job(pdf_ocr.PdfOcrJob(src))
     assert job.result is None
     assert (tmp_path / "Opgave (søgbar).pdf").is_file()
@@ -240,7 +242,7 @@ def test_job_stop_button_cancels(app, tmp_path, monkeypatch):
     real = pdf_ocr.make_searchable
     job = pdf_ocr.PdfOcrJob(src)
 
-    def press_stop_first(s, d, p):
+    def press_stop_first(s, d, p, **_):
         def ocr(image, out, dpi):
             job._cancel.set()  # som når eleven trykker Stop
             fake_ocr([])(image, out, dpi)
@@ -263,7 +265,9 @@ def test_after_ocr_asks_what_to_open(app, tmp_path, monkeypatch, button, opened)
 
     src = make_pdf(tmp_path / "Opgave.pdf", [("scannet", SCANNED_TEXT)])
     real = pdf_ocr.make_searchable
-    monkeypatch.setattr(pdf_ocr, "make_searchable", lambda s, d, p: real(s, d, p, fake_ocr([])))
+    monkeypatch.setattr(
+        pdf_ocr, "make_searchable", lambda s, d, p, **_: real(s, d, p, fake_ocr([]))
+    )
     urls = []
     monkeypatch.setattr(pdf_ocr.QDesktopServices, "openUrl", lambda url: urls.append(url))
     job = _run_job(pdf_ocr.PdfOcrJob(src))

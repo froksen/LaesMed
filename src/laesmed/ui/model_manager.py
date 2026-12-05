@@ -102,8 +102,19 @@ class _ModelRow(QFrame):
         grid.setColumnStretch(1, 1)
 
 
+# Velkomstguiden viser kun dansk og de flersprogede modeller. Andre sprog hentes, når man
+# skifter sprog med flaget, eller under Indstillinger → Sprogmodeller.
+FIRST_RUN_LANGUAGES: tuple[str | None, ...] = ("da", None)
+
+
 class _ModelList(QScrollArea):
-    def __init__(self, choose: bool, kinds: list[Kind] | None = None) -> None:
+    def __init__(
+        self,
+        choose: bool,
+        kinds: list[Kind] | None = None,
+        languages: tuple[str | None, ...] | None = None,
+    ) -> None:
+        """:param languages: kun modeller på disse sprog (None i listen = flersprogede)."""
         super().__init__()
         self.setWidgetResizable(True)
         self.setFrameShape(QFrame.Shape.NoFrame)
@@ -116,7 +127,7 @@ class _ModelList(QScrollArea):
             note = QLabel(explanation)
             note.setStyleSheet("color: gray")
             col.addWidget(note)
-            for model in of_kind(kind):
+            for model in of_kind(kind, languages):
                 row = _ModelRow(model, choose)
                 self.rows[model.id] = row
                 col.addWidget(row)
@@ -172,9 +183,14 @@ class ModelManagerDialog(QDialog):
             self._refresh(model_row)
 
     def _in_use(self, model: ModelInfo) -> bool:
+        """Bruges modellen nu (på dansk eller på det valgte sprog)? Så kan den ikke slettes."""
+        from laesmed.languages import get_language, speech_model_for, voice_for
+
+        lang = get_language(self._cfg.language)
         if model.kind is Kind.VOICE:
-            return model.source == self._cfg.voice
-        return model.id == self._cfg.dictation_model and self._cfg.dictation_enabled
+            return model.source in (self._cfg.voice, voice_for(lang, self._cfg.voice))
+        chosen = (self._cfg.dictation_model, speech_model_for(lang, self._cfg.dictation_model))
+        return model.id in chosen and self._cfg.dictation_enabled
 
     def _refresh(self, row: _ModelRow) -> None:
         assert row.button is not None

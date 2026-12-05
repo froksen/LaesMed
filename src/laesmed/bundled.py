@@ -2,7 +2,7 @@
 
 Installeren lægger dem i en tools-mappe ved siden af LaesMed.exe:
 
-    tools\\tesseract\\tesseract.exe + tessdata\\dan.traineddata
+    tools\\tesseract\\tesseract.exe + tessdata\\dan.traineddata og eng.traineddata
 
 Hunspell følger ikke længere med: ordlisten til ordforslag er bygget på forhånd.
 Ældre installationer kan stadig have tools\\hunspell, og den bruges så, hvis

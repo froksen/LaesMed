@@ -41,7 +41,7 @@ jobs:
           $dest = Join-Path $env:RUNNER_TEMP "zip-test"
           Expand-Archive $zip.FullName -DestinationPath $dest
           $exe = Join-Path $dest "LaesMed\LaesMed.exe"
-          foreach ($file in "LaesMed.exe", "tools\tesseract\tesseract.exe", "_internal\laesmed\ordmotor\data\ordliste.json") {
+          foreach ($file in "LaesMed.exe", "tools\tesseract\tesseract.exe", "tools\tesseract\tessdata\eng.traineddata", "_internal\laesmed\ordmotor\data\ordliste.json", "_internal\laesmed\ordmotor\data\ordliste_en.json") {
             if (-not (Test-Path (Join-Path $dest "LaesMed\$file"))) { throw "$file mangler i zip-filen" }
           }
           $proc = Start-Process $exe -ArgumentList "--help" -PassThru -Wait
