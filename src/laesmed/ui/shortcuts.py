@@ -87,12 +87,18 @@ def change_help() -> str:
     return "Genvejene ændres i Systemindstillinger → Tastaturgenveje → LæsMed."
 
 
-def _key_label(text: str) -> QLabel:
+def _key_label(text: str, active: bool = True) -> QLabel:
+    """En tast. Er genvejen slået fra, er den grå, men kan stadig læses.
+
+    Ikke setEnabled(False): Qt's farve til det, der er slået fra, er så lys, at teksten
+    næsten forsvinder (kontrast 2:1). Grå som forklaringen ved siden af giver ca. 4:1.
+    """
     label = QLabel(text)
     label.setTextFormat(Qt.TextFormat.PlainText)
+    color = "" if active else " color: gray;"
     label.setStyleSheet(
         "QLabel { font-weight: bold; border: 1px solid palette(mid); border-radius: 4px;"
-        " padding: 2px 8px; background: palette(base); }"
+        f" padding: 2px 8px; background: palette(base);{color} }}"
     )
     return label
 
@@ -104,12 +110,11 @@ def _grid(rows: list[tuple[str, str, bool]]) -> QWidget:
     grid.setContentsMargins(0, 0, 0, 0)
     grid.setHorizontalSpacing(12)
     for row, (key, text, active) in enumerate(rows):
-        key_label = _key_label(key)
+        key_label = _key_label(key, active)
         grid.addWidget(key_label, row, 0, Qt.AlignmentFlag.AlignLeft)
         info = QLabel(text)
         if not active:
             info.setStyleSheet("color: gray")
-            key_label.setEnabled(False)
         grid.addWidget(info, row, 1)
     grid.setColumnStretch(1, 1)
     return widget

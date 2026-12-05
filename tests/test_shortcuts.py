@@ -78,3 +78,14 @@ def test_shortcuts_follow_usage(app) -> None:
     assert "Ctrl+Alt+D" in dictate and "Ctrl+Alt+L" not in dictate
     read = " ".join(_texts(ShortcutsDialog(Config(usage="oplaesning"))))
     assert "Ctrl+Alt+L" in read and "Ctrl+Alt+D" not in read
+
+
+def test_keys_that_are_off_are_gray_but_readable(app) -> None:
+    """Qt's farve til det, der er slået fra, er for lys at læse (kontrast 2:1)."""
+    from laesmed.ui.shortcuts import ShortcutsDialog
+
+    d = ShortcutsDialog(Config())  # læs under musen er slået fra
+    keys = [lbl for lbl in d.findChildren(QLabel) if lbl.text() == "Ctrl+Alt+1"]
+    assert keys and all(k.isEnabled() for k in keys)
+    assert all("color: gray" in k.styleSheet() for k in keys)
+    d.close()
