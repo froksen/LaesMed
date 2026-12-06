@@ -40,6 +40,9 @@ def test_every_rule_finds_errors(score) -> None:
         "komma-spørgsmål",
         "komma-helsætning",
         "komma-udråb",
+        "komma-opremsning",
+        "komma-ny-sætning",
+        "komma-ledsætning-midt",
         "stort-bogstav",
         "dobbelt-ord",
         "mellemrum",
@@ -140,3 +143,34 @@ def test_kinds_of_errors_can_be_skipped() -> None:
 def test_the_users_sentence_gets_a_comma() -> None:
     text = "Hej med dig hvordan går det er i dag en god lang ."
     assert apply(text, check(text)) == "Hej med dig, hvordan går det er i dag en god lang."
+
+
+def test_word_classes_are_bundled() -> None:
+    from laesmed.ordmotor.grammatik import wordclasses as wc
+
+    assert wc.NOUN in wc.classes("æbler")
+    assert wc.classes("røde") == {wc.ADJECTIVE}
+    assert wc.PREPOSITION in wc.classes("i")  # mangler i Wiktionary: tilføjet i hånden
+    assert wc.classes("Æbler") == wc.classes("æbler")
+    assert wc.classes("xyzzy") == frozenset()
+    assert wc.classes_path("da").is_file()
+
+
+@pytest.mark.parametrize(
+    ("text", "fixed"),
+    [
+        ("Jeg købte æbler pærer og bananer.", "Jeg købte æbler, pærer og bananer."),
+        ("Jeg har en hund en kat og en fisk.", "Jeg har en hund, en kat og en fisk."),
+        ("Jeg kom hjem jeg var træt.", "Jeg kom hjem, jeg var træt."),
+        ("Den bog jeg læste var god.", "Den bog jeg læste, var god."),
+        ("Den film vi så i går var sjov.", "Den film vi så i går, var sjov."),
+    ],
+)
+def test_commas_that_need_word_classes(text, fixed) -> None:
+    assert apply(text, check(text)) == fixed
+
+
+def test_relative_clause_with_startkomma() -> None:
+    text = "Det hus der ligger ved søen er stort."
+    with_comma = apply(text, check(text, options=Options(startkomma=True)))
+    assert with_comma == "Det hus, der ligger ved søen, er stort."

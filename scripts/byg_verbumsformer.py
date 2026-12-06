@@ -81,7 +81,11 @@ def build() -> list[tuple[str, str, str, bool]]:
         stems |= {
             s
             for s, tag in found
-            if not tag and s != word and s in infinitives and not word.endswith("r")
+            if not tag
+            and s != word
+            and s in infinitives
+            and not word.endswith("r")
+            and not word.endswith("et")  # "løbet", "kommet": kort tillægsform, ikke datid
         }
         if stems and word not in present:
             past[word] = (sorted(stems)[0], other)

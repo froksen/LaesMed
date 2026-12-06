@@ -129,7 +129,7 @@ PROJECTS: list[tuple[str, list[Project]]] = [
         [
             Project(
                 "Den danske ordbog fra Stavekontrolden.dk",
-                "de rigtige danske ord",
+                "de rigtige danske ord, og udsagnsordenes former til Ret teksten",
                 "GPL-2.0+ / LGPL-2.1+ / MPL-1.1",
                 "https://stavekontrolden.dk",
             ),
@@ -156,6 +156,17 @@ PROJECTS: list[tuple[str, list[Project]]] = [
                 "finder ord, der ligner det skrevne",
                 "MIT",
                 "https://github.com/rapidfuzz/RapidFuzz",
+            ),
+        ],
+    ),
+    (
+        "Ret teksten",
+        [
+            Project(
+                "Wiktionary (via kaikki.org)",
+                "ordklasser: hvilke ord der er navneord, udsagnsord og tillægsord",
+                "CC-BY-SA-4.0",
+                "https://kaikki.org",
             ),
         ],
     ),

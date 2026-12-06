@@ -182,9 +182,13 @@ fjernes i indstillingerne på fanen **Knaplinjen**. Valgene står på fanen **Sk
   eller sættes ind i vinduet (også med **Ret en tekst …** under ⋯)
 - Første gang spørger LæsMed, om du skriver **med eller uden startkomma** (begge dele er
   rigtigt dansk). Valget huskes og kan ændres i indstillingerne
-- Finder bl.a. nutids-r (*jeg vil gerne **lærer*** → lære), komma før *men* og før et nyt
-  spørgsmål (*Hej med dig, hvordan går det?*), komma efter en ledsætning først, stort
-  bogstav efter punktum, ord, der står to gange, og mellemrum før punktum
+- Finder bl.a. nutids-r (*jeg vil gerne **lærer*** → lære), stort bogstav efter punktum,
+  ord, der står to gange, mellemrum før punktum og mange kommaer: før *men*, mellem to
+  sætninger (*Jeg gik hjem, og han blev*), i opremsninger (*æbler, pærer og bananer*),
+  efter en ledsætning (*Når jeg kommer hjem, øver jeg* og *Den bog jeg læste, var god*)
+  og før et nyt spørgsmål (*Hej med dig, hvordan går det?*)
+- LæsMed kender ordklasserne (navneord, udsagnsord, tillægsord …) fra en ordliste, der
+  følger med programmet (bygget fra Wiktionary)
 - Alt sker på computeren med LæsMeds egne regler. Intet sendes nogen steder hen
 - Kun på dansk indtil videre. Er engelsk valgt med flaget, er pennen grå
 
@@ -344,6 +348,7 @@ trænes eller konverteres ikke egne modeller. Vedligeholdet ligger på selve pro
 | Læse og samle PDF'er | [pypdfium2](https://github.com/pypdfium2-team/pypdfium2) med PDFium | Apache-2.0 / BSD-3-Clause |
 | Ordforslag – hyppighed | [wordfreq](https://github.com/rspeer/wordfreq) (dansk) | Apache-2.0 (kode) / CC-BY-SA-4.0 (data) |
 | Ordforslag – ordbog | Den danske Hunspell-ordbog fra [Stavekontrolden.dk](https://stavekontrolden.dk) | GPL-2.0+ / LGPL-2.1+ / MPL-1.1 |
+| Ret teksten – ordklasser | [Wiktionary](https://da.wiktionary.org) via [kaikki.org](https://kaikki.org) | CC-BY-SA-4.0 |
 | Ordforslag på engelsk | wordfreq (engelsk) og den britiske Hunspell-ordbog fra [LibreOffice](https://github.com/LibreOffice/dictionaries) | Apache-2.0 / CC-BY-SA-4.0 / LGPL |
 
 Modellerne er samlet i et katalog ([`models/catalog.py`](src/laesmed/models/catalog.py))
