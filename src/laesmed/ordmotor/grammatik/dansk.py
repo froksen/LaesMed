@@ -84,6 +84,8 @@ NOT_VERBS = frozenset(["når", "under", "over", "efter", "før"])
 AT_PREPOSITIONS = frozenset(
     ["for", "om", "uden", "ved", "efter", "til", "med", "af", "på", "i", "end"]
 )
+# Ord, der altid indleder en ledsætning (ikke også forholdsord som "efter")
+CLEAR_SUBORDINATORS = frozenset(["når", "hvis", "fordi", "selvom", "mens", "da"])
 SUBORDINATORS = frozenset(
     ["når", "hvis", "fordi", "selvom", "mens", "da", "før", "efter", "inden", "siden"]
 )
@@ -272,7 +274,17 @@ def comma_after_subordinate(doc: Text) -> Iterator[Correction]:
     for sentence in _sentences(doc.tokens):
         if len(sentence) < 5 or sentence[0].lower not in SUBORDINATORS:
             continue
-        if sentence[1].lower not in SUBJECTS:  # "Efter skole går jeg": ingen ledsætning
+        second = sentence[1]
+        # "Når min mor kommer …", "Hvis Peter …": også et navneord eller et navn. Men ikke
+        # efter før/efter/inden/siden, der også er forholdsord ("Efter min skole går jeg")
+        noun_subject = (
+            second.lower in POSSESSIVES
+            or second.lower in ("en", "et")
+            or (second.is_word and second.text[0].isupper())
+        )
+        if second.lower not in SUBJECTS and not (
+            noun_subject and sentence[0].lower in CLEAR_SUBORDINATORS
+        ):
             continue
         for k in range(3, len(sentence) - 1):
             tok = sentence[k]
@@ -386,6 +398,71 @@ def comma_before_question(doc: Text) -> Iterator[Correction]:
             )
 
 
+# Ord, der binder to helsætninger sammen: "Jeg gik hjem, og han blev"
+MAIN_CLAUSE_CONJUNCTIONS = frozenset(["og", "eller", "for", "så"])
+INTERJECTIONS = frozenset(["ja", "nej", "jo", "okay", "ok", "hej", "tak", "nå"])
+
+
+def _is_finite(word: str) -> bool:
+    return word in MODALS or word in FINITE_SMALL or _verbs().is_finite(word)
+
+
+def comma_between_main_clauses(doc: Text) -> Iterator[Correction]:
+    """ "Jeg gik hjem og han blev" -> hjem, og. Komma mellem to helsætninger."""
+    for sentence in _sentences(doc.tokens):
+        clause_start = 0
+        for j, tok in enumerate(sentence):
+            if tok.text == ",":
+                clause_start = j + 1
+                continue
+            if tok.text != tok.lower or tok.lower not in MAIN_CLAUSE_CONJUNCTIONS:
+                continue
+            if j == 0 or j + 2 >= len(sentence):
+                continue
+            prev, subject, verb = sentence[j - 1], sentence[j + 1], sentence[j + 2]
+            # "Peter og jeg går", "Det så vi": ordet før er selv et grundled
+            if not prev.is_word or prev.lower in SUBJECTS or prev.text[0].isupper():
+                continue
+            if subject.lower not in SUBJECTS or subject.text == "i":  # "og i morgen"
+                continue
+            if not (verb.is_word and verb.text == verb.lower and _is_finite(verb.lower)):
+                continue
+            clause = sentence[clause_start:j]
+            if clause and clause[0].lower in SUBORDINATORS:  # "Når jeg kommer og …"
+                continue
+            # Der skal være et udsagnsord før: så er det første også en hel sætning
+            if not any(t.is_word and t.text == t.lower and _is_finite(t.lower) for t in clause[1:]):
+                continue
+            yield _insert_comma_before(
+                doc,
+                sentence,
+                j,
+                "komma-helsætning",
+                f'To sætninger bundet sammen med "{tok.lower}". Der skal nok komma før.',
+                False,
+            )
+
+
+def comma_after_interjection(doc: Text) -> Iterator[Correction]:
+    """ "Ja jeg kommer" -> Ja, jeg. Komma efter ja, nej, hej og tak først i sætningen."""
+    for sentence in _sentences(doc.tokens):
+        if len(sentence) < 3:
+            continue
+        first, nxt = sentence[0], sentence[1]
+        if first.lower not in INTERJECTIONS or not nxt.is_word:
+            continue
+        if nxt.lower in SUBJECTS or (nxt.text == nxt.lower and _is_finite(nxt.lower)):
+            yield doc.correction(
+                first.start,
+                first.end,
+                first.text + ",",
+                "komma-udråb",
+                "Komma",
+                f'Der skal nok komma efter "{first.text}".',
+                False,
+            )
+
+
 def space_before_mark(doc: Text) -> Iterator[Correction]:
     """ "en god dag ." -> dag. Intet mellemrum før punktum, komma og spørgsmålstegn."""
     text = doc.text
@@ -417,6 +494,8 @@ RULES: list[Rule] = [
     comma_before_men,
     comma_after_subordinate,
     comma_before_question,
+    comma_between_main_clauses,
+    comma_after_interjection,
     startkomma,
     capital_after_full_stop,
     repeated_word,
@@ -426,7 +505,17 @@ RULES: list[Rule] = [
 # De slags fejl, eleven kan slå til og fra i vinduet: {nøgle: (navn, regler)}
 CATEGORIES: dict[str, tuple[str, tuple[str, ...]]] = {
     "nutids-r": ("Nutids-r", ("nutids-r", "manglende-nutids-r")),
-    "komma": ("Komma", ("komma-men", "komma-ledsætning", "komma-spørgsmål", "startkomma")),
+    "komma": (
+        "Komma",
+        (
+            "komma-men",
+            "komma-ledsætning",
+            "komma-spørgsmål",
+            "komma-helsætning",
+            "komma-udråb",
+            "startkomma",
+        ),
+    ),
     "stort-bogstav": ("Stort bogstav", ("stort-bogstav",)),
     "dobbelt-ord": ("Ord to gange", ("dobbelt-ord",)),
     "mellemrum": ("Mellemrum", ("mellemrum",)),

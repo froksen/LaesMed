@@ -38,6 +38,8 @@ def test_every_rule_finds_errors(score) -> None:
         "komma-men",
         "komma-ledsætning",
         "komma-spørgsmål",
+        "komma-helsætning",
+        "komma-udråb",
         "stort-bogstav",
         "dobbelt-ord",
         "mellemrum",
