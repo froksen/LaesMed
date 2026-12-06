@@ -33,8 +33,6 @@ from laesmed.config import (
     COMMA_UNSET,
     COMMA_WITH,
     COMMA_WITHOUT,
-    GRAMMAR_ALL,
-    GRAMMAR_ONE,
     KEYBOARD_PRIVACY_NOTE,
     MESSAGES_SCREEN,
     MESSAGES_SPEAK,
@@ -356,9 +354,6 @@ class SettingsDialog(QDialog):
         layout.addWidget(self.typing_box)
 
         self.grammar = YesNo(cfg.grammar_enabled, "ret teksten", compact=True)
-        self.grammar_one = Card("Én ad gangen", compact=True, title_scale=1.0)
-        self.grammar_all = Card("Alle på én gang", compact=True, title_scale=1.0)
-        (self.grammar_all if cfg.grammar_mode == GRAMMAR_ALL else self.grammar_one).setChecked(True)
         self.grammar_comma = QComboBox()
         for value, text in (
             (COMMA_UNSET, "Ikke valgt – spørg første gang"),
@@ -370,8 +365,6 @@ class SettingsDialog(QDialog):
         self.grammar_options = QWidget()
         gcol = QVBoxLayout(self.grammar_options)
         gcol.setContentsMargins(0, 4, 0, 0)
-        gcol.addWidget(QLabel("Når jeg retter:"))
-        gcol.addWidget(CardRow([self.grammar_one, self.grammar_all], spacing=8))
         gcol.addWidget(QLabel("Komma:"))
         gcol.addWidget(self.grammar_comma)
         self.grammar_options.setEnabled(cfg.grammar_enabled)
@@ -379,7 +372,7 @@ class SettingsDialog(QDialog):
         # Selve knappen slås til og fra på fanen Knaplinjen sammen med de andre knapper
         self.grammar_row = SettingRow(
             "Ret teksten",
-            "Når du klikker på den røde pen.\nVirker kun på dansk indtil videre.",
+            "Hvilket komma du skriver med.\nDet andet vælger du i vinduet Ret teksten.",
             Picture("laesmed-ret"),
             extras=(self.grammar_options,),
         )
@@ -696,7 +689,6 @@ class SettingsDialog(QDialog):
         cfg.show_icons["pdf"] = self.icon_pdf.isChecked()
         cfg.view = VIEW_TRAY if self.view_tray.isChecked() else VIEW_TOOLBAR
         cfg.grammar_enabled = self.grammar.isChecked()
-        cfg.grammar_mode = GRAMMAR_ALL if self.grammar_all.isChecked() else GRAMMAR_ONE
         cfg.grammar_comma = str(self.grammar_comma.currentData())
         return cfg
 

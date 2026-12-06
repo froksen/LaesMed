@@ -456,7 +456,7 @@ def test_language_changed_while_the_settings_are_open_is_kept(app, hooks) -> Non
 
 def test_grammar_settings_save_and_apply_live(app, hooks) -> None:
     """Ret teksten: slås til uden genstart, og måden og kommaet gemmes."""
-    from laesmed.config import COMMA_WITH, GRAMMAR_ALL
+    from laesmed.config import COMMA_WITH
 
     h, calls, tmp = hooks
     enabled: list[bool] = []
@@ -470,10 +470,10 @@ def test_grammar_settings_save_and_apply_live(app, hooks) -> None:
     tabs = [i for i, (_, c) in enumerate(d._pages) if c.isAncestorOf(d.grammar)]
     assert [d._tabs.tabText(i) for i in tabs] == ["Knaplinjen"]
     assert d._pages[2][1].isAncestorOf(d.grammar_options)
-    d.grammar_all.setChecked(True)
     d.grammar_comma.setCurrentIndex(d.grammar_comma.findData(COMMA_WITH))
     d.accept()
     saved = Config.from_toml((tmp / "config.toml").read_text())
-    assert saved.grammar_enabled and saved.grammar_mode == GRAMMAR_ALL
+    assert saved.grammar_enabled
+    assert not hasattr(d, "grammar_all")  # måden vælges i vinduet Ret teksten
     assert saved.grammar_comma == COMMA_WITH
     assert enabled == [True] and calls["restart"] == 0

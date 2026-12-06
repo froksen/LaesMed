@@ -10,6 +10,7 @@ from __future__ import annotations
 from collections.abc import Iterator
 
 from laesmed.ordmotor.grammatik import Correction, Rule, Text
+from laesmed.ordmotor.grammatik import wordclasses as wc
 from laesmed.ordmotor.grammatik.tokens import Token
 from laesmed.ordmotor.grammatik.verbs import Verbs, load
 
@@ -404,7 +405,13 @@ INTERJECTIONS = frozenset(["ja", "nej", "jo", "okay", "ok", "hej", "tak", "nå"]
 
 
 def _is_finite(word: str) -> bool:
-    return word in MODALS or word in FINITE_SMALL or _verbs().is_finite(word)
+    """Et udsagnsord i nutid eller datid ("går", "kom", "badede")."""
+    if word in MODALS or word in FINITE_SMALL or _verbs().is_finite(word):
+        return True
+    # Ikke i listen over udsagnsordsformer, men ordet kan kun være et udsagnsord og har
+    # endelsen for nutid eller datid ("badede", "cyklede")
+    found = wc.classes(word, "da")
+    return found == {wc.VERB} and word.endswith(("ede", "te", "de", "er"))
 
 
 def comma_between_main_clauses(doc: Text) -> Iterator[Correction]:
@@ -463,6 +470,194 @@ def comma_after_interjection(doc: Text) -> Iterator[Correction]:
             )
 
 
+# -- regler, der bruger ordklasserne (navneord, tillægsord …) -----------------------
+DETERMINERS = (
+    frozenset(["den", "det", "de", "en", "et", "denne", "dette", "disse", "hver", "alle"])
+    | POSSESSIVES
+)
+RELATIVE = frozenset(["som", "der"])
+
+
+def _classes(tok: Token) -> frozenset[str]:
+    return wc.classes(tok.lower, "da")
+
+
+def _content_word(tok: Token, kind: str) -> bool:
+    """Et ord, der kun kan være et indholdsord af denne klasse (fx et navneord), ikke et
+    lille ord som "på" eller "og", og ikke et udsagnsord i nutid eller datid."""
+    if not tok.is_word or tok.text != tok.lower:
+        return False
+    found = _classes(tok)
+    return kind in found and not (found & wc.FUNCTION_WORDS) and not _is_finite(tok.lower)
+
+
+LIST_ARTICLES = frozenset(["en", "et", "to", "tre", "fire", "fem", "nogle", "mange"])
+
+
+def _list_item_end(tokens: list[Token], k: int, kind: str) -> int | None:
+    """Starten af tingen, der slutter i tokens[k] ("æbler" eller "en kat"), eller None."""
+    if not _content_word(tokens[k], kind):
+        return None
+    if k - 1 >= 0 and tokens[k - 1].lower in LIST_ARTICLES:
+        return k - 1
+    return k
+
+
+def comma_in_list(doc: Text) -> Iterator[Correction]:
+    """ "æbler pærer og bananer" -> æbler, pærer og bananer. Komma i en opremsning."""
+    tokens = doc.tokens
+    for j, tok in enumerate(tokens):
+        if tok.lower not in ("og", "eller") or j < 2 or j + 1 >= len(tokens):
+            continue
+        after = j + 1
+        if tokens[after].lower in LIST_ARTICLES and after + 1 < len(tokens):
+            after += 1
+        last = tokens[after]
+        for kind in (wc.NOUN, wc.ADJECTIVE):
+            # Det sidste må godt også kunne være et udsagnsord ("heste, køer og får")
+            if not (last.is_word and last.text == last.lower and kind in _classes(last)):
+                continue
+            if _classes(last) & wc.FUNCTION_WORDS:
+                continue
+            # Baglæns fra "og": ting af samme slags, adskilt af mellemrum eller komma
+            gaps: list[Token] = []  # sidste ord i en ting, der mangler komma efter
+            items = 0
+            k = j - 1
+            while k >= 0:
+                begin = _list_item_end(tokens, k, kind)
+                if begin is None:
+                    break
+                items += 1
+                before = begin - 1
+                if before >= 0 and tokens[before].text == ",":
+                    k = before - 1
+                    continue
+                if before >= 0 and _list_item_end(tokens, before, kind) is not None:
+                    gaps.append(tokens[before])
+                    k = before
+                    continue
+                break
+            if items < 2 or not gaps:
+                continue
+            for word in reversed(gaps):
+                yield doc.correction(
+                    word.start,
+                    word.end,
+                    word.text + ",",
+                    "komma-opremsning",
+                    "Komma",
+                    "I en opremsning skal der komma mellem tingene.",
+                    False,
+                )
+            break
+
+
+def comma_new_sentence(doc: Text) -> Iterator[Correction]:
+    """ "Jeg kom hjem jeg var træt" -> hjem, jeg. En ny sætning begynder uden bindeord."""
+    for sentence in _sentences(doc.tokens):
+        clause_start = 0
+        for j in range(1, len(sentence) - 1):
+            tok = sentence[j]
+            if tok.text == ",":
+                clause_start = j + 1
+                continue
+            subject, verb, prev = tok, sentence[j + 1], sentence[j - 1]
+            if subject.lower not in SUBJECTS or subject.text == "i" or j - 1 < clause_start:
+                continue
+            if not (verb.is_word and verb.text == verb.lower and _is_finite(verb.lower)):
+                continue
+            # Ordet før skal være et indholdsord, ikke et udsagnsord ("Jeg tror han
+            # kommer": "at" er udeladt) og ikke et lille ord ("hvad", "som", "at" …)
+            if not prev.is_word or prev.text != prev.lower or _is_finite(prev.lower):
+                continue
+            found = _classes(prev)
+            if not found or found & wc.FUNCTION_WORDS or wc.VERB in found:
+                continue
+            if prev.lower in SUBORDINATORS or prev.lower in QUESTION_WORDS or prev.lower in MODALS:
+                continue
+            # "Jeg købte den bog jeg læste": et navneord med kendeord foran, og så er
+            # "som" udeladt. Det er ikke en ny sætning
+            if j - 2 >= 0 and sentence[j - 2].lower in DETERMINERS:
+                continue
+            clause = sentence[clause_start : j - 1]
+            if clause and clause[0].lower in SUBORDINATORS:
+                continue
+            if not any(t.is_word and t.text == t.lower and _is_finite(t.lower) for t in clause[1:]):
+                continue
+            yield _insert_comma_before(
+                doc,
+                sentence,
+                j,
+                "komma-ny-sætning",
+                "Her begynder en ny sætning. Sæt komma eller punktum.",
+                False,
+            )
+
+
+def comma_after_relative(doc: Text) -> Iterator[Correction]:
+    """ "Den bog jeg læste var god" -> læste, var. Komma efter en ledsætning midt i
+    sætningen (i begge kommasystemer). Med startkomma også komma før "som"/"der"."""
+    for sentence in _sentences(doc.tokens):
+        n = len(sentence)
+        i = 0
+        if n < 4:
+            continue
+        first = sentence[0]
+        if first.lower in DETERMINERS:
+            i = 1
+            while i < n and _content_word(sentence[i], wc.ADJECTIVE):  # "Den store bog"
+                i += 1
+            head_ok = i < n and _content_word(sentence[i], wc.NOUN)
+            if not head_ok and first.lower in ("den", "det", "de"):  # "Det jeg sagde"
+                i, head_ok = 0, True
+        else:  # "Bogen", "Manden" først i sætningen
+            head_ok = first.is_word and wc.NOUN in _classes(first) and not _is_finite(first.lower)
+            head_ok = head_ok and not (_classes(first) & wc.FUNCTION_WORDS)
+        if not head_ok or i + 1 >= n:
+            continue
+        marker = sentence[i + 1]
+        if marker.lower not in RELATIVE and marker.lower not in SUBJECTS:
+            continue
+        # Første udsagnsord (i ledsætningen) og så det næste (i hovedsætningen)
+        k = (
+            i + 2
+            if marker.lower in RELATIVE and i + 2 < n and sentence[i + 2].lower in SUBJECTS
+            else i + 1
+        )
+        if marker.lower in SUBJECTS:
+            k = i + 1
+        k += 1
+        if k >= n or not (sentence[k].is_word and _is_finite(sentence[k].lower)):
+            continue
+        for m in range(k + 1, n):
+            tok = sentence[m]
+            if tok.text == "," or tok.lower in ("og", "men", "eller", "at", "som", "der"):
+                break
+            if tok.is_word and tok.text == tok.lower and _is_finite(tok.lower):
+                prev = sentence[m - 1]
+                if wc.PREPOSITION in _classes(prev):  # "i går": ikke et udsagnsord
+                    continue
+                if prev.is_word or prev.is_number:
+                    if doc.options.startkomma and marker.lower in RELATIVE:
+                        yield _insert_comma_before(
+                            doc,
+                            sentence,
+                            i + 1,
+                            "startkomma",
+                            f'Med startkomma skal der komma før "{marker.lower}".',
+                            False,
+                        )
+                    yield _insert_comma_before(
+                        doc,
+                        sentence,
+                        m,
+                        "komma-ledsætning-midt",
+                        "Der skal nok komma efter ledsætningen, før sætningen fortsætter.",
+                        False,
+                    )
+                break
+
+
 def space_before_mark(doc: Text) -> Iterator[Correction]:
     """ "en god dag ." -> dag. Intet mellemrum før punktum, komma og spørgsmålstegn."""
     text = doc.text
@@ -496,6 +691,9 @@ RULES: list[Rule] = [
     comma_before_question,
     comma_between_main_clauses,
     comma_after_interjection,
+    comma_in_list,
+    comma_new_sentence,
+    comma_after_relative,
     startkomma,
     capital_after_full_stop,
     repeated_word,
@@ -513,6 +711,9 @@ CATEGORIES: dict[str, tuple[str, tuple[str, ...]]] = {
             "komma-spørgsmål",
             "komma-helsætning",
             "komma-udråb",
+            "komma-opremsning",
+            "komma-ny-sætning",
+            "komma-ledsætning-midt",
             "startkomma",
         ),
     ),
