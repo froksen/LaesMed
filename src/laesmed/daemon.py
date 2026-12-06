@@ -294,6 +294,11 @@ def _grammar_hooks(
     def insert(text: str) -> None:
         log.info("Ret teksten: skriver %d tegn i stedet for det markerede", len(text))
         try:
+            if sys.platform == "win32":  # Ctrl+V: Notesblok ødelægger lang tastet tekst
+                if not injector:
+                    injector.append(get_text_injector())
+                injector[0].paste(text)
+                return
             if dictation is not None:  # samme adgang til tastaturet som diktering
                 dictation.insert_text(text)
                 return
