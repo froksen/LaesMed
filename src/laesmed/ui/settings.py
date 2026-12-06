@@ -376,19 +376,17 @@ class SettingsDialog(QDialog):
         gcol.addWidget(self.grammar_comma)
         self.grammar_options.setEnabled(cfg.grammar_enabled)
         self.grammar.toggled.connect(self.grammar_options.setEnabled)
-        layout.addWidget(
-            SettingRow(
-                "Ret teksten",
-                "Finder fejl som nutids-r og komma.\nMarkér tekst, og klik på den røde pen.\n"
-                "Virker kun på dansk indtil videre.",
-                Picture("laesmed-ret"),
-                self.grammar,
-                extras=(self.grammar_options,),
-            )
+        # Selve knappen slås til og fra på fanen Knaplinjen sammen med de andre knapper
+        self.grammar_row = SettingRow(
+            "Ret teksten",
+            "Når du klikker på den røde pen.\nVirker kun på dansk indtil videre.",
+            Picture("laesmed-ret"),
+            extras=(self.grammar_options,),
         )
+        layout.addWidget(self.grammar_row)
 
-        # == Fane: Knapper =================================================
-        layout = self._add_page("Knapper")
+        # == Fane: Knaplinjen ==============================================
+        layout = self._add_page("Knaplinjen")
         self.view_toolbar = Card("Knaplinje", top=ToolbarScene(scale=0.7), compact=True)
         self.view_tray = Card("Ved uret", top=TrayScene(scale=0.7), compact=True)
         (self.view_tray if cfg.view == VIEW_TRAY else self.view_toolbar).setChecked(True)
@@ -429,6 +427,13 @@ class SettingsDialog(QDialog):
                 "Den gamle PDF bliver ikke ændret.\nFindes også i menuen.",
                 "laesmed-pdf",
                 self.icon_pdf,
+            ),
+            (
+                "Ret teksten",
+                "Finder fejl som nutids-r og komma.\nMarkér tekst, og klik på den røde pen.\n"
+                "Findes også i menuen.",
+                "laesmed-ret",
+                self.grammar,
             ),
         ):
             layout.addWidget(SettingRow(title, text, Picture(name), control))

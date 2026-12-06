@@ -292,6 +292,7 @@ def _grammar_hooks(
     injector: list[TextInjector] = []
 
     def insert(text: str) -> None:
+        log.info("Ret teksten: skriver %d tegn i stedet for det markerede", len(text))
         try:
             if dictation is not None:  # samme adgang til tastaturet som diktering
                 dictation.insert_text(text)

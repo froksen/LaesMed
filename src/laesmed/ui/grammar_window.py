@@ -22,7 +22,9 @@ from dataclasses import dataclass
 from PySide6.QtCore import Qt, QTimer
 from PySide6.QtGui import QColor, QGuiApplication, QTextCharFormat, QTextCursor
 from PySide6.QtWidgets import (
+    QCheckBox,
     QFrame,
+    QGridLayout,
     QHBoxLayout,
     QLabel,
     QListWidget,
@@ -161,6 +163,28 @@ class GrammarWindow(QWidget):
         top.addWidget(self.counter)
         col.addLayout(top)
 
+        # Hvad der kigges efter, og hvilket komma man skriver med (gemmes)
+        checks = QWidget()
+        grid = QGridLayout(checks)
+        grid.setContentsMargins(0, 0, 0, 0)
+        grid.addWidget(QLabel("Kig efter:"), 0, 0)
+        self.kind_boxes: dict[str, QCheckBox] = {}
+        skip = set(self._hooks.config.grammar_skip)
+        for i, (key, name) in enumerate(grammatik.categories("da")):
+            box = QCheckBox(name)
+            box.setChecked(key not in skip)
+            box.toggled.connect(self._kinds_changed)
+            self.kind_boxes[key] = box
+            grid.addWidget(box, i // 3, 1 + i % 3)
+        self.startkomma_box = QCheckBox("Startkomma")
+        self.startkomma_box.setToolTip('Komma før fx "at" og "fordi": "Jeg tror, at du har ret."')
+        self.startkomma_box.setChecked(self._hooks.config.grammar_comma == COMMA_WITH)
+        self.startkomma_box.toggled.connect(self._startkomma_changed)
+        rows = (len(self.kind_boxes) + 2) // 3
+        grid.addWidget(self.startkomma_box, rows - 1 if len(self.kind_boxes) % 3 else rows, 3)
+        grid.setColumnStretch(4, 1)
+        col.addWidget(checks)
+
         self.editor = QTextEdit()
         self.editor.setAcceptRichText(False)
         self.editor.setPlaceholderText(PLACEHOLDER)
@@ -266,6 +290,9 @@ class GrammarWindow(QWidget):
     def choose_comma(self, comma: str) -> None:
         self._hooks.config.grammar_comma = comma
         self._hooks.save_config(self._hooks.config)
+        self.startkomma_box.blockSignals(True)
+        self.startkomma_box.setChecked(comma == COMMA_WITH)
+        self.startkomma_box.blockSignals(False)
         self._pages.setCurrentIndex(1)
         if self.text:
             self.check()
@@ -286,7 +313,10 @@ class GrammarWindow(QWidget):
 
     # -- tjek og ret ------------------------------------------------------------
     def check(self) -> None:
-        options = Options(startkomma=self._hooks.config.grammar_comma == COMMA_WITH)
+        cfg = self._hooks.config
+        options = Options(
+            startkomma=cfg.grammar_comma == COMMA_WITH, skip=frozenset(cfg.grammar_skip)
+        )
         language = self._hooks.config.language
         self._pending = grammatik.check(self.text, language, options)
         self._found = len(self._pending)
@@ -367,6 +397,23 @@ class GrammarWindow(QWidget):
             self._pending = []
             self._found = -1
         self._show_state()
+
+    def _kinds_changed(self) -> None:
+        self._hooks.config.grammar_skip = [
+            k for k, b in self.kind_boxes.items() if not b.isChecked()
+        ]
+        self._hooks.save_config(self._hooks.config)
+        self._recheck()
+
+    def _startkomma_changed(self, on: bool) -> None:
+        self._hooks.config.grammar_comma = COMMA_WITH if on else COMMA_WITHOUT
+        self._hooks.save_config(self._hooks.config)
+        self._recheck()
+
+    def _recheck(self) -> None:
+        """Nye valg: tjek teksten igen, hvis den er tjekket (og ikke ændret siden)."""
+        if self._found > 0 or (self._found == 0 and self.text.strip()):
+            self.check()
 
     def _mode_changed(self) -> None:
         self._hooks.config.grammar_mode = self.mode

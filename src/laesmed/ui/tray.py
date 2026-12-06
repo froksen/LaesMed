@@ -591,6 +591,7 @@ class TrayApp:
             except Exception:  # noqa: BLE001 - så åbnes vinduet tomt
                 log.exception("Kunne ikke læse den markerede tekst")
                 text = None
+            log.info("Ret teksten: %d tegn markeret", len(text or ""))
             self._bridge.grammar_text.emit(text)
 
         threading.Thread(target=work, daemon=True, name="grammar-selection").start()

@@ -46,15 +46,18 @@ def make_window(comma=COMMA_WITHOUT, mode=GRAMMAR_ONE, language="da", insert=Non
 
 
 def test_config_roundtrips() -> None:
-    cfg = Config(grammar_enabled=True, grammar_mode=GRAMMAR_ALL, grammar_comma=COMMA_WITH)
+    cfg = Config(grammar_enabled=False, grammar_mode=GRAMMAR_ALL, grammar_comma=COMMA_WITH)
+    cfg.grammar_skip = ["dobbelt-ord", "mellemrum"]
     back = Config.from_toml(cfg.to_toml())
+    assert back.grammar_skip == ["dobbelt-ord", "mellemrum"]
     assert (back.grammar_enabled, back.grammar_mode, back.grammar_comma) == (
-        True,
+        False,
         GRAMMAR_ALL,
         COMMA_WITH,
     )
     default = Config.from_toml("")
-    assert not default.grammar_enabled  # nye funktioner er slået fra
+    assert default.grammar_enabled  # pennen er i knaplinjen som standard (brugerens ønske)
+    assert default.grammar_skip == []  # alle slags fejl
     assert default.grammar_mode == GRAMMAR_ONE  # standard: én ad gangen
     assert default.grammar_comma == COMMA_UNSET  # eleven vælger selv første gang
     bad = Config.from_toml('[ret_teksten]\nmaade = "x"\nkomma = "y"\n')
@@ -260,3 +263,31 @@ def test_menu_opens_an_empty_window(app, own_config_dir) -> None:
     assert tray._grammar_window is not None and tray._grammar_window.isVisible()
     tray._grammar_window.close()
     tray.toolbar.hide()
+
+
+def test_check_boxes_choose_what_to_look_for(app) -> None:
+    w, cfg, saved = make_window()
+    w.open_text(TEXT, from_selection=False)
+    assert set(w.kind_boxes) == {"nutids-r", "komma", "stort-bogstav", "dobbelt-ord", "mellemrum"}
+    assert all(b.isChecked() for b in w.kind_boxes.values())
+    w.kind_boxes["komma"].setChecked(False)
+    assert cfg.grammar_skip == ["komma"] and saved
+    assert [c.rule for c in w.pending] == ["nutids-r"]  # tjekket igen uden komma
+    w.kind_boxes["komma"].setChecked(True)
+    assert len(w.pending) == 3
+
+
+def test_startkomma_check_box(app) -> None:
+    w, cfg, _ = make_window(comma=COMMA_WITHOUT)
+    w.open_text("Jeg tror at han kommer.", from_selection=False)
+    assert not w.startkomma_box.isChecked() and w.pending == []
+    w.startkomma_box.setChecked(True)
+    assert cfg.grammar_comma == COMMA_WITH
+    assert [c.replacement for c in w.pending] == ["tror,"]
+
+
+def test_choosing_comma_the_first_time_sets_the_check_box(app) -> None:
+    w, *_ = make_window(comma=COMMA_UNSET)
+    w.open_text("Hej.", from_selection=False)
+    w.choose_comma(COMMA_WITH)
+    assert w.startkomma_box.isChecked()

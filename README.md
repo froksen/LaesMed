@@ -61,7 +61,7 @@ læse og skrive på dansk, fx elever og voksne med ordblindhed. Det kører på
 | 🗣️ | **Læs mens du skriver** | Ordet læses op ved mellemrum og/eller sætningen ved punktum (slås til i indstillingerne) |
 | 🖱️ | **Læs ved markering** | Dobbeltklik på et ord, og det læses op. Trippelklik læser linjen eller afsnittet (slås til i indstillingerne) |
 | 📄 | **Gør en PDF søgbar** | Klik på den **orange knap**, og vælg en scannet PDF. Der kommer en kopi, hvor teksten kan markeres og læses op. Den gamle PDF bliver ikke ændret |
-| ✏️ | **Ret teksten** | Markér tekst, og klik på den **røde pen**. LæsMed finder fejl som nutids-r og komma, forklarer dem og retter dem én ad gangen eller alle på én gang. Kun på dansk indtil videre (slås til i indstillingerne). Se [Ret teksten](#ret-teksten) |
+| ✏️ | **Ret teksten** | Markér tekst, og klik på den **røde pen**. LæsMed finder fejl som nutids-r og komma, forklarer dem og retter dem én ad gangen eller alle på én gang. Kun på dansk indtil videre. Se [Ret teksten](#ret-teksten) |
 | 🇬🇧 | **Engelsk** | Klik på **flaget** forrest i knaplinjen, og vælg *Engelsk*. Så læser LæsMed op med en britisk stemme, dikterer på engelsk og giver engelske ordforslag. Se [Sprog](#sprog) |
 
 ### Knaplinjen
@@ -74,7 +74,7 @@ ind til en lille fane. LæsMed husker, hvor linjen lå. På Wayland huskes plads
 og linjen starter altid nederst til højre. Under
 **⋯** ligger indstillinger, genveje og Luk. Når knaplinjen bruges, viser LæsMed intet
 ved uret. Foretrækker man et ikon for hver funktion
-ved uret, vælges det i indstillingerne under **Knapper**.
+ved uret, vælges det i indstillingerne under **Knaplinjen**.
 
 ### Sprog
 
@@ -166,21 +166,25 @@ usynligt tekstlag oven på siderne. Siderne ser ud som før.
 
 ### Ret teksten
 
-Slås til i indstillingerne på fanen **Skriv**. Så kommer der en **rød pen** i knaplinjen
-og **Ret en tekst …** under ⋯.
+Den **røde pen** står i knaplinjen, og **Ret en tekst …** står under ⋯. Pennen kan
+fjernes i indstillingerne på fanen **Knaplinjen**. Valgene står på fanen **Skriv**.
 
 - Markér tekst i et program, og klik på den røde pen. Teksten åbner i et vindue, hvor
   fejlene er understreget: **rød** er en fejl, **orange** er et forslag, du selv bestemmer
 - **Én ad gangen:** hver fejl vises med en kort forklaring, som kan læses op. Klik på
   **Ret** eller **Lad være**
 - **Alle på én gang:** en liste med flueben. Klik på **Ret de valgte**
+- **Kig efter:** flueben øverst i vinduet vælger, hvilke slags fejl der kigges efter
+  (nutids-r, komma, stort bogstav, ord to gange og mellemrum), og om du skriver med
+  startkomma. Valgene huskes
 - Bagefter: **Sæt ind i stedet for det markerede** eller **Kopiér**
 - Er der ikke markeret noget, eller hører teksten ikke til et program, kan den skrives
   eller sættes ind i vinduet (også med **Ret en tekst …** under ⋯)
 - Første gang spørger LæsMed, om du skriver **med eller uden startkomma** (begge dele er
   rigtigt dansk). Valget huskes og kan ændres i indstillingerne
-- Finder bl.a. nutids-r (*jeg vil gerne **lærer*** → lære), komma før *men*, komma efter
-  en ledsætning først, stort bogstav efter punktum og ord, der står to gange
+- Finder bl.a. nutids-r (*jeg vil gerne **lærer*** → lære), komma før *men* og før et nyt
+  spørgsmål (*Hej med dig, hvordan går det?*), komma efter en ledsætning først, stort
+  bogstav efter punktum, ord, der står to gange, og mellemrum før punktum
 - Alt sker på computeren med LæsMeds egne regler. Intet sendes nogen steder hen
 - Kun på dansk indtil videre. Er engelsk valgt med flaget, er pennen grå
 

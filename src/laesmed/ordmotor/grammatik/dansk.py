@@ -356,13 +356,78 @@ def repeated_word(doc: Text) -> Iterator[Correction]:
         )
 
 
+QUESTION_WORDS = frozenset(
+    ["hvordan", "hvad", "hvor", "hvorfor", "hvem", "hvornår", "hvilken", "hvilket", "hvilke"]
+)
+FINITE_SMALL = frozenset(["er", "har", "var", "havde", "blev", "bliver", "får", "fik"])
+
+
+def comma_before_question(doc: Text) -> Iterator[Correction]:
+    """ "Hej med dig hvordan går det" -> dig, hvordan. Et spørgsmål begynder midt i teksten."""
+    verbs = _verbs()
+    tokens = doc.tokens
+    for j in range(1, len(tokens) - 1):
+        tok, prev, nxt = tokens[j], tokens[j - 1], tokens[j + 1]
+        if tok.text != tok.lower or tok.lower not in QUESTION_WORDS:
+            continue
+        if not (prev.is_word or prev.is_number) or not nxt.is_word:
+            continue
+        # Kun et direkte spørgsmål: spørgeordet og så udsagnsordet ("hvordan går det").
+        # "Jeg ved ikke, hvordan det går" (spørgeord og så grundled) er ikke en ny sætning
+        word = nxt.lower
+        if word in MODALS or word in FINITE_SMALL or verbs.is_finite(word):
+            yield _insert_comma_before(
+                doc,
+                tokens,
+                j,
+                "komma-spørgsmål",
+                f'Her begynder et nyt spørgsmål. Der skal nok komma før "{tok.lower}".',
+                False,
+            )
+
+
+def space_before_mark(doc: Text) -> Iterator[Correction]:
+    """ "en god dag ." -> dag. Intet mellemrum før punktum, komma og spørgsmålstegn."""
+    text = doc.text
+    tokens = doc.tokens
+    for i in range(1, len(tokens)):
+        mark, prev = tokens[i], tokens[i - 1]
+        if mark.text not in ".,!?;:" or not (prev.is_word or prev.is_number):
+            continue
+        gap = text[prev.end : mark.start]
+        if not gap or not gap.isspace() or "\n" in gap:
+            continue
+        if mark.text == "." and text[mark.end : mark.end + 2] == "..":  # " ..." (tre prikker)
+            continue
+        yield doc.correction(
+            prev.end,
+            mark.start,
+            "",
+            "mellemrum",
+            "Mellemrum",
+            f'Der skal ikke være mellemrum før "{mark.text}".',
+            True,
+        )
+
+
 RULES: list[Rule] = [
     present_after_modal,
     present_after_at,
     missing_present_r,
     comma_before_men,
     comma_after_subordinate,
+    comma_before_question,
     startkomma,
     capital_after_full_stop,
     repeated_word,
+    space_before_mark,
 ]
+
+# De slags fejl, eleven kan slå til og fra i vinduet: {nøgle: (navn, regler)}
+CATEGORIES: dict[str, tuple[str, tuple[str, ...]]] = {
+    "nutids-r": ("Nutids-r", ("nutids-r", "manglende-nutids-r")),
+    "komma": ("Komma", ("komma-men", "komma-ledsætning", "komma-spørgsmål", "startkomma")),
+    "stort-bogstav": ("Stort bogstav", ("stort-bogstav",)),
+    "dobbelt-ord": ("Ord to gange", ("dobbelt-ord",)),
+    "mellemrum": ("Mellemrum", ("mellemrum",)),
+}
