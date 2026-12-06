@@ -72,8 +72,9 @@ testcertifikat, installerer den, kører `laesmed --help` og tjekker, at
 ## Noter til kontrollanterne (engelsk, til Partner Center)
 
 > LæsMed is an assistive tool for students with dyslexia and other reading and
-> writing difficulties. It reads selected text aloud, transcribes dictation and offers
-> word suggestions while typing. Everything runs locally; no data is collected or sent.
+> writing difficulties. It reads selected text aloud, transcribes dictation, offers
+> word suggestions while typing and helps correct common grammar mistakes (Danish). It
+> works in Danish and English. Everything runs locally; no data is collected or sent.
 >
 > **Keyboard observation.** The optional features *word suggestions* and *read while
 > typing* use a low-level keyboard hook (WH_KEYBOARD_LL) to see the word currently being
@@ -82,16 +83,26 @@ testcertifikat, installerer den, kører `laesmed --help` og tjekker, at
 > presses are only kept in memory for the current word; nothing is logged or sent.
 > Words the user writes are remembered in a local word list to improve suggestions.
 >
+> **Clipboard (Correct the text).** The red pen reads the selected text with UI
+> Automation, or by copying it (Ctrl+C) if that fails, and checks it with LæsMed's own
+> built-in rules (no AI, no internet). If the user clicks "insert", the corrected text
+> is pasted back with Ctrl+V. In both cases the user's previous clipboard content is
+> restored right after. Nothing is stored or sent.
+>
 > **Microphone.** Used only while the user has started dictation. Speech is transcribed
 > locally with Whisper (faster-whisper).
 >
 > **Downloads.** On first start the app downloads language models (voice and speech
-> recognition data, not code) from Hugging Face. The user chooses which ones.
+> recognition data, not code) from Hugging Face. The user chooses which ones. If the
+> user switches to English with the flag on the toolbar, LæsMed asks before downloading
+> the English voice.
 >
 > **How to test.** Start LæsMed, choose "Begge dele" in the welcome guide, and let it
 > download the models. Select text in any application and click the blue button (or
 > press Ctrl+Alt+L) to hear it read aloud. Click the microphone (Ctrl+Alt+D), speak
-> Danish, and click again to insert the text. The interface is in Danish.
+> Danish, and click again to insert the text. To test grammar correction, select
+> "Jeg vil gerne lærer at spille." and click the red pen: it suggests "lære". The
+> interface is in Danish.
 
 ## Afprøv pakken på din egen computer
 
