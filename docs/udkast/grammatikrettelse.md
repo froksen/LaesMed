@@ -1,6 +1,6 @@
 # Udkast: Ret teksten (komma, nutids-r m.m.)
 
-*Udkast december 2026. Der er ikke skrevet kode endnu. Planen skal godkendes først.*
+*Udkast december 2026. Planen er godkendt (6. december 2026). Trin 1 (reglerne) er lavet.*
 
 LæsMed finder typiske grammatiske fejl i en tekst, fx manglende komma og fejl med
 nutids-r. Man kan arbejde på tre måder, alt efter om man vil have det gjort hurtigt
@@ -16,7 +16,10 @@ Alt sker på computeren uden internet, med LæsMeds egne regler (ingen AI-model)
 
 ## Hvor man finder det
 
-1. **En knap i knaplinjen: Ret teksten.** Markér tekst i et hvilket som helst program,
+Rettelsen er altid en handling, man selv vælger. LæsMed retter ikke af sig selv, mens
+man skriver (måske senere).
+
+1. **En knap i knaplinjen: Ret teksten** (med en rød pen). Markér tekst i et hvilket som helst program,
    og klik. LæsMed læser den markerede tekst, finder fejlene og skriver den rettede
    tekst tilbage i stedet for den markerede. Med *Ret automatisk* sker det med det
    samme. Ellers åbner vinduet herunder først.
@@ -93,9 +96,10 @@ kun som forslag.
 ### Komma
 
 Begge kommasystemer er rigtige på dansk: med og uden startkomma (komma før en ledsætning).
-LæsMed retter som standard **uden startkomma** og sætter kun de kommaer, der skal være
-i begge systemer (fx før "men" og efter en ledsætning først i sætningen). Den, der vil
-skrive med startkomma, slår det til i indstillingerne.
+Brugeren vælger selv første gang (se Indstillinger), og valget huskes. Uden startkomma
+sætter LæsMed kun de kommaer, der skal være i begge systemer (fx før "men" og efter en
+ledsætning først i sætningen). Med startkomma kommer der også komma før at, fordi,
+hvis, når, selvom og mens.
 
 ### Hvordan LæsMed kender ordene
 
@@ -114,7 +118,9 @@ Ja eller Nej):
 
 - **Ret teksten**: Nej (standard) / Ja. Viser knappen i knaplinjen og menupunktet.
 - **Når jeg retter**: Ret automatisk / Én ad gangen (standard) / Godkend alle.
-- **Komma**: Uden startkomma (standard) / Med startkomma.
+- **Komma**: Uden startkomma / Med startkomma. Der er ingen standard: første gang man
+  retter en tekst, spørger LæsMed, hvilket komma man skriver med (med et eksempel på
+  hver). Valget gemmes og kan ændres her.
 
 Velkomstguiden spørger ikke om det.
 
@@ -123,10 +129,14 @@ Velkomstguiden spørger ikke om det.
 Første udgave er kun på dansk. Er engelsk valgt med flaget, er knappen grå med
 forklaringen "Ret teksten virker kun på dansk indtil videre".
 
+Andre sprog skal kunne komme til senere. Derfor har hvert sprog sine egne regler og sin
+egen liste over ordformer (`dansk.py`, `verbumsformer_da.tsv`). Et nyt sprog får sit
+eget modul og sin egen samling af testsætninger, uden at resten ændres.
+
 ## Sådan testes det
 
 - En samling typiske elevsætninger med og uden fejl
-  (`tests/grammatik/korpus.tsv`: sætning, tabulator, rettet sætning), ligesom
+  (`tests/ordmotor/grammatik/korpus_da.tsv`: sætning, tabulator, rettet sætning), ligesom
   `fejlkorpus.tsv` for ordforslag.
 - To tal for hver regel: hvor mange fejl den finder, og hvor ofte den tager fejl.
 - En regel må kun være **sikker** (rette automatisk), hvis den aldrig tager fejl i
@@ -134,10 +144,13 @@ forklaringen "Ret teksten virker kun på dansk indtil videre".
 
 ## Teknik (kort)
 
-- `ordmotor/grammatik/`: deler teksten i sætninger og ord, og hver regel er en lille
-  funktion, der giver rettelser: (start, slut, ny tekst, forklaring, sikkerhed).
-- Ordformer (udsagnsord: navneform, nutid, datid) bygges på forhånd af et script med
-  Hunspell, ligesom ordlisten (`scripts/byg_ordliste.py`).
+- `ordmotor/grammatik/`: `check(tekst, sprog, Options(startkomma=…))` giver rettelserne:
+  (start, slut, ny tekst, forklaring, sikker/forslag). Reglerne for dansk ligger i
+  `dansk.py`. `is_supported(sprog)` siger, om sproget kan rettes.
+- Ordformer (nutid, datid og navneform) bygges på forhånd af
+  `scripts/byg_verbumsformer.py` med Hunspells ordanalyse (`hunspell -m`) og ligger i
+  `ordmotor/data/verbumsformer_da.tsv`.
+- Samlingen af testsætninger: `tests/ordmotor/grammatik/korpus_da.tsv`.
 - Den markerede tekst læses som ved *Læs op*. Den rettede tekst skrives tilbage med
   samme tekstindsætter som diktering. Den markerede tekst bliver erstattet, når der
   skrives. **Fortryd** skriver den oprindelige tekst tilbage.
@@ -155,10 +168,17 @@ forklaringen "Ret teksten virker kun på dansk indtil videre".
 
 Hvert trin er sin egen PR.
 
-## Åbne spørgsmål
+## Besluttet
 
-1. Skal **Ret automatisk** også kunne ske af sig selv ved punktum, mens man skriver
-   (ligesom "læs sætningen ved punktum")? Det kræver IBus/tastaturovervågning.
-2. Skal standarden være *Én ad gangen* eller *Godkend alle*?
-3. Er "uden startkomma" den rigtige standard for jeres elever?
-4. Navn og farve på knappen: "Ret teksten", fx en rød pen?
+1. Rettelsen sker kun, når man selv beder om det. Ikke automatisk ved punktum (måske
+   senere).
+2. Standarden er *Én ad gangen*.
+3. Brugeren vælger komma første gang, og valget gemmes.
+4. Knappen hedder "Ret teksten" og har en rød pen.
+5. Kun dansk nu, men bygget, så andre sprog kan komme til.
+
+## Trin 1: målt på samlingen
+
+`uv run python scripts/maal_grammatik.py` viser tallene. 80 sætninger, 34 med fejl.
+Alle 34 bliver helt rigtige. De sikre regler tager aldrig fejl. Reglen om dobbelte ord
+tager fejl én gang ("Det det handler om …"), og den er derfor kun et forslag.

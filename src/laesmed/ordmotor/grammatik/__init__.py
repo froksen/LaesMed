@@ -1,0 +1,100 @@
+"""Ret teksten: find typiske grammatiske fejl (nutids-r, komma, stort bogstav …).
+
+Alt sker på computeren med LæsMeds egne regler (ingen AI og intet internet). Hvert sprog
+har sine egne regler. Indtil videre findes kun dansk (`dansk.py`). Et nyt sprog får sit
+eget modul med en liste over regler og en linje i `_RULES` herunder.
+
+    for c in check("Jeg vil gerne lærer at spille.", "da"):
+        print(c.original, "->", c.replacement, c.explanation)
+
+Hver rettelse er enten *sikker* (må rettes automatisk) eller et *forslag* (eleven
+afgør det selv). En regel må kun være sikker, hvis den aldrig tager fejl i samlingen
+af testsætninger (`tests/ordmotor/grammatik/korpus_<sprog>.tsv`).
+"""
+
+from __future__ import annotations
+
+from collections.abc import Callable, Iterable
+from dataclasses import dataclass
+
+from laesmed.ordmotor.grammatik.tokens import Token, tokenize
+
+
+@dataclass(frozen=True)
+class Options:
+    """Elevens valg. `startkomma`: komma før ledsætninger (fx "Jeg tror, at …")."""
+
+    startkomma: bool = False
+
+
+@dataclass(frozen=True)
+class Correction:
+    start: int  # tegn i teksten
+    end: int
+    original: str
+    replacement: str
+    rule: str  # reglens navn, fx "nutids-r"
+    title: str  # kort overskrift til eleven, fx "Nutids-r"
+    explanation: str  # én sætning, der kan læses op
+    safe: bool  # sikker: må rettes automatisk
+
+
+@dataclass(frozen=True)
+class Text:
+    """Teksten, som reglerne ser den."""
+
+    text: str
+    tokens: list[Token]
+    options: Options
+
+    def correction(
+        self,
+        start: int,
+        end: int,
+        replacement: str,
+        rule: str,
+        title: str,
+        explanation: str,
+        safe: bool,
+    ) -> Correction:
+        return Correction(
+            start, end, self.text[start:end], replacement, rule, title, explanation, safe
+        )
+
+
+Rule = Callable[[Text], Iterable[Correction]]
+
+
+def _rules(language: str) -> list[Rule] | None:
+    if language == "da":
+        from laesmed.ordmotor.grammatik import dansk
+
+        return dansk.RULES
+    return None
+
+
+def is_supported(language: str) -> bool:
+    """Kan teksten rettes på dette sprog (koden fra laesmed.languages, fx "da")?"""
+    return _rules(language) is not None
+
+
+def check(text: str, language: str = "da", options: Options | None = None) -> list[Correction]:
+    """Rettelserne i teksten, i rækkefølge og uden overlap. Tom på et ukendt sprog."""
+    rules = _rules(language)
+    if not rules:
+        return []
+    doc = Text(text, tokenize(text), options or Options())
+    found = sorted((c for rule in rules for c in rule(doc)), key=lambda c: (c.start, c.end))
+    result: list[Correction] = []
+    for c in found:  # to regler om samme sted: den første vinder
+        if result and c.start < result[-1].end:
+            continue
+        result.append(c)
+    return result
+
+
+def apply(text: str, corrections: Iterable[Correction]) -> str:
+    """Teksten med rettelserne (de må ikke overlappe)."""
+    for c in sorted(corrections, key=lambda c: c.start, reverse=True):
+        text = text[: c.start] + c.replacement + text[c.end :]
+    return text
