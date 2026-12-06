@@ -295,13 +295,15 @@ def comma_after_subordinate(doc: Text) -> Iterator[Correction]:
                 continue
             is_verb = verbs.is_finite(tok.lower) or tok.lower in finite
             if is_verb and sentence[k + 1].lower in SUBJECTS:  # "… hjem øver jeg"
-                if sentence[k - 1].is_word or sentence[k - 1].is_number:
+                # "Når jeg kommer hjem så spiser jeg": kommaet står før "så"
+                at = k - 1 if sentence[k - 1].lower == "så" and k > 3 else k
+                if sentence[at - 1].is_word or sentence[at - 1].is_number:
                     first = sentence[0].lower
                     explanation = (
                         f'Der skal nok komma efter ledsætningen, der begynder med "{first}".'
                     )
                     yield _insert_comma_before(
-                        doc, sentence, k, "komma-ledsætning", explanation, False
+                        doc, sentence, at, "komma-ledsætning", explanation, False
                     )
                 break
 
