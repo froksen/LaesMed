@@ -188,7 +188,7 @@ def test_settings_are_split_into_tabs(app, hooks) -> None:
     h, _calls, _tmp = hooks
     d = SettingsDialog(h)
     titles = [d._tabs.tabText(i) for i in range(d._tabs.count())]
-    assert titles == ["Brug", "Læs op", "Skriv", "Knapper", "Start og genveje"]
+    assert titles == ["Brug", "Læs op", "Skriv", "Knaplinjen", "Start og genveje"]
 
     def tab_of(widget):
         return next(i for i, (_, c) in enumerate(d._pages) if c.isAncestorOf(widget))
@@ -452,3 +452,28 @@ def test_language_changed_while_the_settings_are_open_is_kept(app, hooks) -> Non
     d.accept()
     assert h.config.language == "en"
     assert load_config().language == "en"
+
+
+def test_grammar_settings_save_and_apply_live(app, hooks) -> None:
+    """Ret teksten: slås til uden genstart, og måden og kommaet gemmes."""
+    from laesmed.config import COMMA_WITH, GRAMMAR_ALL
+
+    h, calls, tmp = hooks
+    enabled: list[bool] = []
+    h.set_grammar_enabled = enabled.append
+    h.config.grammar_enabled = False
+    d = SettingsDialog(h)
+    assert not d.grammar.isChecked() and not d.grammar_options.isEnabled()
+    d.grammar.setChecked(True)
+    assert d.grammar_options.isEnabled()
+    # Knappen slås til og fra på fanen Knaplinjen, valgene står på fanen Skriv
+    tabs = [i for i, (_, c) in enumerate(d._pages) if c.isAncestorOf(d.grammar)]
+    assert [d._tabs.tabText(i) for i in tabs] == ["Knaplinjen"]
+    assert d._pages[2][1].isAncestorOf(d.grammar_options)
+    d.grammar_all.setChecked(True)
+    d.grammar_comma.setCurrentIndex(d.grammar_comma.findData(COMMA_WITH))
+    d.accept()
+    saved = Config.from_toml((tmp / "config.toml").read_text())
+    assert saved.grammar_enabled and saved.grammar_mode == GRAMMAR_ALL
+    assert saved.grammar_comma == COMMA_WITH
+    assert enabled == [True] and calls["restart"] == 0

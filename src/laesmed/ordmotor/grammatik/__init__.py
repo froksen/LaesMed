@@ -22,9 +22,14 @@ from laesmed.ordmotor.grammatik.tokens import Token, tokenize
 
 @dataclass(frozen=True)
 class Options:
-    """Elevens valg. `startkomma`: komma før ledsætninger (fx "Jeg tror, at …")."""
+    """Elevens valg.
+
+    `startkomma`: komma før ledsætninger (fx "Jeg tror, at …").
+    `skip`: slags fejl, der ikke skal kigges efter (nøglerne fra `categories()`).
+    """
 
     startkomma: bool = False
+    skip: frozenset[str] = frozenset()
 
 
 @dataclass(frozen=True)
@@ -65,26 +70,40 @@ class Text:
 Rule = Callable[[Text], Iterable[Correction]]
 
 
-def _rules(language: str) -> list[Rule] | None:
+def _language(language: str):  # noqa: ANN202 - modulet med sprogets regler
+    """Sprogets modul: RULES (reglerne) og CATEGORIES ({slags: (navn, [regler])})."""
     if language == "da":
         from laesmed.ordmotor.grammatik import dansk
 
-        return dansk.RULES
+        return dansk
     return None
 
 
 def is_supported(language: str) -> bool:
     """Kan teksten rettes på dette sprog (koden fra laesmed.languages, fx "da")?"""
-    return _rules(language) is not None
+    return _language(language) is not None
+
+
+def categories(language: str = "da") -> list[tuple[str, str]]:
+    """De slags fejl, eleven kan vælge at kigge efter: [(nøgle, navn til eleven)]."""
+    module = _language(language)
+    if module is None:
+        return []
+    return [(key, name) for key, (name, _rules) in module.CATEGORIES.items()]
 
 
 def check(text: str, language: str = "da", options: Options | None = None) -> list[Correction]:
     """Rettelserne i teksten, i rækkefølge og uden overlap. Tom på et ukendt sprog."""
-    rules = _rules(language)
-    if not rules:
+    module = _language(language)
+    if module is None:
         return []
-    doc = Text(text, tokenize(text), options or Options())
-    found = sorted((c for rule in rules for c in rule(doc)), key=lambda c: (c.start, c.end))
+    options = options or Options()
+    skipped = {r for key in options.skip for r in module.CATEGORIES.get(key, ("", ()))[1]}
+    doc = Text(text, tokenize(text), options)
+    found = sorted(
+        (c for rule in module.RULES for c in rule(doc) if c.rule not in skipped),
+        key=lambda c: (c.start, c.end),
+    )
     result: list[Correction] = []
     for c in found:  # to regler om samme sted: den første vinder
         if result and c.start < result[-1].end:

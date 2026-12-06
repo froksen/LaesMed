@@ -9,7 +9,7 @@ from laesmed.ordmotor.grammatik import Options, apply, check, is_supported
 from laesmed.ordmotor.grammatik.measure import measure, read_corpus
 
 CORPUS = Path(__file__).with_name("korpus_da.tsv")
-SAFE_RULES = {"nutids-r", "komma-men", "stort-bogstav"}
+SAFE_RULES = {"nutids-r", "komma-men", "stort-bogstav", "mellemrum"}
 
 
 @pytest.fixture(scope="module")
@@ -37,8 +37,12 @@ def test_every_rule_finds_errors(score) -> None:
         "manglende-nutids-r",
         "komma-men",
         "komma-ledsætning",
+        "komma-spørgsmål",
+        "komma-helsætning",
+        "komma-udråb",
         "stort-bogstav",
         "dobbelt-ord",
+        "mellemrum",
     }
     assert rules <= {name for name, r in score.rules.items() if r.right > 0}
 
@@ -111,3 +115,28 @@ def test_the_verb_forms_are_bundled() -> None:
     assert "kom" in verbs.past and "lærer" in verbs.also_other
     assert "kan" not in verbs.present  # mådesudsagnsord rettes aldrig
     assert grammatik.verbs.verbs_path("da").is_file()
+
+
+def test_kinds_of_errors_can_be_skipped() -> None:
+    from laesmed.ordmotor.grammatik import categories
+
+    keys = [key for key, _ in categories("da")]
+    assert keys == ["nutids-r", "komma", "stort-bogstav", "dobbelt-ord", "mellemrum"]
+    assert categories("en") == []
+    text = "Jeg vil lærer det men jeg har har ikke tid . jeg går."
+    assert {c.rule for c in check(text)} == {
+        "nutids-r",
+        "komma-men",
+        "dobbelt-ord",
+        "mellemrum",
+        "stort-bogstav",
+    }
+    only_r = check(text, options=Options(skip=frozenset(keys) - {"nutids-r"}))
+    assert [c.rule for c in only_r] == ["nutids-r"]
+    no_comma = check(text, options=Options(skip=frozenset({"komma"})))
+    assert "komma-men" not in {c.rule for c in no_comma}
+
+
+def test_the_users_sentence_gets_a_comma() -> None:
+    text = "Hej med dig hvordan går det er i dag en god lang ."
+    assert apply(text, check(text)) == "Hej med dig, hvordan går det er i dag en god lang."

@@ -47,6 +47,8 @@ MIC_ICONS = {
 MESSAGE_MS = 6000  # så længe en besked vises
 
 PDF_TOOLTIP = "Gør en scannet PDF søgbar, så teksten kan markeres og læses op"
+GRAMMAR_TOOLTIP = "Ret teksten – markér tekst, og klik her"
+GRAMMAR_ONLY_DANISH = "Ret teksten virker kun på dansk indtil videre"
 
 
 def _load_icon(name: str) -> QIcon:
@@ -69,6 +71,7 @@ class _Bridge(QObject):
     screenshot_ready = Signal(object)  # bytes eller None
     screen_done = Signal()
     reading_progress = Signal(object)  # ReadingProgress: teksten, der læses op
+    grammar_text = Signal(object)  # den markerede tekst til Ret teksten (str eller None)
 
 
 class TrayApp:
@@ -81,6 +84,7 @@ class TrayApp:
         settings=None,  # noqa: ANN001 - SettingsHooks (importeres først ved brug)
         hotkeys: dict[str, str] | None = None,
         languages=None,  # noqa: ANN001 - LanguageService: sproget, der læses og skrives på
+        grammar=None,  # noqa: ANN001 - GrammarHooks: Ret teksten (None: findes ikke)
     ) -> None:
         """:param hotkeys: de aktive genveje (vises i menuerne), None uden genveje.
         :param languages: skift sprog med flaget i knaplinjen og under "Sprog" i menuen.
@@ -137,6 +141,12 @@ class TrayApp:
             (settings is None or settings.config.show_icons.get("pdf", True)) and self._reading
         )
         menu.addAction(self._act_pdf)
+        # Ret teksten: vises, når det er slået til i indstillingerne
+        self._grammar = grammar
+        self._grammar_window = None
+        self._act_grammar = QAction("Ret en tekst …", menu)
+        self._act_grammar.triggered.connect(lambda: self.open_grammar(""))
+        menu.addAction(self._act_grammar)
         self._pdf_jobs: list = []  # behold referencer, mens de kører
         act_keys = QAction("Genveje …", menu)
         act_keys.triggered.connect(self.open_shortcuts)
@@ -153,6 +163,7 @@ class TrayApp:
         if settings is not None:
             settings.set_icon_visible = self.set_icon_visible
             settings.set_view = self.set_view
+            settings.set_grammar_enabled = self.set_grammar_enabled
             act_settings = QAction("Indstillinger …", menu)
             act_settings.triggered.connect(self.open_settings)
             menu.addAction(act_settings)
@@ -170,6 +181,7 @@ class TrayApp:
         self._bridge.speaking_changed.connect(self._set_speaking)
         service.add_listener(self._bridge.speaking_changed.emit)
         self._bridge.message.connect(self.show_message)
+        self._bridge.grammar_text.connect(self._on_grammar_text)
         # Vis teksten, mens den læses op (slås til i indstillingerne, kræver genstart)
         self.reading_window = None
         if settings is not None and settings.config.show_text_active:
@@ -239,7 +251,14 @@ class TrayApp:
         self.pdf_icon.setToolTip(PDF_TOOLTIP)
         self.pdf_icon.activated.connect(self._on_pdf_activated)
 
+        # Ret teksten (den røde pen)
+        self._grammar_icon = _load_icon("laesmed-ret")
+        self.grammar_icon = QSystemTrayIcon(self._grammar_icon)
+        self.grammar_icon.setToolTip(GRAMMAR_TOOLTIP)
+        self.grammar_icon.activated.connect(self._on_grammar_activated)
+
         self._build_toolbar(hotkeys)
+        self._update_grammar()
 
     def _build_toolbar(self, hotkeys: dict[str, str] | None) -> None:
         """Knaplinjen med de samme funktioner som ikonerne ved uret."""
@@ -281,6 +300,7 @@ class TrayApp:
                 "skaerm", self._screen_icons[False], self._screen_tip, self.start_screen_read
             )
         bar.add_button("pdf", self._pdf_icon, PDF_TOOLTIP, self.open_pdf_ocr)
+        bar.add_button("ret", self._grammar_icon, GRAMMAR_TOOLTIP, self.grammar_from_selection)
         self.toolbar = bar
 
     @staticmethod
@@ -444,6 +464,7 @@ class TrayApp:
                 icon.setVisible(view == VIEW_TRAY and shown)
             self.toolbar.set_button_visible(name, shown)
         self.tray.setVisible(view == VIEW_TRAY)
+        self._update_grammar()
         if view == VIEW_TOOLBAR:
             if not self.toolbar.isVisible():
                 self.toolbar.show_at_saved_place()
@@ -517,6 +538,78 @@ class TrayApp:
         """Sproget er skiftet: vis det nye flag."""
         assert self.language_menu is not None
         self.toolbar.set_button("sprog", self.language_menu.icon, self.language_menu.tooltip)
+        self._update_grammar()
+
+    # -- ret teksten -----------------------------------------------------
+    def _grammar_enabled(self) -> bool:
+        return self._grammar is not None and self._grammar.config.grammar_enabled
+
+    def set_grammar_enabled(self, enabled: bool) -> None:
+        """Fra indstillingerne: vis eller skjul knappen og menupunktet (uden genstart)."""
+        if self._grammar is not None:
+            self._grammar.config.grammar_enabled = enabled
+        self._update_grammar()
+
+    def _update_grammar(self) -> None:
+        """Knap, ikon og menupunkt: vises, når det er slået til. Grå på andre sprog end dansk."""
+        from laesmed.ordmotor.grammatik import is_supported
+
+        enabled = self._grammar_enabled()
+        self._act_grammar.setVisible(enabled)
+        self.grammar_icon.setVisible(enabled and self._view == VIEW_TRAY)
+        self.toolbar.set_button_visible("ret", enabled)
+        if self._grammar is None:
+            return
+        supported = is_supported(self._grammar.config.language)
+        tip = GRAMMAR_TOOLTIP if supported else GRAMMAR_ONLY_DANISH
+        self.toolbar.set_button("ret", self._grammar_icon, tip)
+        self.toolbar.buttons["ret"].setEnabled(supported)
+        self.grammar_icon.setToolTip(tip)
+
+    def _on_grammar_activated(self, reason: QSystemTrayIcon.ActivationReason) -> None:
+        if reason == QSystemTrayIcon.ActivationReason.Trigger:
+            self.grammar_from_selection()
+
+    def grammar_from_selection(self) -> None:
+        """Knappen: ret den markerede tekst. Markeringen hentes i baggrunden."""
+        grammar = self._grammar
+        if grammar is None:
+            return
+        from laesmed.ordmotor.grammatik import is_supported
+
+        if not is_supported(grammar.config.language):
+            self.show_message(GRAMMAR_ONLY_DANISH)
+            return
+        if grammar.selected_text is None:
+            self.open_grammar("")
+            return
+        get = grammar.selected_text
+
+        def work() -> None:
+            try:
+                text = get()
+            except Exception:  # noqa: BLE001 - så åbnes vinduet tomt
+                log.exception("Kunne ikke læse den markerede tekst")
+                text = None
+            log.info("Ret teksten: %d tegn markeret", len(text or ""))
+            self._bridge.grammar_text.emit(text)
+
+        threading.Thread(target=work, daemon=True, name="grammar-selection").start()
+
+    def _on_grammar_text(self, text: str | None) -> None:
+        if not text:  # intet markeret: skriv eller indsæt teksten i vinduet
+            self.show_message("Ingen tekst markeret. Skriv eller indsæt teksten i vinduet.")
+        self.open_grammar(text or "", from_selection=bool(text))
+
+    def open_grammar(self, text: str, from_selection: bool = False) -> None:
+        from laesmed.ui.grammar_window import GrammarWindow
+
+        if self._grammar is None:
+            return
+        if self._grammar_window is None:
+            self._grammar_window = GrammarWindow(self._grammar)
+            self._grammar_window.setWindowIcon(self._grammar_icon)
+        self._grammar_window.open_text(text, from_selection)
 
     def _set_speaking(self, speaking: bool) -> None:
         self.tray.setIcon(self._icon_stop if speaking else self._icon_idle)

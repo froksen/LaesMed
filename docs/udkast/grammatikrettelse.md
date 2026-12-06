@@ -1,6 +1,6 @@
 # Udkast: Ret teksten (komma, nutids-r m.m.)
 
-*Udkast december 2026. Planen er godkendt (6. december 2026). Trin 1 (reglerne) er lavet.*
+*Udkast december 2026. Planen er godkendt (6. december 2026). Trin 1–3 er lavet: reglerne, vinduet og knappen. Trin 4 (Ret automatisk) mangler.*
 
 LæsMed finder typiske grammatiske fejl i en tekst, fx manglende komma og fejl med
 nutids-r. Man kan arbejde på tre måder, alt efter om man vil have det gjort hurtigt

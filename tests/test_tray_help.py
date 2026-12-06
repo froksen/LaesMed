@@ -64,7 +64,7 @@ def test_settings_button_only_on_windows(app, tmp_path, monkeypatch) -> None:
         restart=lambda: None,
     )
     dialog = SettingsDialog(hooks)
-    # Knappen ligger på fanen Knapper, som ikke er åben: se på knappen selv, ikke fanen
+    # Knappen ligger på fanen Knaplinjen, som ikke er åben: se på knappen selv, ikke fanen
     assert (not dialog.tray_help.isHidden()) == (sys.platform == "win32")
     # Med knaplinjen er der ingen ikoner under ^ at vise frem
     dialog.view_toolbar.setChecked(True)
