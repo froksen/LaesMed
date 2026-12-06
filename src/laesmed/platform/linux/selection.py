@@ -83,9 +83,16 @@ def _atspi_selection() -> str | None:
         try:
             api = atspi.Atspi(bus)
             frame = await api.active_frame()
-            if frame is None:
-                log.info("AT-SPI: intet aktivt vindue")
-                return None
+            own = os.getpid()
+            if frame is None or await api.owner_pid(frame) == own:
+                # LæsMeds eget vindue er aktivt (fx Ret teksten): find markeringen i et andet
+                found = await api.selection_elsewhere(own)
+                if found is None:
+                    log.info("AT-SPI: ingen markering uden for LæsMed")
+                    return None
+                text, name = found
+                log.info("AT-SPI: %d tegn markeret i %r (ikke aktivt)", len(text), name)
+                return text
             text = await api.selected_text(frame)
             log.info("AT-SPI: %d tegn markeret i %r", len(text), await api.name(frame))
             return text

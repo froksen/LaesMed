@@ -271,6 +271,28 @@ class Atspi:
                     return frame
         return None
 
+    async def selection_elsewhere(self, own_pid: int) -> tuple[str, str] | None:
+        """Markeringen i et andet programs vindue end vores eget: (tekst, vinduets navn).
+
+        Når et af LæsMeds egne vinduer er aktivt (fx vinduet Ret teksten), er det ikke
+        dér, eleven har markeret. Programmer beholder markeringen, når de mister fokus,
+        så de synlige vinduer i de andre programmer spørges i stedet.
+        """
+        for app in await self.applications():
+            if await self.pid(app) == own_pid:
+                continue
+            for frame in await self.frames(app):
+                if not _has_state(await self._safe_states(frame), STATE_SHOWING):
+                    continue
+                text = await self.selected_text(frame)
+                if text.strip():
+                    return text, await self._safe_name(frame)
+        return None
+
+    async def owner_pid(self, frame: Ref) -> int | None:
+        """Proces-id for programmet, vinduet hører til."""
+        return await self.pid(frame)
+
     async def selected_text(self, frame: Ref) -> str:
         """Den markerede tekst i vinduet – også når den går over flere afsnit.
 

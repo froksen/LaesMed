@@ -277,17 +277,17 @@ def test_check_boxes_choose_what_to_look_for(app) -> None:
     assert len(w.pending) == 3
 
 
-def test_startkomma_check_box(app) -> None:
+def test_comma_drop_down(app) -> None:
     w, cfg, _ = make_window(comma=COMMA_WITHOUT)
     w.open_text("Jeg tror at han kommer.", from_selection=False)
-    assert not w.startkomma_box.isChecked() and w.pending == []
-    w.startkomma_box.setChecked(True)
+    assert w.comma_choice.currentData() == COMMA_WITHOUT and w.pending == []
+    w.comma_choice.setCurrentIndex(w.comma_choice.findData(COMMA_WITH))
     assert cfg.grammar_comma == COMMA_WITH
     assert [c.replacement for c in w.pending] == ["tror,"]
 
 
-def test_choosing_comma_the_first_time_sets_the_check_box(app) -> None:
+def test_choosing_comma_the_first_time_sets_the_drop_down(app) -> None:
     w, *_ = make_window(comma=COMMA_UNSET)
     w.open_text("Hej.", from_selection=False)
     w.choose_comma(COMMA_WITH)
-    assert w.startkomma_box.isChecked()
+    assert w.comma_choice.currentData() == COMMA_WITH

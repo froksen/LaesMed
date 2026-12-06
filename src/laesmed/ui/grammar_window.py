@@ -23,6 +23,7 @@ from PySide6.QtCore import Qt, QTimer
 from PySide6.QtGui import QColor, QGuiApplication, QTextCharFormat, QTextCursor
 from PySide6.QtWidgets import (
     QCheckBox,
+    QComboBox,
     QFrame,
     QGridLayout,
     QHBoxLayout,
@@ -176,12 +177,15 @@ class GrammarWindow(QWidget):
             box.toggled.connect(self._kinds_changed)
             self.kind_boxes[key] = box
             grid.addWidget(box, i // 3, 1 + i % 3)
-        self.startkomma_box = QCheckBox("Startkomma")
-        self.startkomma_box.setToolTip('Komma før fx "at" og "fordi": "Jeg tror, at du har ret."')
-        self.startkomma_box.setChecked(self._hooks.config.grammar_comma == COMMA_WITH)
-        self.startkomma_box.toggled.connect(self._startkomma_changed)
         rows = (len(self.kind_boxes) + 2) // 3
-        grid.addWidget(self.startkomma_box, rows - 1 if len(self.kind_boxes) % 3 else rows, 3)
+        grid.addWidget(QLabel("Komma:"), rows, 0)
+        self.comma_choice = QComboBox()
+        self.comma_choice.addItem("Uden startkomma  (Jeg tror at du har ret.)", COMMA_WITHOUT)
+        self.comma_choice.addItem("Med startkomma  (Jeg tror, at du har ret.)", COMMA_WITH)
+        self.comma_choice.setAccessibleName("Komma")
+        self._show_comma(self._hooks.config.grammar_comma)
+        self.comma_choice.currentIndexChanged.connect(self._comma_changed)
+        grid.addWidget(self.comma_choice, rows, 1, 1, 3, Qt.AlignmentFlag.AlignLeft)
         grid.setColumnStretch(4, 1)
         col.addWidget(checks)
 
@@ -290,9 +294,7 @@ class GrammarWindow(QWidget):
     def choose_comma(self, comma: str) -> None:
         self._hooks.config.grammar_comma = comma
         self._hooks.save_config(self._hooks.config)
-        self.startkomma_box.blockSignals(True)
-        self.startkomma_box.setChecked(comma == COMMA_WITH)
-        self.startkomma_box.blockSignals(False)
+        self._show_comma(comma)
         self._pages.setCurrentIndex(1)
         if self.text:
             self.check()
@@ -405,8 +407,14 @@ class GrammarWindow(QWidget):
         self._hooks.save_config(self._hooks.config)
         self._recheck()
 
-    def _startkomma_changed(self, on: bool) -> None:
-        self._hooks.config.grammar_comma = COMMA_WITH if on else COMMA_WITHOUT
+    def _show_comma(self, comma: str) -> None:
+        """Vis kommaet i listen (uden at gemme). Ikke valgt endnu: uden startkomma."""
+        self.comma_choice.blockSignals(True)
+        self.comma_choice.setCurrentIndex(1 if comma == COMMA_WITH else 0)
+        self.comma_choice.blockSignals(False)
+
+    def _comma_changed(self) -> None:
+        self._hooks.config.grammar_comma = str(self.comma_choice.currentData())
         self._hooks.save_config(self._hooks.config)
         self._recheck()
 
