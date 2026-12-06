@@ -1,7 +1,7 @@
 """Skærmbilleder og en kort demo (GIF) til README.
 
-Tegner LæsMeds rigtige vinduer (knaplinjen, velkomstguiden, indstillingerne og
-ordforslagene) uden at vise dem på skærmen og gemmer dem i docs/billeder/.
+Tegner LæsMeds rigtige vinduer (knaplinjen, velkomstguiden, indstillingerne,
+ordforslagene og Ret teksten) uden at vise dem på skærmen og gemmer dem i docs/billeder/.
 
 Brug (fra repoets rod):
   uv run --with pillow python scripts/readme_billeder.py
@@ -37,6 +37,11 @@ DOC = QRect(30, 70, 800, 300)  # "dokumentet" i demoen
 TEXT = "Vikingerne sejlede over havet i lange skibe. De handlede med pelse, sølv og rav."
 DICTATED = "Om vinteren fortalte de historier."
 BLUE, GREEN, PURPLE = QColor("#2f6fdf"), QColor("#2e9d55"), QColor("#7b4ae2")
+# Ret teksten: en tekst med fem slags fejl
+GRAMMAR_TEXT = (
+    "Jeg vil gerne lærer at spille guitar. når jeg kommer hjem øver jeg hver dag men det "
+    "er svært . Min lærer siger at jeg er god til det."
+)
 
 
 # -- LæsMeds vinduer --------------------------------------------------------------
@@ -90,6 +95,30 @@ def _hooks():
     )
 
 
+def _grammar_hooks(mode: str | None = None):
+    from laesmed.config import COMMA_WITHOUT, Config
+    from laesmed.ui.grammar_window import GrammarHooks
+
+    cfg = Config()
+    cfg.grammar_comma = COMMA_WITHOUT
+    if mode is not None:
+        cfg.grammar_mode = mode
+    return GrammarHooks(
+        config=cfg, save_config=lambda c: None, say=lambda t: None, insert=lambda t: None
+    )
+
+
+def _grammar_window(mode: str):  # noqa: ANN202
+    """Ret teksten med en markeret tekst og fejlene understreget."""
+    from laesmed.ui.grammar_window import GrammarWindow
+
+    window = GrammarWindow(_grammar_hooks(mode))
+    window.open_text(GRAMMAR_TEXT, from_selection=True)
+    window.hide()
+    window.resize(760, 640)
+    return window
+
+
 def make_tray():
     from laesmed.config import VIEW_TOOLBAR, Config
     from laesmed.services.language import LanguageService
@@ -97,9 +126,18 @@ def make_tray():
 
     service = _FakeService()
     hooks = _hooks()
-    # Flaget forrest i knaplinjen (dansk valgt)
+    # Flaget forrest i knaplinjen (dansk valgt) og den røde pen (Ret teksten)
     languages = LanguageService(hooks.config, _FakeStore(), lambda _cfg: None)
-    tray = TrayApp(service, _FakeService(), _FakeService(), {}, hooks, Config().hotkeys, languages)
+    tray = TrayApp(
+        service,
+        _FakeService(),
+        _FakeService(),
+        {},
+        hooks,
+        Config().hotkeys,
+        languages,
+        _grammar_hooks(),
+    )
     tray.set_view(VIEW_TOOLBAR)
     tray.toolbar.hide()
     tray.toolbar._shrink()
@@ -167,6 +205,10 @@ def screenshots(tray) -> None:
     popup._show(["skole", "skolen", "skoler", "skov"], 0)
     popup.hide()
     grab(popup).save(str(OUT / "ordforslag.png"))
+
+    from laesmed.config import GRAMMAR_ONE
+
+    grab(_grammar_window(GRAMMAR_ONE)).save(str(OUT / "ret-teksten.png"))
 
 
 # -- demoen ---------------------------------------------------------------------------
@@ -477,6 +519,19 @@ def store_screenshots(tray) -> None:
         "6-indstillinger",
         "Hver indstilling viser, hvad den gør",
         grab(dialog, STORE_SCALE),
+    )
+
+    from laesmed.config import GRAMMAR_ALL, GRAMMAR_ONE
+
+    demo.window(
+        "7-ret-teksten",
+        "Ret teksten: find og forstå fejlene",
+        grab(_grammar_window(GRAMMAR_ONE), STORE_SCALE),
+    )
+    demo.window(
+        "8-ret-alle",
+        "Ret alle fejl på én gang",
+        grab(_grammar_window(GRAMMAR_ALL), STORE_SCALE),
     )
 
     STORE_OUT.mkdir(parents=True, exist_ok=True)
