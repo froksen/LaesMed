@@ -54,6 +54,7 @@ from laesmed.ui.cards import (
     style_tabs,
     use_surface,
 )
+from laesmed.ui.colors import hint_style
 from laesmed.ui.reading_window import CLOSE_TEXT_LABEL
 from laesmed.ui.scenes import (
     AutostartScene,
@@ -94,7 +95,7 @@ ROW_SPACING = 10
 def _note(text: str) -> QLabel:
     """Grå hjælpetekst. Brug faste linjeskift (\\n), aldrig setWordWrap."""
     label = QLabel(text)
-    label.setStyleSheet("color: gray")
+    label.setStyleSheet(hint_style())
     return label
 
 
@@ -521,7 +522,7 @@ class SettingsDialog(QDialog):
         setup = self._hooks.typing_setup
         if setup is None:  # fx macOS: findes endnu ikke
             note = QLabel("Ordforslag og læs mens du skriver findes endnu ikke her.")
-            note.setStyleSheet("color: gray")
+            note.setStyleSheet(hint_style())
             col.addWidget(note)
             return
         self.typing_status = QLabel()

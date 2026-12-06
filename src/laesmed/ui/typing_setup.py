@@ -14,6 +14,7 @@ from PySide6.QtWidgets import (
 )
 
 from laesmed.platform.base import SetupCheck, TypingSetup
+from laesmed.ui.colors import hint_color, hint_style
 
 OK_COLOR = "#2e7d32"
 PROBLEM_COLOR = "#c62828"
@@ -39,7 +40,9 @@ def checks_html(checks: list[SetupCheck]) -> str:
             continue
         row = f'<span style="color:{PROBLEM_COLOR}">✘</span> {check.label}'
         if first_problem and check.fix:  # kun det første problem – resten følger ofte af det
-            row += f'<br><span style="color:gray">&nbsp;&nbsp;&nbsp;&nbsp;{check.fix}</span>'
+            row += (
+                f'<br><span style="color:{hint_color()}">&nbsp;&nbsp;&nbsp;&nbsp;{check.fix}</span>'
+            )
             first_problem = False
         rows.append(row)
     return "<br>".join(rows)
@@ -67,7 +70,7 @@ class TypingSetupDialog(QDialog):
         self._open_failed = QLabel(
             "Kunne ikke åbne indstillingerne. Find dem i Systemindstillinger."
         )
-        self._open_failed.setStyleSheet("color: gray")
+        self._open_failed.setStyleSheet(hint_style())
         self._open_failed.setWordWrap(True)
         self._open_failed.hide()
         if setup.settings_button:  # Windows: intet at sætte op i systemet

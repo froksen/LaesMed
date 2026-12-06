@@ -21,6 +21,7 @@ from PySide6.QtWidgets import (
 )
 
 from laesmed.config import data_dir
+from laesmed.ui.colors import hint_style
 
 # Findes filen, er beskeden ved første start allerede vist
 SHOWN_MARKER = "ikoner-ved-uret-vist"
@@ -113,7 +114,7 @@ class TrayIconsHelpDialog(QDialog):
             "Kunne ikke åbne indstillingerne. Højreklik på proceslinjen,\n"
             "og vælg Indstillinger for proceslinjen."
         )
-        self.open_failed.setStyleSheet("color: gray")
+        self.open_failed.setStyleSheet(hint_style())
         self.open_failed.hide()
         col.addWidget(self.open_failed)
         layout.addWidget(box)

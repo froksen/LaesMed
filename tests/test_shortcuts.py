@@ -87,5 +87,7 @@ def test_keys_that_are_off_are_gray_but_readable(app) -> None:
     d = ShortcutsDialog(Config())  # læs under musen er slået fra
     keys = [lbl for lbl in d.findChildren(QLabel) if lbl.text() == "Ctrl+Alt+1"]
     assert keys and all(k.isEnabled() for k in keys)
-    assert all("color: gray" in k.styleSheet() for k in keys)
+    from laesmed.ui.colors import hint_color
+
+    assert all(hint_color() in k.styleSheet() for k in keys)
     d.close()

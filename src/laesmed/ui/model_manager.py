@@ -29,6 +29,7 @@ from PySide6.QtWidgets import (
 from laesmed.config import Config
 from laesmed.models.catalog import Kind, ModelInfo, of_kind, size_text
 from laesmed.models.store import ModelStore
+from laesmed.ui.colors import hint_color, hint_style
 
 log = logging.getLogger(__name__)
 
@@ -78,13 +79,13 @@ class _ModelRow(QFrame):
         self.setFrameShape(QFrame.Shape.StyledPanel)
         grid = QGridLayout(self)
         title = QLabel(
-            f"<b>{model.title}</b>  <span style='color: gray'>"
+            f"<b>{model.title}</b>  <span style='color: {hint_color()}'>"
             f"{size_text(model.size_mb)}</span>"
             + ("  <i>(anbefalet)</i>" if model.recommended else "")
         )
         desc = QLabel(model.description)
         desc.setWordWrap(True)
-        desc.setStyleSheet("color: gray")
+        desc.setStyleSheet(hint_style())
         self.check = QCheckBox() if choose else None
         self.status = QLabel()
         self.button = QPushButton() if not choose else None
@@ -125,7 +126,7 @@ class _ModelList(QScrollArea):
             heading, explanation = SECTION_TITLES[kind]
             col.addWidget(QLabel(f"<h3>{heading}</h3>"))
             note = QLabel(explanation)
-            note.setStyleSheet("color: gray")
+            note.setStyleSheet(hint_style())
             col.addWidget(note)
             for model in of_kind(kind, languages):
                 row = _ModelRow(model, choose)
