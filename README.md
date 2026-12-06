@@ -61,6 +61,7 @@ læse og skrive på dansk, fx elever og voksne med ordblindhed. Det kører på
 | 🗣️ | **Læs mens du skriver** | Ordet læses op ved mellemrum og/eller sætningen ved punktum (slås til i indstillingerne) |
 | 🖱️ | **Læs ved markering** | Dobbeltklik på et ord, og det læses op. Trippelklik læser linjen eller afsnittet (slås til i indstillingerne) |
 | 📄 | **Gør en PDF søgbar** | Klik på den **orange knap**, og vælg en scannet PDF. Der kommer en kopi, hvor teksten kan markeres og læses op. Den gamle PDF bliver ikke ændret |
+| ✏️ | **Ret teksten** | Markér tekst, og klik på den **røde pen**. LæsMed finder fejl som nutids-r og komma, forklarer dem og retter dem én ad gangen eller alle på én gang. Kun på dansk indtil videre (slås til i indstillingerne). Se [Ret teksten](#ret-teksten) |
 | 🇬🇧 | **Engelsk** | Klik på **flaget** forrest i knaplinjen, og vælg *Engelsk*. Så læser LæsMed op med en britisk stemme, dikterer på engelsk og giver engelske ordforslag. Se [Sprog](#sprog) |
 
 ### Knaplinjen
@@ -162,6 +163,26 @@ usynligt tekstlag oven på siderne. Siderne ser ud som før.
 - Kopien hedder fx `Opgave (søgbar).pdf` og ligger samme sted som originalen. Originalen ændres ikke
 - Sider, der allerede har tekst, kopieres uændret. Kun scannede sider får tekstgenkendelse
 - Det tager et par sekunder pr. side. Man kan trykke **Stop** undervejs
+
+### Ret teksten
+
+Slås til i indstillingerne på fanen **Skriv**. Så kommer der en **rød pen** i knaplinjen
+og **Ret en tekst …** under ⋯.
+
+- Markér tekst i et program, og klik på den røde pen. Teksten åbner i et vindue, hvor
+  fejlene er understreget: **rød** er en fejl, **orange** er et forslag, du selv bestemmer
+- **Én ad gangen:** hver fejl vises med en kort forklaring, som kan læses op. Klik på
+  **Ret** eller **Lad være**
+- **Alle på én gang:** en liste med flueben. Klik på **Ret de valgte**
+- Bagefter: **Sæt ind i stedet for det markerede** eller **Kopiér**
+- Er der ikke markeret noget, eller hører teksten ikke til et program, kan den skrives
+  eller sættes ind i vinduet (også med **Ret en tekst …** under ⋯)
+- Første gang spørger LæsMed, om du skriver **med eller uden startkomma** (begge dele er
+  rigtigt dansk). Valget huskes og kan ændres i indstillingerne
+- Finder bl.a. nutids-r (*jeg vil gerne **lærer*** → lære), komma før *men*, komma efter
+  en ledsætning først, stort bogstav efter punktum og ord, der står to gange
+- Alt sker på computeren med LæsMeds egne regler. Intet sendes nogen steder hen
+- Kun på dansk indtil videre. Er engelsk valgt med flaget, er pennen grå
 
 ### Indstillinger
 

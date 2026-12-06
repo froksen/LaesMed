@@ -452,3 +452,23 @@ def test_language_changed_while_the_settings_are_open_is_kept(app, hooks) -> Non
     d.accept()
     assert h.config.language == "en"
     assert load_config().language == "en"
+
+
+def test_grammar_settings_save_and_apply_live(app, hooks) -> None:
+    """Ret teksten: slås til uden genstart, og måden og kommaet gemmes."""
+    from laesmed.config import COMMA_WITH, GRAMMAR_ALL
+
+    h, calls, tmp = hooks
+    enabled: list[bool] = []
+    h.set_grammar_enabled = enabled.append
+    d = SettingsDialog(h)
+    assert not d.grammar.isChecked() and not d.grammar_options.isEnabled()  # slået fra
+    d.grammar.setChecked(True)
+    assert d.grammar_options.isEnabled()
+    d.grammar_all.setChecked(True)
+    d.grammar_comma.setCurrentIndex(d.grammar_comma.findData(COMMA_WITH))
+    d.accept()
+    saved = Config.from_toml((tmp / "config.toml").read_text())
+    assert saved.grammar_enabled and saved.grammar_mode == GRAMMAR_ALL
+    assert saved.grammar_comma == COMMA_WITH
+    assert enabled == [True] and calls["restart"] == 0

@@ -106,7 +106,8 @@ def test_toolbar_view_hides_extra_tray_icons(app) -> None:
     assert not tray.mic.isVisible() and not tray.screen_icon.isVisible()
     assert not tray.pdf_icon.isVisible()
     assert not tray.tray.isVisible()  # intet ved uret, når knaplinjen bruges
-    assert set(tray.toolbar.buttons) == {"laes", "dikter", "skaerm", "pdf"}
+    assert set(tray.toolbar.buttons) == {"laes", "dikter", "skaerm", "pdf", "ret"}
+    assert not tray.toolbar.buttons["ret"].isVisibleTo(tray.toolbar)  # Ret teksten: slået fra
     tray.toolbar.hide()
 
 
@@ -285,7 +286,8 @@ def test_fold_and_unfold_resizes_the_window_itself(app) -> None:
     assert bar._fold.text() == "›" and not bar._fold.icon().isNull()
     bar._fold.click()
     assert not bar.folded and bar.size() == wide
-    assert all(not b.isHidden() for b in bar.buttons.values())
+    shown = [b for name, b in bar.buttons.items() if name != "ret"]  # ret: slået fra
+    assert all(not b.isHidden() for b in shown)
     bar.hide()
 
 

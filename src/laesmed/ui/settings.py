@@ -30,6 +30,11 @@ from PySide6.QtWidgets import (
 )
 
 from laesmed.config import (
+    COMMA_UNSET,
+    COMMA_WITH,
+    COMMA_WITHOUT,
+    GRAMMAR_ALL,
+    GRAMMAR_ONE,
     KEYBOARD_PRIVACY_NOTE,
     MESSAGES_SCREEN,
     MESSAGES_SPEAK,
@@ -115,6 +120,7 @@ class SettingsHooks:
     typing_setup: TypingSetup | None = None
     set_view: Callable[[str], None] | None = None  # knaplinje eller ikoner ved uret
     set_close_text_when_done: Callable[[bool], None] | None = None  # fluebenet i vinduet
+    set_grammar_enabled: Callable[[bool], None] | None = None  # Ret teksten: knap og menu
 
 
 def needs_restart(old: Config, new: Config) -> bool:
@@ -348,6 +354,38 @@ class SettingsDialog(QDialog):
         col.addWidget(_note(KEYBOARD_PRIVACY_NOTE))
         self._add_typing_status(col)
         layout.addWidget(self.typing_box)
+
+        self.grammar = YesNo(cfg.grammar_enabled, "ret teksten", compact=True)
+        self.grammar_one = Card("Én ad gangen", compact=True, title_scale=1.0)
+        self.grammar_all = Card("Alle på én gang", compact=True, title_scale=1.0)
+        (self.grammar_all if cfg.grammar_mode == GRAMMAR_ALL else self.grammar_one).setChecked(True)
+        self.grammar_comma = QComboBox()
+        for value, text in (
+            (COMMA_UNSET, "Ikke valgt – spørg første gang"),
+            (COMMA_WITHOUT, "Uden startkomma"),
+            (COMMA_WITH, "Med startkomma"),
+        ):
+            self.grammar_comma.addItem(text, value)
+        self.grammar_comma.setCurrentIndex(max(0, self.grammar_comma.findData(cfg.grammar_comma)))
+        self.grammar_options = QWidget()
+        gcol = QVBoxLayout(self.grammar_options)
+        gcol.setContentsMargins(0, 4, 0, 0)
+        gcol.addWidget(QLabel("Når jeg retter:"))
+        gcol.addWidget(CardRow([self.grammar_one, self.grammar_all], spacing=8))
+        gcol.addWidget(QLabel("Komma:"))
+        gcol.addWidget(self.grammar_comma)
+        self.grammar_options.setEnabled(cfg.grammar_enabled)
+        self.grammar.toggled.connect(self.grammar_options.setEnabled)
+        layout.addWidget(
+            SettingRow(
+                "Ret teksten",
+                "Finder fejl som nutids-r og komma.\nMarkér tekst, og klik på den røde pen.\n"
+                "Virker kun på dansk indtil videre.",
+                Picture("laesmed-ret"),
+                self.grammar,
+                extras=(self.grammar_options,),
+            )
+        )
 
         # == Fane: Knapper =================================================
         layout = self._add_page("Knapper")
@@ -652,6 +690,9 @@ class SettingsDialog(QDialog):
         cfg.show_icons["skaerm"] = self.icon_screen.isChecked()
         cfg.show_icons["pdf"] = self.icon_pdf.isChecked()
         cfg.view = VIEW_TRAY if self.view_tray.isChecked() else VIEW_TOOLBAR
+        cfg.grammar_enabled = self.grammar.isChecked()
+        cfg.grammar_mode = GRAMMAR_ALL if self.grammar_all.isChecked() else GRAMMAR_ONE
+        cfg.grammar_comma = str(self.grammar_comma.currentData())
         return cfg
 
     def accept(self) -> None:  # noqa: D102
@@ -676,6 +717,8 @@ class SettingsDialog(QDialog):
                 QMessageBox.warning(self, "Start ved login", str(exc))
         restart = needs_restart(self._original, new)
         hooks.config.__dict__.update(copy.deepcopy(new).__dict__)
+        if hooks.set_grammar_enabled is not None:
+            hooks.set_grammar_enabled(new.grammar_enabled)
         super().accept()
         if restart:
             log.info("Genstarter med de nye indstillinger")

@@ -24,7 +24,7 @@ from laesmed.platform import (
     get_text_injector,
     get_typing_setup,
 )
-from laesmed.platform.base import HotkeyProvider
+from laesmed.platform.base import HotkeyProvider, TextInjector
 from laesmed.services.dictation import DictationService
 from laesmed.services.language import LanguageService, ensure_usable_language
 from laesmed.services.pointer_read import UNITS, PointerReadService
@@ -199,8 +199,9 @@ def run(cfg: Config, hotkeys: bool = True, tray: bool = True) -> None:
     try:
         hooks = _settings_hooks(cfg, tts, service, restart, set_read_on_select) if tray else None
         shown_keys = cfg.hotkeys if hotkeys else None  # uden genveje vises ingen i menuerne
+        grammar = _grammar_hooks(cfg, service, selection, dictation) if tray else None
         shown = tray and _run_tray(
-            service, dictation, screen, ui_actions, hooks, shown_keys, languages
+            service, dictation, screen, ui_actions, hooks, shown_keys, languages, grammar
         )
         if not shown:
             _wait_for_signal()
@@ -274,6 +275,40 @@ def _settings_hooks(cfg: Config, tts, service: ReadAloudService, restart, set_re
         models=ModelStore(voices_dir(), whisper_dir()),
         set_read_on_select=set_read_on_select,
         typing_setup=get_typing_setup(),
+    )
+
+
+def _grammar_hooks(
+    cfg: Config,
+    service: ReadAloudService,
+    selection,  # noqa: ANN001
+    dictation: DictationService | None,
+):  # noqa: ANN202
+    """Ret teksten: den markerede tekst ind, den rettede tekst tilbage i programmet."""
+    try:
+        from laesmed.ui.grammar_window import GrammarHooks
+    except ImportError:
+        return None
+    injector: list[TextInjector] = []
+
+    def insert(text: str) -> None:
+        try:
+            if dictation is not None:  # samme adgang til tastaturet som diktering
+                dictation.insert_text(text)
+                return
+            # Først når der skal skrives: på Linux beder det skrivebordet om lov
+            if not injector:
+                injector.append(get_text_injector())
+            injector[0].insert(text)
+        except Exception:  # noqa: BLE001 - eleven kan stadig kopiere teksten
+            log.exception("Kunne ikke skrive den rettede tekst")
+
+    return GrammarHooks(
+        config=cfg,
+        save_config=save_config,
+        say=service.say if cfg.needs_voice else None,
+        insert=lambda text: threading.Thread(target=insert, args=(text,), daemon=True).start(),
+        selected_text=selection.selected_text,
     )
 
 
@@ -479,6 +514,7 @@ def _run_tray(
     hooks=None,  # noqa: ANN001
     hotkeys: dict[str, str] | None = None,
     languages: LanguageService | None = None,
+    grammar=None,  # noqa: ANN001 - GrammarHooks
 ) -> bool:
     """Vis knaplinjen eller ikonerne ved uret. False, hvis det ikke kan lade sig gøre."""
     try:
@@ -495,7 +531,7 @@ def _run_tray(
         wants_tray = False
     where = "ikonet ved uret" if wants_tray else "den blå knap i knaplinjen"
     log.info("LæsMed kører. Markér tekst og klik på %s.", where)
-    TrayApp(service, dictation, screen, ui_actions, hooks, hotkeys, languages).run()
+    TrayApp(service, dictation, screen, ui_actions, hooks, hotkeys, languages, grammar).run()
     return True
 
 

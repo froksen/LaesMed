@@ -36,6 +36,16 @@ MESSAGES_SPEAK = "oplaes"
 MESSAGES_SCREEN = "skaerm"
 MESSAGES = (MESSAGES_SPEAK, MESSAGES_SCREEN)
 
+# Ret teksten: én fejl ad gangen eller alle på én gang (se ordmotor/grammatik)
+GRAMMAR_ONE = "en_ad_gangen"
+GRAMMAR_ALL = "alle"
+GRAMMAR_MODES = (GRAMMAR_ONE, GRAMMAR_ALL)
+# Komma: eleven vælger selv første gang ("" = ikke valgt endnu)
+COMMA_UNSET = ""
+COMMA_WITHOUT = "uden"  # uden startkomma
+COMMA_WITH = "med"  # med startkomma
+COMMAS = (COMMA_UNSET, COMMA_WITHOUT, COMMA_WITH)
+
 # Knapperne, og hvilken slags brug de hører til
 READING_BUTTONS = ("laes", "skaerm", "pdf")
 DICTATION_BUTTONS = ("dikter",)
@@ -106,6 +116,10 @@ class Config:
     # Sproget, der læses op, dikteres og gives ordforslag på (se languages.py).
     # Brugerfladen er altid på dansk.
     language: str = DEFAULT_LANGUAGE
+    # Ret teksten: knappen med den røde pen og menupunktet "Ret en tekst …"
+    grammar_enabled: bool = False
+    grammar_mode: str = GRAMMAR_ONE
+    grammar_comma: str = COMMA_UNSET
 
     # -- det, der faktisk er slået til, når brugen er valgt ---------------------
     @property
@@ -219,6 +233,12 @@ class Config:
             cfg.messages = MESSAGES_SPEAK
         # Uden [brug] er filen fra før velkomstguiden: den er der ikke brug for igen
         cfg.welcome_done = bool(usage.get("velkommen_vist", "brug" not in raw))
+        grammar = raw.get("ret_teksten", {})
+        cfg.grammar_enabled = bool(grammar.get("aktiv", False))
+        mode = str(grammar.get("maade", cfg.grammar_mode))
+        cfg.grammar_mode = mode if mode in GRAMMAR_MODES else GRAMMAR_ONE
+        comma = str(grammar.get("komma", cfg.grammar_comma))
+        cfg.grammar_comma = comma if comma in COMMAS else COMMA_UNSET
         language = str(raw.get("sprog", {}).get("valgt", cfg.language))
         cfg.language = language if language in LANGUAGES else DEFAULT_LANGUAGE
         return cfg
@@ -292,6 +312,14 @@ laes_op_bagefter = {b(self.read_back_dictation)}
 [ordforslag]
 # Forslag mens der skrives (på Linux kræver det IBus – se README)
 aktiv = {b(self.prediction_enabled)}
+
+[ret_teksten]
+# Ret teksten: find fejl som nutids-r og komma (kun på dansk indtil videre)
+aktiv = {b(self.grammar_enabled)}
+# "en_ad_gangen" (én fejl ad gangen) eller "alle" (alle fejl på én gang)
+maade = {s(self.grammar_mode)}
+# Komma: "uden" (uden startkomma) eller "med" (med startkomma). Tom: spørg første gang
+komma = {s(self.grammar_comma)}
 
 [visning]
 # Hvor knapperne vises: "knaplinje" (en lille linje på skærmen, standard)
