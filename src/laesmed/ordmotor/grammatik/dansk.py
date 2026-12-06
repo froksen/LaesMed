@@ -1,0 +1,368 @@
+"""Danske grammatikregler.
+
+Hver regel er en funktion, der får teksten og giver rettelser. Reglerne retter kun,
+hvor sætningen afgør det (fx efter "vil" eller "for at"), for mange ord er både
+udsagnsord og navneord ("min lærer", "jeg lærer").
+"""
+
+from __future__ import annotations
+
+from collections.abc import Iterator
+
+from laesmed.ordmotor.grammatik import Correction, Rule, Text
+from laesmed.ordmotor.grammatik.tokens import Token
+from laesmed.ordmotor.grammatik.verbs import Verbs, load
+
+MODALS = frozenset(
+    [
+        "kan",
+        "vil",
+        "skal",
+        "må",
+        "bør",
+        "tør",
+        "gider",
+        "kunne",
+        "ville",
+        "skulle",
+        "måtte",
+        "burde",
+        "turde",
+        "gad",
+    ]
+)
+# Små ord, der kan stå mellem "vil" og udsagnsordet: "vil gerne lære", "kan ikke se"
+ADVERBS = frozenset(
+    [
+        "ikke",
+        "gerne",
+        "også",
+        "altid",
+        "aldrig",
+        "bare",
+        "lige",
+        "godt",
+        "nok",
+        "jo",
+        "kun",
+        "snart",
+        "heller",
+        "sikkert",
+        "faktisk",
+        "egentlig",
+        "hellere",
+        "allerede",
+        "stadig",
+        "osse",
+    ]
+)
+SUBJECTS = frozenset(["jeg", "du", "han", "hun", "vi", "i", "de", "man", "den", "det", "der"])
+# Grundled, hvor et udsagnsord lige efter skal stå i nutid ("jeg spiser"). Ikke den/det/de:
+# de er også kendeord ("det store hus", "de lange skibe").
+PERSONAL = frozenset(["jeg", "du", "han", "hun", "vi", "man"])
+POSSESSIVES = frozenset(
+    [
+        "min",
+        "mit",
+        "mine",
+        "din",
+        "dit",
+        "dine",
+        "hans",
+        "hendes",
+        "vores",
+        "jeres",
+        "deres",
+        "sin",
+        "sit",
+        "sine",
+    ]
+)
+# Ord, der kan se ud som nutid, men næsten altid er noget andet her ("du kan, når du vil")
+NOT_VERBS = frozenset(["når", "under", "over", "efter", "før"])
+# Ord før "at", der gør "at" til navneformens "at" ("for at spise")
+AT_PREPOSITIONS = frozenset(
+    ["for", "om", "uden", "ved", "efter", "til", "med", "af", "på", "i", "end"]
+)
+SUBORDINATORS = frozenset(
+    ["når", "hvis", "fordi", "selvom", "mens", "da", "før", "efter", "inden", "siden"]
+)
+# Ledsætninger, der får komma foran med startkomma ("Jeg tror, at …")
+STARTKOMMA_WORDS = frozenset(["at", "fordi", "hvis", "når", "selvom", "mens"])
+ABBREVIATIONS = frozenset(
+    [
+        "fx",
+        "f",
+        "eks",
+        "bl",
+        "a",
+        "osv",
+        "ca",
+        "kl",
+        "dvs",
+        "mht",
+        "jf",
+        "evt",
+        "inkl",
+        "ekskl",
+        "nr",
+        "hhv",
+        "mfl",
+        "etc",
+        "mv",
+        "pga",
+        "ift",
+        "vha",
+        "tlf",
+        "st",
+        "m",
+        "mm",
+        "ex",
+        "vs",
+        "dr",
+        "hr",
+        "fr",
+        "prof",
+        "stk",
+    ]
+)
+SENTENCE_END = frozenset(".!?")
+
+
+def _verbs() -> Verbs:
+    return load("da")
+
+
+def _words_after(tokens: list[Token], i: int, skip: frozenset[str]) -> int | None:
+    """Første ord efter tokens[i], der ikke er et af `skip` (None ved tegn eller slut)."""
+    j = i + 1
+    while j < len(tokens) and tokens[j].is_word and tokens[j].lower in skip:
+        j += 1
+    if j < len(tokens) and tokens[j].is_word:
+        return j
+    return None
+
+
+def _same_case(original: str, new: str) -> str:
+    return new[:1].upper() + new[1:] if original[:1].isupper() else new
+
+
+def _to_infinitive(doc: Text, tok: Token, explanation: str, safe: bool) -> Correction:
+    infinitive = _verbs().present[tok.lower]
+    return doc.correction(
+        tok.start,
+        tok.end,
+        _same_case(tok.text, infinitive),
+        "nutids-r",
+        "Nutids-r",
+        explanation,
+        safe,
+    )
+
+
+def present_after_modal(doc: Text) -> Iterator[Correction]:
+    """ "Jeg vil gerne lærer" -> lære. Efter kan, vil, skal … står navneform (uden r)."""
+    verbs = _verbs()
+    tokens = doc.tokens
+    for i, tok in enumerate(tokens):
+        if not tok.is_word or tok.lower not in MODALS:
+            continue
+        j = _words_after(tokens, i, ADVERBS)
+        inverted = False
+        if j is not None and tokens[j].lower in SUBJECTS:  # "Kan du lærer mig det?"
+            inverted = True
+            j = _words_after(tokens, j, ADVERBS)
+        if j is None:
+            continue
+        word = tokens[j]
+        if word.text != word.lower or word.lower not in verbs.present or word.lower in NOT_VERBS:
+            continue
+        # "Kan den lærer …": den/det/de kan være kendeord foran et navneord
+        safe = not (inverted and word.lower in verbs.also_other)
+        yield _to_infinitive(
+            doc, word, f'Efter "{tok.lower}" skal udsagnsordet stå i navneform (uden r).', safe
+        )
+
+
+def present_after_at(doc: Text) -> Iterator[Correction]:
+    """ "for at spiser" -> spise. Efter navneformens "at" står navneform (uden r)."""
+    verbs = _verbs()
+    tokens = doc.tokens
+    for i, tok in enumerate(tokens):
+        if tok.lower != "at":
+            continue
+        j = _words_after(tokens, i, ADVERBS)
+        if j is None:
+            continue
+        word = tokens[j]
+        if word.text != word.lower or word.lower not in verbs.present or word.lower in NOT_VERBS:
+            continue
+        before = tokens[i - 1].lower if i > 0 and tokens[i - 1].is_word else ""
+        # Sikker efter "for at", "om at" … medmindre ordet også er et navneord
+        # ("glad for at lærer Jensen kommer")
+        safe = before in AT_PREPOSITIONS and word.lower not in verbs.also_other
+        yield _to_infinitive(
+            doc, word, 'Efter "at" skal udsagnsordet stå i navneform (uden r).', safe
+        )
+
+
+def missing_present_r(doc: Text) -> Iterator[Correction]:
+    """ "jeg spise nu" -> spiser. Et udsagnsord lige efter jeg, du, han … står i nutid."""
+    verbs = _verbs()
+    tokens = doc.tokens
+    for i, tok in enumerate(tokens[:-1]):
+        if tok.lower not in PERSONAL:
+            continue
+        before = tokens[i - 1].lower if i > 0 else ""
+        if before in MODALS or before in ("at", "lad"):  # "Kan jeg spise", "at jeg skal"
+            continue
+        word = tokens[i + 1]
+        if not word.is_word or word.text != word.lower:
+            continue
+        present = verbs.infinitive.get(word.lower)
+        # "Jeg så ham": "så" er også datid af "se"
+        if present is None or present == word.lower or word.lower in verbs.past:
+            continue
+        yield doc.correction(
+            word.start,
+            word.end,
+            present,
+            "manglende-nutids-r",
+            "Nutids-r",
+            f'Efter "{tok.lower}" skal udsagnsordet nok stå i nutid (med r).',
+            False,
+        )
+
+
+def _insert_comma_before(
+    doc: Text, tokens: list[Token], j: int, rule: str, explanation: str, safe: bool
+) -> Correction:
+    prev = tokens[j - 1]
+    return doc.correction(prev.start, prev.end, prev.text + ",", rule, "Komma", explanation, safe)
+
+
+def comma_before_men(doc: Text) -> Iterator[Correction]:
+    """ "hjem men jeg" -> hjem, men jeg. Altid komma før "men" mellem to sætninger."""
+    tokens = doc.tokens
+    for j, tok in enumerate(tokens):
+        if tok.text != "men" or j == 0 or j + 1 >= len(tokens):
+            continue
+        prev, nxt = tokens[j - 1], tokens[j + 1]
+        if not (prev.is_word or prev.is_number):
+            continue
+        if nxt.lower in SUBJECTS or nxt.lower in POSSESSIVES:
+            yield _insert_comma_before(
+                doc, tokens, j, "komma-men", 'Der skal komma før "men".', True
+            )
+
+
+def _sentences(tokens: list[Token]) -> Iterator[list[Token]]:
+    start = 0
+    for i, tok in enumerate(tokens):
+        if tok.text in SENTENCE_END:
+            yield tokens[start:i]
+            start = i + 1
+    yield tokens[start:]
+
+
+def comma_after_subordinate(doc: Text) -> Iterator[Correction]:
+    """ "Når jeg kommer hjem øver jeg" -> hjem, øver. Komma efter en ledsætning først."""
+    verbs = _verbs()
+    finite = MODALS | {"er", "har", "var", "havde", "blev", "bliver", "får", "fik"}
+    for sentence in _sentences(doc.tokens):
+        if len(sentence) < 5 or sentence[0].lower not in SUBORDINATORS:
+            continue
+        if sentence[1].lower not in SUBJECTS:  # "Efter skole går jeg": ingen ledsætning
+            continue
+        for k in range(3, len(sentence) - 1):
+            tok = sentence[k]
+            if tok.text == ",":
+                break
+            if not tok.is_word or tok.text != tok.lower:
+                continue
+            is_verb = verbs.is_finite(tok.lower) or tok.lower in finite
+            if is_verb and sentence[k + 1].lower in SUBJECTS:  # "… hjem øver jeg"
+                if sentence[k - 1].is_word or sentence[k - 1].is_number:
+                    first = sentence[0].lower
+                    explanation = (
+                        f'Der skal nok komma efter ledsætningen, der begynder med "{first}".'
+                    )
+                    yield _insert_comma_before(
+                        doc, sentence, k, "komma-ledsætning", explanation, False
+                    )
+                break
+
+
+def startkomma(doc: Text) -> Iterator[Correction]:
+    """Kun med startkomma: "Jeg tror at han kommer" -> tror, at han."""
+    if not doc.options.startkomma:
+        return
+    tokens = doc.tokens
+    for j, tok in enumerate(tokens):
+        if j < 2 or tok.text != tok.lower or tok.lower not in STARTKOMMA_WORDS:
+            continue
+        prev = tokens[j - 1]
+        if not prev.is_word or prev.lower in AT_PREPOSITIONS or prev.lower in SUBORDINATORS:
+            continue
+        nxt = tokens[j + 1].lower if j + 1 < len(tokens) else ""
+        # kun "at" foran et grundled ("at han kommer"), ikke "at spise"
+        if tok.lower == "at" and nxt not in SUBJECTS and nxt not in POSSESSIVES:
+            continue
+        yield _insert_comma_before(
+            doc, tokens, j, "startkomma", f'Med startkomma skal der komma før "{tok.lower}".', False
+        )
+
+
+def capital_after_full_stop(doc: Text) -> Iterator[Correction]:
+    """ ". jeg kom" -> Jeg. Stort bogstav efter punktum, spørgsmålstegn og udråbstegn."""
+    tokens = doc.tokens
+    text = doc.text
+    for i in range(1, len(tokens) - 1):
+        mark, word = tokens[i], tokens[i + 1]
+        if mark.text not in SENTENCE_END or not word.is_word or not word.text[0].islower():
+            continue
+        if word.start == mark.end:  # "www.dr.dk"
+            continue
+        if not text[mark.end : word.start].isspace():
+            continue
+        prev = tokens[i - 1]
+        if mark.text == "." and (prev.lower in ABBREVIATIONS or prev.is_number or prev.text == "."):
+            continue  # "fx. hvis", "3. klasse", "…"
+        if prev.text in SENTENCE_END:
+            continue
+        yield doc.correction(
+            word.start,
+            word.end,
+            word.text[0].upper() + word.text[1:],
+            "stort-bogstav",
+            "Stort bogstav",
+            f'Efter "{mark.text}" begynder en ny sætning med stort bogstav.',
+            True,
+        )
+
+
+def repeated_word(doc: Text) -> Iterator[Correction]:
+    """ "det det" -> det. To ens ord efter hinanden (nogle gange er det rigtigt)."""
+    tokens = doc.tokens
+    text = doc.text
+    for i in range(1, len(tokens)):
+        a, b = tokens[i - 1], tokens[i]
+        if not (a.is_word and b.is_word) or a.lower != b.lower:
+            continue
+        if not text[a.end : b.start].isspace():
+            continue
+        yield doc.correction(
+            a.end, b.end, "", "dobbelt-ord", "Dobbelt ord", f'"{b.text}" står to gange.', False
+        )
+
+
+RULES: list[Rule] = [
+    present_after_modal,
+    present_after_at,
+    missing_present_r,
+    comma_before_men,
+    comma_after_subordinate,
+    startkomma,
+    capital_after_full_stop,
+    repeated_word,
+]

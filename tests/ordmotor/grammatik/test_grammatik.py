@@ -1,0 +1,113 @@
+"""Grammatikrettelsen: reglerne, samlingen af testsætninger og sprogene."""
+
+from pathlib import Path
+
+import pytest
+
+from laesmed.ordmotor import grammatik
+from laesmed.ordmotor.grammatik import Options, apply, check, is_supported
+from laesmed.ordmotor.grammatik.measure import measure, read_corpus
+
+CORPUS = Path(__file__).with_name("korpus_da.tsv")
+SAFE_RULES = {"nutids-r", "komma-men", "stort-bogstav"}
+
+
+@pytest.fixture(scope="module")
+def score():
+    return measure(read_corpus(CORPUS))
+
+
+def test_safe_rules_never_make_a_mistake_in_the_corpus(score) -> None:
+    """Kun regler, der aldrig tager fejl, må rette automatisk."""
+    for name, rule in score.rules.items():
+        if name in SAFE_RULES:
+            assert rule.wrong == [], f"{name} tog fejl i: {rule.wrong}"
+
+
+def test_only_safe_rules_mark_corrections_as_safe() -> None:
+    for source, _ in read_corpus(CORPUS):
+        for c in check(source):
+            if c.safe:
+                assert c.rule in SAFE_RULES, c
+
+
+def test_every_rule_finds_errors(score) -> None:
+    rules = {
+        "nutids-r",
+        "manglende-nutids-r",
+        "komma-men",
+        "komma-ledsætning",
+        "stort-bogstav",
+        "dobbelt-ord",
+    }
+    assert rules <= {name for name, r in score.rules.items() if r.right > 0}
+
+
+def test_most_sentences_with_errors_are_fixed(score) -> None:
+    assert score.fixed >= 0.9 * score.with_errors, score.missed
+
+
+def test_the_example_from_the_draft() -> None:
+    text = (
+        "Jeg vil gerne lærer at spille guitar. "
+        "Når jeg kommer hjem øver jeg men min lillebror larmer altid."
+    )
+    found = check(text)
+    assert [(c.original, c.replacement) for c in found] == [
+        ("lærer", "lære"),
+        ("hjem", "hjem,"),
+        ("jeg", "jeg,"),
+    ]
+    assert [c.safe for c in found] == [True, False, True]
+    assert found[0].explanation == 'Efter "vil" skal udsagnsordet stå i navneform (uden r).'
+
+
+def test_startkomma_only_when_chosen() -> None:
+    text = "Jeg tror at han kommer, fordi han lovede det. Han siger at det er sjovt at spille."
+    assert check(text) == []
+    with_comma = apply(text, check(text, options=Options(startkomma=True)))
+    assert (
+        with_comma
+        == "Jeg tror, at han kommer, fordi han lovede det. Han siger, at det er sjovt at spille."
+    )
+
+
+def test_capitalized_words_are_kept_capitalized() -> None:
+    assert apply("Kan du Hjælper?", check("Kan du Hjælper?")) == "Kan du Hjælper?"  # et navn?
+    assert apply("Skal Spiser", check("Skal Spiser")) == "Skal Spiser"
+
+
+def test_a_selected_part_of_a_sentence_is_not_capitalized() -> None:
+    """Den markerede tekst kan begynde midt i en sætning."""
+    assert check("og så gik vi hjem") == []
+
+
+def test_corrections_do_not_overlap() -> None:
+    found = check("Jeg vil vil lærer. jeg kan kan spiser.")
+    for a, b in zip(found, found[1:], strict=False):
+        assert a.end <= b.start
+
+
+def test_only_danish_for_now() -> None:
+    """Andre sprog kan få deres egne regler senere. Indtil da rettes intet."""
+    assert is_supported("da")
+    assert not is_supported("en")
+    assert check("I wants to goes home.", "en") == []
+
+
+def test_positions_point_at_the_original_text() -> None:
+    text = "Søren vil gerne løber. æble"
+    for c in check(text):
+        assert text[c.start : c.end] == c.original
+
+
+def test_the_verb_forms_are_bundled() -> None:
+    from laesmed.ordmotor.grammatik.verbs import load
+
+    verbs = load("da")
+    assert verbs.present["lærer"] == "lære"
+    assert verbs.present["går"] == "gå"
+    assert verbs.infinitive["spise"] == "spiser"
+    assert "kom" in verbs.past and "lærer" in verbs.also_other
+    assert "kan" not in verbs.present  # mådesudsagnsord rettes aldrig
+    assert grammatik.verbs.verbs_path("da").is_file()
