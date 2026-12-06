@@ -13,6 +13,12 @@ class FreshnessTracker:
     def __init__(self) -> None:
         self._last: tuple[str, int | None] | None = None
 
+    def is_fresh(self, text: str | None, serial: int | None) -> bool:
+        """Som fresh(), men uden at huske teksten som brugt."""
+        if not text:
+            return False
+        return self._last is None or self._last != (text, serial)
+
     def fresh(self, text: str | None, serial: int | None) -> str | None:
         if not text:
             return None

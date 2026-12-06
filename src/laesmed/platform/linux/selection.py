@@ -217,6 +217,21 @@ class LinuxSelection:
         # lige nu, så her er ingen gammel markering at sortere fra.
         return _atspi_selection()
 
+    def current_text(self) -> str | None:
+        """Det, der er markeret lige nu, til Ret teksten.
+
+        selected_text() regner en markering for brugt, når den er læst op eller set af
+        "læs ved markering" (også en for lang markering, der ikke blev læst). Pennen skal
+        have markeringen alligevel. AT-SPI viser altid det, der er markeret nu, så det
+        spørges først. Ellers bruges den markerede tekst, hvis den er ny, uden at den
+        huskes som brugt (så knappen, der læser op, ikke påvirkes).
+        """
+        text = _atspi_selection()
+        if text:
+            return text
+        primary = _run(_commands(primary=True))
+        return primary if self._primary.is_fresh(primary, self._serial()) else None
+
     def on_change(self, callback: Callable[[], None]) -> bool:
         if self._watcher and self._watcher.alive:
             self._watcher.add_callback(callback)
