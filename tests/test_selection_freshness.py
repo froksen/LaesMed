@@ -81,3 +81,16 @@ def test_atspi_not_asked_when_primary_has_text(monkeypatch) -> None:
 
     monkeypatch.setattr(sel, "_atspi_selection", fail)
     assert s.selected_text() == "hej"
+
+
+def test_is_fresh_does_not_use_up_the_selection() -> None:
+    """Ret teksten kigger på markeringen uden at den regnes for læst op."""
+    from laesmed.platform.freshness import FreshnessTracker
+
+    t = FreshnessTracker()
+    assert t.is_fresh("hej", 1)
+    assert t.is_fresh("hej", 1)  # stadig ny: is_fresh husker intet
+    assert t.fresh("hej", 1) == "hej"
+    assert not t.is_fresh("hej", 1)  # nu læst op
+    assert t.is_fresh("hej", 2)  # markeret igen
+    assert not t.is_fresh("", 3)

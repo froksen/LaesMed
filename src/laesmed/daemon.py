@@ -309,7 +309,8 @@ def _grammar_hooks(
         save_config=save_config,
         say=service.say if cfg.needs_voice else None,
         insert=lambda text: threading.Thread(target=insert, args=(text,), daemon=True).start(),
-        selected_text=selection.selected_text,
+        # Linux: current_text (se platform/linux/selection.py). Windows: selected_text
+        selected_text=getattr(selection, "current_text", selection.selected_text),
     )
 
 
