@@ -2,8 +2,9 @@
 
 from __future__ import annotations
 
+import queue
 import threading
-from collections.abc import Callable, Iterable
+from collections.abc import Callable, Iterable, Iterator
 
 import numpy as np
 import sounddevice as sd
@@ -48,6 +49,61 @@ class PlaybackClock:
         return current
 
 
+class _Failed:
+    def __init__(self, error: BaseException) -> None:
+        self.error = error
+
+
+_DONE = object()
+
+
+def read_ahead(chunks: Iterable[SpeechChunk], stop: threading.Event) -> Iterator[SpeechChunk]:
+    """Beregn næste sætning, mens den nuværende afspilles.
+
+    Før blev næste sætning først beregnet, når den forrige var skrevet til lydkortet.
+    På en langsom computer gav det en pause mellem sætningerne.
+    """
+    ahead: queue.Queue = queue.Queue(maxsize=1)
+    quit_ = threading.Event()  # afspilningen er slut eller stoppet
+
+    def put(item: object) -> bool:
+        while not quit_.is_set():
+            try:
+                ahead.put(item, timeout=0.1)
+                return True
+            except queue.Full:
+                continue
+        return False
+
+    def produce() -> None:
+        try:
+            for chunk in chunks:
+                if stop.is_set() or not put(chunk):
+                    return
+        except Exception as exc:  # noqa: BLE001 - gives videre til afspilningen
+            put(_Failed(exc))
+            return
+        finally:
+            put(_DONE)
+
+    threading.Thread(target=produce, daemon=True, name="stemme-forud").start()
+    try:
+        while True:
+            try:
+                item = ahead.get(timeout=0.1)
+            except queue.Empty:
+                if stop.is_set():
+                    return
+                continue
+            if item is _DONE:
+                return
+            if isinstance(item, _Failed):
+                raise item.error
+            yield item
+    finally:
+        quit_.set()
+
+
 class Player:
     def play(
         self,
@@ -67,7 +123,7 @@ class Player:
                     on_position(*heard)
 
         try:
-            for chunk in chunks:
+            for chunk in read_ahead(chunks, stop):
                 if stop.is_set():
                     return
                 if stream is None:
