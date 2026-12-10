@@ -59,6 +59,11 @@ cp -a %{stage}/. %{buildroot}/
 /usr/bin/gtk-update-icon-cache -q %{_datadir}/icons/hicolor &>/dev/null || :
 
 %changelog
+* Sun Dec 06 2026 Ole Frandsen - 0.5.0.0-1
+- Ret teksten: den røde pen finder nutids-r, komma, stort bogstav, ord to gange og mellemrum
+- Engelsk: læs op, diktering og ordforslag på engelsk (vælges med flaget i knaplinjen)
+- Grå hjælpetekst kan læses i både lyst og mørkt tema
+
 * Thu Dec 03 2026 Ole Frandsen - 0.4.4.0-1
 - Ordforslag ser på ordet før og forstår flere lydrette stavemåder og et forkert første bogstav
 - Diktering kan læse teksten op bagefter (slås til i indstillingerne)

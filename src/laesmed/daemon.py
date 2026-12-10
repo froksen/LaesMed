@@ -356,6 +356,11 @@ def _grammar_hooks(
     def insert(text: str) -> None:
         log.info("Ret teksten: skriver %d tegn i stedet for det markerede", len(text))
         try:
+            if sys.platform == "win32":  # Ctrl+V: Notesblok ødelægger lang tastet tekst
+                if not injector:
+                    injector.append(get_text_injector())
+                injector[0].paste(text)
+                return
             if dictation is not None:  # samme adgang til tastaturet som diktering
                 dictation.insert_text(text)
                 return
@@ -384,8 +389,9 @@ def _handle_while_starting(req: ipc.Request) -> ipc.Response:
 
 def _ensure_models(cfg: Config, ui: bool) -> bool:
     """Sørg for at de valgte sprogmodeller er hentet. False = brugeren afbrød."""
-    from laesmed.models.store import ModelStore
+    from laesmed.models.store import ModelStore, move_old_speech_models
 
+    move_old_speech_models(whisper_dir())  # før tjekket: de gamle mapper tæller ikke
     store = ModelStore(voices_dir(), whisper_dir())
     if ui:
         try:
