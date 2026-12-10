@@ -7,8 +7,11 @@
   Før lagde huggingface_hub den i sin egen mappestruktur:
   models--<ejer>--<navn>/snapshots/<40 tegn>/<fil>. I Store-udgaven blev stien så
   242 tegn med et kort brugernavn, og Windows tillader højst 260. Med et langt
-  brugernavn (fx en skolekonto) kunne talemodellen slet ikke hentes. Modeller, der er
-  hentet på den gamle måde, virker stadig.
+  brugernavn (fx en skolekonto) kunne talemodellen slet ikke hentes.
+
+  Modeller, der er hentet på den gamle måde, flyttes til den korte mappe ved opstart
+  (move_old_speech_models). Ellers spurgte faster-whisper Hugging Face over nettet ved
+  hver opstart, om der var en nyere udgave.
 """
 
 from __future__ import annotations
@@ -23,7 +26,7 @@ import urllib.request
 from collections.abc import Callable
 from pathlib import Path
 
-from laesmed.models.catalog import Kind, ModelInfo
+from laesmed.models.catalog import Kind, ModelInfo, of_kind
 
 log = logging.getLogger(__name__)
 
@@ -57,6 +60,64 @@ def speech_model_dir(speech_dir: Path, name: str) -> Path | None:
     return None
 
 
+def move_old_speech_models(speech_dir: Path) -> list[str]:
+    """Flyt talemodeller fra huggingface_hub's gamle mapper til den korte mappe.
+
+    Giver kaldenavnene på de flyttede modeller. Uden gamle mapper (det normale) koster
+    det kun et kig i mappen. Findes modellen allerede i den korte mappe, slettes den
+    gamle kopi bare, så den ikke fylder.
+    """
+    if not any(speech_dir.glob("models--*")):
+        return []
+    from faster_whisper.utils import _MODELS  # kun når der er noget at flytte
+
+    moved = []
+    for model in of_kind(Kind.SPEECH):
+        repo = _MODELS.get(model.source, model.source)
+        old = speech_dir / f"models--{repo.replace('/', '--')}"
+        if not old.is_dir():
+            continue
+        try:
+            if speech_model_dir(speech_dir, model.id) is None and _move_snapshot(
+                old, speech_dir, model.id
+            ):
+                moved.append(model.id)
+                log.info("Flyttede %s til %s", model.title, speech_dir / model.id)
+            shutil.rmtree(old)
+            shutil.rmtree(speech_dir / ".locks" / old.name, ignore_errors=True)
+        except OSError:
+            log.exception("Kunne ikke flytte %s til den korte mappe", model.title)
+    if not any(speech_dir.glob("models--*")):  # huggingface_hub's bogføring
+        shutil.rmtree(speech_dir / ".locks", ignore_errors=True)
+        if (speech_dir / "blobs" / ".huggingface-shared-blobs").exists():
+            shutil.rmtree(speech_dir / "blobs", ignore_errors=True)
+        with contextlib.suppress(FileNotFoundError):
+            (speech_dir / "CACHEDIR.TAG").unlink()
+    return moved
+
+
+def _move_snapshot(old: Path, speech_dir: Path, name: str) -> bool:
+    """Flyt filerne fra den nyeste hele udgave i en gammel mappe. False: ingen hel udgave."""
+    snapshots = [
+        s
+        for s in (old / "snapshots").glob("*")
+        if (s / "model.bin").is_file() and (s / "config.json").is_file()
+    ]
+    if not snapshots:
+        return False
+    snapshot = max(snapshots, key=lambda s: s.stat().st_mtime)
+    # Først i en midlertidig mappe: en halvt flyttet model må ikke tælle som hentet
+    tmp = speech_dir / f"{name}.flyttes"
+    shutil.rmtree(tmp, ignore_errors=True)
+    tmp.mkdir(parents=True)
+    for path in snapshot.iterdir():
+        if any(fnmatch.fnmatch(path.name, pat) for pat in SPEECH_FILES):
+            # På Linux er filerne genveje til blobs/. På Windows er de rigtige filer.
+            shutil.move(path.resolve(), tmp / path.name)
+    os.replace(tmp, speech_dir / name)
+    return True
+
+
 class ModelStore:
     def __init__(self, voices_dir: Path, speech_dir: Path) -> None:
         self.voices_dir = voices_dir
@@ -66,15 +127,7 @@ class ModelStore:
     def is_installed(self, model: ModelInfo) -> bool:
         if model.kind is Kind.VOICE:
             return all(p.exists() for p in self._voice_files(model))
-        if speech_model_dir(self.speech_dir, model.id) is not None:
-            return True
-        try:  # hentet på den gamle måde (huggingface_hub's mapper)
-            from faster_whisper.utils import download_model
-
-            download_model(model.source, cache_dir=str(self.speech_dir), local_files_only=True)
-            return True
-        except Exception:  # noqa: BLE001 - "ikke hentet" kan se ud på mange måder
-            return False
+        return speech_model_dir(self.speech_dir, model.id) is not None
 
     # -- hent ------------------------------------------------------------
     def download(
@@ -152,26 +205,6 @@ class ModelStore:
                     path.unlink()
             return
         shutil.rmtree(self.speech_dir / model.id, ignore_errors=True)
-        # Og evt. den gamle mappe fra huggingface_hub
-        from faster_whisper.utils import _MODELS
-        from huggingface_hub import scan_cache_dir
-
-        repo_id = _MODELS.get(model.source, model.source)
-        try:
-            info = scan_cache_dir(self.speech_dir)
-        except Exception:  # noqa: BLE001 - ingen gammel mappe
-            log.info("%s er slettet", model.title)
-            return
-        hashes = [
-            rev.commit_hash
-            for repo in info.repos
-            if repo.repo_id == repo_id
-            for rev in repo.revisions
-        ]
-        if hashes:
-            info.delete_revisions(*hashes).execute()
-        leftover = self.speech_dir / f"models--{repo_id.replace('/', '--')}"
-        shutil.rmtree(leftover, ignore_errors=True)
         log.info("%s er slettet", model.title)
 
 

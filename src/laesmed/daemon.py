@@ -322,8 +322,9 @@ def _handle_while_starting(req: ipc.Request) -> ipc.Response:
 
 def _ensure_models(cfg: Config, ui: bool) -> bool:
     """Sørg for at de valgte sprogmodeller er hentet. False = brugeren afbrød."""
-    from laesmed.models.store import ModelStore
+    from laesmed.models.store import ModelStore, move_old_speech_models
 
+    move_old_speech_models(whisper_dir())  # før tjekket: de gamle mapper tæller ikke
     store = ModelStore(voices_dir(), whisper_dir())
     if ui:
         try:
