@@ -2,7 +2,7 @@
 
 **[Dansk](#dansk)** · **[English](#english)**
 
-*Senest ændret / Last updated: 28. november 2026 / 28 November 2026*
+*Senest ændret / Last updated: 10. december 2026 / 10 December 2026*
 
 ---
 
@@ -35,6 +35,12 @@ talegenkendelsen). Det sker første gang, eller når brugeren henter flere under
 *Indstillinger → Sprogmodeller*. De hentes fra [Hugging Face](https://huggingface.co).
 Hugging Face kan se computerens IP-adresse, som ved alle andre downloads, men LæsMed
 sender ingen oplysninger om brugeren med. Bagefter virker LæsMed uden internet.
+
+LæsMed går ikke på internettet, når det starter, eller mens det bruges. Ældre udgaver
+kunne ved hver start spørge Hugging Face, om der var en nyere udgave af
+talegenkendelsen. Det skete, hvis talegenkendelsen var hentet med en udgave fra før
+december 2026. Nu flyttes en sådan talegenkendelse til LæsMeds egen mappe første gang,
+LæsMed starter, og derefter spørges der ikke mere.
 
 ### Send en fejl eller et ønske
 
@@ -88,6 +94,12 @@ recognition). This happens the first time, or when the user downloads more under
 [Hugging Face](https://huggingface.co). Hugging Face can see the computer's IP address,
 as with any other download, but LæsMed sends no information about the user. After
 that, LæsMed works without the internet.
+
+LæsMed does not go online when it starts or while it is being used. Older versions
+could ask Hugging Face at every start whether there was a newer version of the speech
+recognition model. This happened if the model had been downloaded with a version from
+before December 2026. Such a model is now moved into LæsMed's own folder the first time
+LæsMed starts, and after that no more questions are asked.
 
 ### Report a bug or suggest a feature
 
