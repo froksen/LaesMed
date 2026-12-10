@@ -86,3 +86,14 @@ def test_later_can_wait_a_moment() -> None:
     later.start(delay=0.05)
     assert not done.is_set()
     assert done.wait(5)
+
+
+def test_shutdown_waits_for_the_voice() -> None:
+    from laesmed.tts.switchable import SwitchableVoice
+
+    release = threading.Event()
+    voice = LazyVoice(lambda: (release.wait(5), _Voice())[1])
+    threading.Timer(0.1, release.set).start()
+    daemon._wait_for_voice(SwitchableVoice(voice))
+    assert voice.ready
+    daemon._wait_for_voice(object())  # stum stemme: intet at vente på

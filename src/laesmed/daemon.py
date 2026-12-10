@@ -268,6 +268,7 @@ def run(cfg: Config, hotkeys: bool = True, tray: bool = True) -> None:
             _wait_for_signal()
     finally:
         log.info("Lukker ned")
+        _wait_for_voice(tts)
         languages.save()
         if input_method:
             input_method.stop()
@@ -426,6 +427,13 @@ def _make_tts(cfg: Config, lang: Language):  # noqa: ANN202
         log.info("Kun diktering med beskeder på skærmen: stemmen indlæses ikke")
         return SilentTTS(cfg.speed)
     return SwitchableVoice(LazyVoice(lambda: _load_voice(cfg, lang), cfg.speed))
+
+
+def _wait_for_voice(tts) -> None:  # noqa: ANN001
+    """Lad stemmen indlæse færdig før nedlukning: ellers kan onnxruntime gå ned."""
+    voice = getattr(tts, "voice", None)
+    if isinstance(voice, LazyVoice):
+        voice.wait(10)
 
 
 def _load_voice(cfg: Config, lang: Language) -> PiperEngine:
