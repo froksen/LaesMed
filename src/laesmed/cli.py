@@ -110,7 +110,10 @@ def main(argv: list[str] | None = None) -> int:
         from pathlib import Path
 
         from laesmed.config import data_dir, whisper_dir
+        from laesmed.models.store import move_old_speech_models
         from laesmed.stt import compare
+
+        move_old_speech_models(whisper_dir())
 
         if args.fil:
             audio = compare.load_wav(Path(args.fil))

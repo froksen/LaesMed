@@ -90,11 +90,64 @@ def store_mod_catalog_speech():
     return of_kind(Kind.SPEECH)
 
 
-def test_old_downloads_still_count(tmp_path, monkeypatch) -> None:
-    import faster_whisper.utils
+def _old_layout(speech_dir: Path, repo: str, symlinks: bool) -> Path:
+    """En model hentet på den gamle måde (huggingface_hub's mapper)."""
+    old = speech_dir / f"models--{repo.replace('/', '--')}"
+    snapshot = old / "snapshots" / ("a" * 40)
+    snapshot.mkdir(parents=True)
+    (old / "blobs").mkdir()
+    for name in REPO_FILES[2:]:  # uden .gitattributes og README.md
+        if symlinks:  # sådan på Linux
+            blob = old / "blobs" / f"blob-{name}"
+            blob.write_text(name)
+            (snapshot / name).symlink_to(Path("../..") / "blobs" / blob.name)
+        else:  # sådan på Windows uden genveje
+            (snapshot / name).write_text(name)
+    (speech_dir / ".locks" / old.name).mkdir(parents=True)
+    return old
 
-    monkeypatch.setattr(faster_whisper.utils, "download_model", lambda *a, **k: "gammel")
-    assert ModelStore(tmp_path, tmp_path).is_installed(MODEL)
+
+@pytest.mark.parametrize("symlinks", [True, False])
+def test_old_download_is_moved_to_the_short_folder(tmp_path, symlinks) -> None:
+    if symlinks and not hasattr(Path, "symlink_to"):
+        pytest.skip("ingen genveje")
+    old = _old_layout(tmp_path, MODEL.source, symlinks)
+    store = ModelStore(tmp_path, tmp_path)
+    assert not store.is_installed(MODEL)  # den gamle mappe tæller ikke
+    (tmp_path / "CACHEDIR.TAG").write_text("x")
+    assert store_mod.move_old_speech_models(tmp_path) == ["dansk-hurtig"]
+    assert store.is_installed(MODEL)
+    assert sorted(p.name for p in tmp_path.iterdir()) == ["dansk-hurtig"]
+    assert (tmp_path / "dansk-hurtig" / "model.bin").read_text() == "model.bin"
+    assert not old.exists() and not (tmp_path / ".locks" / old.name).exists()
+    assert store_mod.move_old_speech_models(tmp_path) == []  # kun én gang
+
+
+def test_old_copy_is_removed_when_the_short_folder_exists(tmp_path) -> None:
+    old = _old_layout(tmp_path, MODEL.source, symlinks=False)
+    short = tmp_path / "dansk-hurtig"
+    short.mkdir()
+    (short / "model.bin").write_text("ny")
+    (short / "config.json").write_text("{}")
+    assert store_mod.move_old_speech_models(tmp_path) == []
+    assert not old.exists()
+    assert (short / "model.bin").read_text() == "ny"
+
+
+def test_half_old_download_is_not_moved(tmp_path) -> None:
+    old = tmp_path / f"models--{MODEL.source.replace('/', '--')}" / "snapshots" / "b"
+    old.mkdir(parents=True)
+    (old / "config.json").write_text("{}")  # model.bin mangler
+    assert store_mod.move_old_speech_models(tmp_path) == []
+    assert not (tmp_path / "dansk-hurtig").exists()
+    assert not ModelStore(tmp_path, tmp_path).is_installed(MODEL)
+
+
+def test_nothing_to_move_does_not_import_faster_whisper(tmp_path, monkeypatch) -> None:
+    import sys
+
+    monkeypatch.setitem(sys.modules, "faster_whisper.utils", None)  # import fejler
+    assert store_mod.move_old_speech_models(tmp_path) == []
 
 
 def test_engine_uses_the_short_folder(tmp_path, fake_hub) -> None:
@@ -106,10 +159,5 @@ def test_engine_uses_the_short_folder(tmp_path, fake_hub) -> None:
     assert len(fake_hub) == 5
 
 
-def test_engine_leaves_unknown_and_old_models_to_faster_whisper(tmp_path, monkeypatch) -> None:
-    import faster_whisper.utils
-
+def test_engine_leaves_unknown_models_to_faster_whisper(tmp_path) -> None:
     assert whisper_engine.WhisperEngine("large-v3", tmp_path)._local_model() is None
-    monkeypatch.setattr(faster_whisper.utils, "download_model", lambda *a, **k: "gammel")
-    assert whisper_engine.WhisperEngine("dansk-hurtig", tmp_path)._local_model() is None
-    assert not Path(tmp_path / "dansk-hurtig").exists()

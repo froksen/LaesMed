@@ -69,8 +69,8 @@ class WhisperEngine:
 
         Er en model fra kataloget slet ikke hentet (fx uden brugerflade), hentes den her,
         så den ikke ender i huggingface_hub's lange mapper (Windows tillader 260 tegn).
-        None: en model hentet på den gamle måde, eller et navn uden for kataloget. Så
-        finder (eller henter) faster-whisper den selv.
+        En mappe gives til faster-whisper, som så ikke går på nettet.
+        None: et navn uden for kataloget. Så finder (eller henter) faster-whisper den selv.
         """
         from laesmed.models.catalog import Kind, get
         from laesmed.models.store import ModelStore, speech_model_dir
