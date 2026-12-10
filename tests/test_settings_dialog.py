@@ -188,16 +188,20 @@ def test_settings_are_split_into_tabs(app, hooks) -> None:
     h, _calls, _tmp = hooks
     d = SettingsDialog(h)
     titles = [d._tabs.tabText(i) for i in range(d._tabs.count())]
-    assert titles == ["Brug", "Læs op", "Skriv", "Knaplinjen", "Start og genveje"]
+    assert titles == ["Brug", "Læs op", "Diktering", "Skriv", "Knaplinjen", "Start og genveje"]
 
     def tab_of(widget):
         return next(i for i, (_, c) in enumerate(d._pages) if c.isAncestorOf(widget))
 
-    assert tab_of(d.usage_buttons["alt"]) == tab_of(d.messages_screen) == 0
+    assert tab_of(d.usage_buttons["alt"]) == 0
     assert tab_of(d.speed) == tab_of(d.read_at_pointer) == 1
-    assert tab_of(d.dictation) == tab_of(d.prediction) == 2
-    assert tab_of(d.view_toolbar) == tab_of(d.icon_pdf) == 3
-    assert tab_of(d.autostart) == 4
+    # Alt om diktering på én fane, også beskederne og valgene undervejs
+    assert tab_of(d.dictation) == tab_of(d.messages_screen) == tab_of(d.live_dictation) == 2
+    assert tab_of(d.prediction) == tab_of(d.grammar_options) == 3
+    assert tab_of(d.view_toolbar) == tab_of(d.icon_pdf) == 4
+    assert tab_of(d.autostart) == 5
+    # Diktering er ikke længere ét stort kort med alle valgene
+    assert not d.dictation_box.isAncestorOf(d.live_dictation)
 
 
 def test_usage_hides_what_does_not_belong(app, hooks) -> None:
@@ -208,21 +212,19 @@ def test_usage_hides_what_does_not_belong(app, hooks) -> None:
         row = d.row_of(control)
         return row.isVisibleTo(row.parentWidget())
 
-    assert d.usage == "alt" and d._tabs.isTabVisible(1)
+    assert d.usage == "alt" and d._tabs.isTabVisible(1) and d._tabs.isTabVisible(2)
     d.usage_buttons["diktering"].setChecked(True)
     assert not d._tabs.isTabVisible(1)  # Læs op
-    assert d.dictation_box.isVisibleTo(d.dictation_box.parentWidget())
+    assert d._tabs.isTabVisible(2)  # Diktering
     assert not d.typing_box.isVisibleTo(d.typing_box.parentWidget())
     assert not shown(d.icon_screen)
     assert shown(d.icon_mic)
-    assert d.messages_box.isVisibleTo(d.messages_box.parentWidget())
     d.usage_buttons["oplaesning"].setChecked(True)
     assert d._tabs.isTabVisible(1)
-    assert not d.dictation_box.isVisibleTo(d.dictation_box.parentWidget())
+    assert not d._tabs.isTabVisible(2)  # Diktering
     assert not shown(d.prediction)
     assert shown(d.read_word)
     assert not shown(d.icon_mic)
-    assert not d.messages_box.isVisibleTo(d.messages_box.parentWidget())
 
 
 def test_changing_usage_saves_and_restarts(app, hooks) -> None:
@@ -417,7 +419,7 @@ def test_read_back_is_off_by_default_saves_and_applies_without_restart(app, hook
     h, calls, tmp = hooks
     d = SettingsDialog(h)
     assert not d.read_back.isChecked() and d.read_back.isEnabled()
-    assert tab_of_widget(d, d.read_back) == 2  # fanen Skriv
+    assert tab_of_widget(d, d.read_back) == 2  # fanen Diktering
     d.read_back.setChecked(True)
     d.accept()
     assert Config.from_toml((tmp / "config.toml").read_text()).read_back_dictation is True
@@ -469,7 +471,7 @@ def test_grammar_settings_save_and_apply_live(app, hooks) -> None:
     # Knappen slås til og fra på fanen Knaplinjen, valgene står på fanen Skriv
     tabs = [i for i, (_, c) in enumerate(d._pages) if c.isAncestorOf(d.grammar)]
     assert [d._tabs.tabText(i) for i in tabs] == ["Knaplinjen"]
-    assert d._pages[2][1].isAncestorOf(d.grammar_options)
+    assert d._pages[3][1].isAncestorOf(d.grammar_options)
     d.grammar_comma.setCurrentIndex(d.grammar_comma.findData(COMMA_WITH))
     d.accept()
     saved = Config.from_toml((tmp / "config.toml").read_text())
