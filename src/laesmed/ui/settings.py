@@ -89,8 +89,9 @@ VOICE_COMMANDS_NOTE = "Sig kommandoen, når du dikterer.\nDen bliver udført og 
 READ_BACK_LABEL = "Læs teksten op, når den er skrevet"
 LIVE_LABEL = "Genkend talen undervejs"
 LIVE_NOTE = (
-    "Når du holder en lille pause, skrives det, du har sagt,\n"
-    "om i baggrunden. Så kommer teksten hurtigere."
+    "Når du holder en pause, skrives\n"
+    "det, du har sagt, i baggrunden.\n"
+    "Så kommer teksten hurtigere."
 )
 READ_BACK_NEEDS_VOICE = (
     'Oplæsning kræver stemmen. Vælg "Læs op" under\n"Beskeder fra diktering" på fanen Brug.'
