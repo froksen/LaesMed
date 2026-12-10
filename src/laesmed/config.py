@@ -90,6 +90,7 @@ class Config:
     dictation_model: str = "dansk-hurtig"
     voice_commands: bool = False  # "ny linje", "nyt afsnit" og "slet det sidste"
     read_back_dictation: bool = False  # læs den dikterede tekst op, når den er skrevet
+    live_dictation: bool = False  # genkend talen undervejs (ved pauser), så teksten kommer hurtigt
     speed_hint_shown: bool = False  # forslaget om hurtig talegenkendelse er vist
     prediction_enabled: bool = True
     hotkeys: dict[str, str] = field(
@@ -140,6 +141,10 @@ class Config:
     @property
     def voice_commands_active(self) -> bool:
         return self.voice_commands and self.dictation_active
+
+    @property
+    def live_dictation_active(self) -> bool:
+        return self.live_dictation and self.dictation_active
 
     @property
     def read_back_dictation_active(self) -> bool:
@@ -217,6 +222,7 @@ class Config:
         cfg.dictation_model = str(dictation.get("model", cfg.dictation_model))
         cfg.voice_commands = bool(dictation.get("talte_kommandoer", False))
         cfg.read_back_dictation = bool(dictation.get("laes_op_bagefter", False))
+        cfg.live_dictation = bool(dictation.get("genkend_undervejs", False))
         cfg.speed_hint_shown = bool(dictation.get("hurtig_forslag_vist", False))
         prediction = raw.get("ordforslag", {})
         cfg.prediction_enabled = bool(prediction.get("aktiv", cfg.prediction_enabled))
@@ -314,6 +320,9 @@ talte_kommandoer = {b(self.voice_commands)}
 # Læs teksten op, når den er skrevet, så du kan høre, om den blev rigtig.
 # Kræver stemmen: virker ikke med kun diktering og beskeder på skærmen.
 laes_op_bagefter = {b(self.read_back_dictation)}
+# Genkend talen undervejs: hver gang du holder en lille pause, skrives det, du har sagt,
+# om til tekst i baggrunden. Så kommer teksten hurtigere, når du klikker stop.
+genkend_undervejs = {b(self.live_dictation)}
 # LæsMed har én gang foreslået den hurtige talegenkendelse, fordi den valgte var langsom
 hurtig_forslag_vist = {b(self.speed_hint_shown)}
 

@@ -1,9 +1,11 @@
 """Tjenesten 'diktér' – uafhængig af styresystem.
 
 Klik én gang: optagelse starter. Klik igen: teksten genkendes og skrives ind,
-hvor markøren står. Er talte kommandoer slået til, udføres "ny linje", "nyt afsnit"
-og "slet det sidste" i stedet for at blive skrevet (se voice_commands). Er det slået
-til, læses teksten op bagefter, så man kan høre, om den blev rigtig.
+hvor markøren står. Er "genkend undervejs" slået til, genkendes talen i bidder ved
+pauser, mens der optages, så teksten kommer hurtigere (se live_dictation).
+Er talte kommandoer slået til, udføres "ny linje", "nyt afsnit" og "slet det sidste"
+i stedet for at blive skrevet (se voice_commands). Er det slået til, læses teksten
+op bagefter, så man kan høre, om den blev rigtig.
 """
 
 from __future__ import annotations
@@ -18,6 +20,7 @@ from typing import Protocol
 import numpy as np
 
 from laesmed.platform.base import TextInjector
+from laesmed.services.live_dictation import LiveTranscription
 from laesmed.services.voice_commands import Command, split_commands
 
 log = logging.getLogger(__name__)
@@ -68,8 +71,11 @@ class DictationService:
         use_commands: Callable[[], bool] | None = None,
         read_back: Callable[[str], object] | None = None,
         language: Callable[[], str] | None = None,
+        live: Callable[[], bool] | None = None,
     ) -> None:
-        """:param language: sproget, der dikteres på lige nu (til talte kommandoer)."""
+        """:param language: sproget, der dikteres på lige nu (til talte kommandoer).
+        :param live: genkend undervejs? Spørges ved hver optagelse (virker uden genstart).
+        """
         self._recorder = recorder
         self._transcriber = transcriber
         self._injector = injector
@@ -88,6 +94,8 @@ class DictationService:
         self._lock = threading.Lock()
         self._listeners: list[Callable[[DictationState], None]] = []
         self._worker: threading.Thread | None = None
+        self._live = live or (lambda: False)
+        self._live_run: LiveTranscription | None = None
 
     @property
     def state(self) -> DictationState:
@@ -134,6 +142,11 @@ class DictationService:
             log.exception("Kunne ikke starte optagelse")
             self._say(MSG_ERROR)
             return
+        self._live_run = None
+        audio_since = getattr(self._recorder, "audio_since", None)
+        if audio_since is not None and self._live():
+            self._live_run = LiveTranscription(self._transcribe_squeezed, audio_since)
+            self._live_run.start()
         self._set(DictationState.RECORDING)
 
     def _finish_locked(self) -> None:
@@ -141,17 +154,25 @@ class DictationService:
         if self._cues:
             self._cues.stop()
         self._set(DictationState.TRANSCRIBING)
+        live, self._live_run = self._live_run, None
         self._worker = threading.Thread(
-            target=self._transcribe_and_insert, args=(audio,), daemon=True, name="dictation"
+            target=self._transcribe_and_insert, args=(audio, live), daemon=True, name="dictation"
         )
         self._worker.start()
 
-    def _transcribe_and_insert(self, audio: np.ndarray) -> None:
+    def _transcribe_and_insert(
+        self, audio: np.ndarray, live: LiveTranscription | None = None
+    ) -> None:
         try:
             if len(audio) < MIN_SECONDS * SAMPLE_RATE:
+                if live is not None:
+                    live.finish(audio)  # stop den, intet at skrive
                 log.info("Optagelsen var for kort")
                 return
-            text = self._transcriber.transcribe(audio).strip()
+            if live is not None:
+                text = live.finish(audio).strip()
+            else:
+                text = self._transcriber.transcribe(audio).strip()
             # Selve teksten kun ved fejlfinding (-v): loggen må ikke gemme elevens tekst
             log.info("Dikteret %d tegn", len(text))
             log.debug("Dikteret: %r", text)
@@ -170,6 +191,13 @@ class DictationService:
             self._say(MSG_ERROR)
         finally:
             self._set(DictationState.IDLE)
+
+    def _transcribe_squeezed(self, audio: np.ndarray) -> str:
+        """Genkend lyd, hvor pauserne allerede er kortet ned (diktering undervejs)."""
+        segments = getattr(self._transcriber, "segments", None)
+        if segments is None:
+            return self._transcriber.transcribe(audio)
+        return " ".join(text for _, _, text in segments(audio, vad_filter=False))
 
     def _write_with_commands(self, text: str) -> str:
         """Skriv teksten og udfør kommandoerne. Returnerer den skrevne tekst (til oplæsning)."""
