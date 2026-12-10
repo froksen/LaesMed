@@ -1,22 +1,22 @@
 # Butikstekst til Microsoft Store (dansk)
 
-Passer til **version 0.4.4.0** (MSIX-version 0.4.400.0).
+Passer til **version 0.5.0.0** (MSIX-version 0.5.0.0).
 
 ## Sådan opdaterer du Store-udgaven
 
 Det hele ligger på GitHub, så det kan gøres fra en hvilken som helst pc:
 
-1. **Hent pakken:** `LaesMed-0.4.4.0.msix` er artefaktet *LaesMed-MSIX* på kørslen af
-   workflowen *Windows-installer* for tagget `v0.4.4.0` (under *Actions*). Den ligger
+1. **Hent pakken:** `LaesMed-0.5.0.0.msix` er artefaktet *LaesMed-MSIX* på kørslen af
+   workflowen *Windows-installer* for tagget `v0.5.0.0` (under *Actions*). Den ligger
    ikke på den offentlige udgivelse.
 2. **Partner Center:** åbn LæsMed, og klik på **Opdater** (en ny indsendelse).
 3. **Packages:** upload `.msix`-filen. Fjern den gamle pakke fra listen, hvis Partner
    Center ikke selv gør det.
 4. **Store listings → Dansk (Danmark):** kopiér felterne nedenfor ind. Grænserne for
    længde står i parentes. Det vigtigste at skifte er *Nyheder i denne version*.
-5. **Skærmbilleder:** erstat dem med de seks billeder i
-   [`skaermbilleder/`](skaermbilleder) (1720x960) i samme rækkefølge. Billede 5 og 6
-   viser den nye velkomst og de nye indstillinger.
+5. **Skærmbilleder:** erstat dem med de otte billeder i
+   [`skaermbilleder/`](skaermbilleder) (1720x960) i samme rækkefølge. Billede 7 og 8
+   er nye og viser Ret teksten.
 6. **Send til certificering.** Noterne til kontrollanterne står i [README](README.md).
 
 LæsMed skal kunne findes ved søgning i Store, ikke kun via et link. Det vælges under
@@ -26,7 +26,7 @@ den.
 
 ## Beskrivelse (højst 10.000 tegn)
 
-LæsMed er et gratis program, der hjælper dig med at læse og skrive på dansk. Det er til alle, der har brug for hjælp: elever, studerende og voksne med ordblindhed eller andre læse- og skrivevanskeligheder.
+LæsMed er et gratis program, der hjælper dig med at læse og skrive på dansk. Det er til alle, der har brug for hjælp: elever, studerende og voksne med ordblindhed eller andre læse- og skrivevanskeligheder. LæsMed kan også læse op, diktere og give ordforslag på engelsk.
 
 LæsMed ligger som en lille knaplinje nederst på skærmen. Hver funktion er ét klik.
 
@@ -41,6 +41,12 @@ Klik på den lilla knap, og træk en firkant om tekst i et billede, en scannet P
 
 ORDFORSLAG
 Mens du skriver, foreslår LæsMed ord. Den forstår lydret stavning, så "sgole" giver "skole", og "vordan" giver "hvordan". Forslaget læses op, før du vælger det. LæsMed ændrer aldrig noget af sig selv.
+
+RET TEKSTEN
+Markér din tekst, og klik på den røde pen. LæsMed finder typiske fejl som nutids-r ("Jeg vil gerne lærer" bliver til "lære"), komma, stort bogstav, ord, der står to gange, og mellemrum før punktum. Hver fejl forklares kort og kan læses op. Du retter dem én ad gangen eller alle på én gang, og du bestemmer selv. Bagefter sætter LæsMed den rettede tekst ind i stedet for den markerede. Du kan vælge, om du skriver med eller uden startkomma. Ret teksten virker på dansk.
+
+ENGELSK
+Klik på flaget i knaplinjen, og vælg engelsk. Så læser en britisk stemme op, og diktering og ordforslag er på engelsk. Ordforslag forstår også engelsk stavet efter lyden, fx "becos" (because). Flaget skifter tilbage til dansk med ét klik.
 
 GØR EN PDF SØGBAR
 Vælg en scannet PDF, så laver LæsMed en kopi, hvor teksten kan markeres og læses op. Den gamle PDF bliver ikke ændret.
@@ -60,15 +66,14 @@ LæsMed er gratis og open source. Kildekoden ligger på GitHub: https://github.c
 
 ## Kort beskrivelse (højst 1.000 tegn)
 
-Gratis dansk læse- og skrivehjælp. LæsMed læser tekst op, skriver det, du siger, læser tekst fra skærmen og giver ordforslag, også ved lydret stavning. Alt kører på din computer, uden konto og uden at sende noget ud.
+Gratis dansk læse- og skrivehjælp. LæsMed læser tekst op, skriver det, du siger, læser tekst fra skærmen, giver ordforslag, også ved lydret stavning, og hjælper med at rette nutids-r og komma. Virker også på engelsk. Alt kører på din computer, uden konto og uden at sende noget ud.
 
 ## Nyheder i denne version (højst 1.500 tegn)
 
-- Bedre ordforslag: LæsMed ser nu også på ordet før. Skriver du "jeg h", foreslås "har" først.
-- Ordforslag forstår flere ord, der er stavet, som de lyder, fx "jai" (jeg), "majet" (meget), "sjorte" (skjorte) og "osse" (også). Et forkert første bogstav rettes også, fx "bige" (pige) og "dak" (tak).
-- Diktering kan læse teksten op, lige efter den er skrevet, så du kan høre, om den blev rigtig. Slås til i indstillingerne.
-- Talte kommandoer, når du dikterer: "ny linje", "nyt afsnit" og "slet det sidste". Slås til i indstillingerne.
-- Knapperne og ikonerne vises nu også første gang, LæsMed starter efter installationen.
+- Ret teksten: markér tekst, og klik på den røde pen. LæsMed finder fejl som nutids-r, komma, stort bogstav og ord, der står to gange, forklarer dem og retter dem én ad gangen eller alle på én gang. Du kan vælge med eller uden startkomma.
+- Engelsk: klik på flaget i knaplinjen for at få læst op, diktere og få ordforslag på engelsk.
+- Grå hjælpetekst er mørkere og lettere at læse, også i mørkt tema.
+- Rettelser: sproget huskes, når du gemmer indstillingerne, og markeret tekst findes mere pålideligt.
 
 ## Produktfunktioner (højst 20, hver højst 200 tegn)
 
@@ -78,11 +83,13 @@ Gratis dansk læse- og skrivehjælp. LæsMed læser tekst op, skriver det, du si
 4. Ordforslag, der forstår lydret stavning
 5. Viser teksten, mens den læses op, og fremhæver ordet, der læses
 6. Gør scannede PDF'er søgbare, så teksten kan læses op
-7. Én lille knaplinje med ét klik pr. funktion
-8. Enkel velkomst og indstillinger med små animationer, der viser, hvad hvert valg gør
-9. Kører uden internet, når stemmen er hentet
-10. Ingen konto, ingen reklamer, ingen sporing
-11. Gratis og open source
+7. Ret teksten: finder nutids-r, komma og andre typiske fejl og forklarer dem
+8. Læser op, dikterer og giver ordforslag på dansk og engelsk
+9. Én lille knaplinje med ét klik pr. funktion
+10. Enkel velkomst og indstillinger med små animationer, der viser, hvad hvert valg gør
+11. Kører uden internet, når stemmen er hentet
+12. Ingen konto, ingen reklamer, ingen sporing
+13. Gratis og open source
 
 ## Søgeord (højst 7)
 
@@ -92,7 +99,7 @@ Gratis dansk læse- og skrivehjælp. LæsMed læser tekst op, skriver det, du si
 - diktering
 - ordforslag
 - LST
-- dansk tale
+- grammatik
 
 ## Yderligere systemkrav
 

@@ -66,7 +66,7 @@ læse og skrive på dansk, fx elever og voksne med ordblindhed. Det kører på
 
 ### Knaplinjen
 
-![Knaplinjen: sprog (flaget), læs op (blå), diktering (grøn), læs fra skærmen (lilla), gør en PDF søgbar (orange), menuen ⋯ og fold ind ‹](docs/billeder/knaplinje.png)
+![Knaplinjen: sprog (flaget), læs op (blå), diktering (grøn), læs fra skærmen (lilla), gør en PDF søgbar (orange), ret teksten (rød pen), menuen ⋯ og fold ind ‹](docs/billeder/knaplinje.png)
 
 Knapperne ligger i en lille knaplinje nederst til højre på skærmen, lige over
 opgavelinjen. Træk i prikkerne (⠿) for at flytte den, og klik på **‹** for at folde den
@@ -168,6 +168,8 @@ usynligt tekstlag oven på siderne. Siderne ser ud som før.
 
 Den **røde pen** står i knaplinjen, og **Ret en tekst …** står under ⋯. Pennen kan
 fjernes i indstillingerne på fanen **Knaplinjen**. Valgene står på fanen **Skriv**.
+
+![Ret teksten: fejlene er understreget, og den første (nutids-r) vises med en forklaring og knapperne Ret og Lad være](docs/billeder/ret-teksten.png)
 
 - Markér tekst i et program, og klik på den røde pen. Teksten åbner i et vindue, hvor
   fejlene er understreget: **rød** er en fejl, **orange** er et forslag, du selv bestemmer
