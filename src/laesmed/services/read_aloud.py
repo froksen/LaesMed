@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import logging
 import threading
-from collections.abc import Callable, Iterable
+from collections.abc import Callable, Iterable, Iterator
 from dataclasses import dataclass
 from typing import Protocol
 
@@ -68,6 +68,7 @@ class ReadAloudService:
         self._hint = nothing_selected_hint
         self.on_nothing_selected: Callable[[str], None] | None = None
         self._listeners: list[Callable[[bool], None]] = []
+        self._sound_listeners: list[Callable[[], None]] = []
         self._progress_listeners: list[Callable[[ReadingProgress], None]] = []
 
     def add_listener(self, callback: Callable[[bool], None]) -> None:
@@ -76,6 +77,15 @@ class ReadAloudService:
         Bemærk: kaldes fra en baggrundstråd.
         """
         self._listeners.append(callback)
+
+    def add_sound_listener(self, callback: Callable[[], None]) -> None:
+        """Kaldes, når den første lyd er klar (oplæsningen er gjort klar).
+
+        Mellem "starter" (add_listener) og dette regnes den første sætning ud. Det kan
+        tage et øjeblik, og brugerfladen viser imens, at LæsMed arbejder.
+        Bemærk: kaldes fra en baggrundstråd.
+        """
+        self._sound_listeners.append(callback)
 
     def add_progress_listener(self, callback: Callable[[ReadingProgress], None]) -> None:
         """Følg teksten, mens den læses (vis teksten, mens der læses op).
@@ -182,13 +192,12 @@ class ReadAloudService:
         self._notify(True)
         follow = show_text and bool(self._progress_listeners)
         try:
+            chunks = self._first_sound(self._tts.synthesize(text))
             if follow:
                 self._progress(ReadingProgress(text))
-                self._player.play(
-                    self._tts.synthesize(text), stop, on_position=self._follower(text, stop)
-                )
+                self._player.play(chunks, stop, on_position=self._follower(text, stop))
             else:
-                self._player.play(self._tts.synthesize(text), stop)
+                self._player.play(chunks, stop)
         except Exception:
             log.exception("Fejl under oplæsning")
         finally:
@@ -199,6 +208,19 @@ class ReadAloudService:
                 if follow:
                     self._progress(ReadingProgress(None))
                 self._notify(False)
+
+    def _first_sound(self, chunks: Iterable[SpeechChunk]) -> Iterator[SpeechChunk]:
+        """Giv besked, når første sætning er regnet ud, og lyden kan begynde."""
+        first = True
+        for chunk in chunks:
+            if first:
+                first = False
+                for callback in self._sound_listeners:
+                    try:
+                        callback()
+                    except Exception:
+                        log.exception("Fejl i lytter")
+            yield chunk
 
     def _follower(self, text: str, stop: threading.Event) -> Callable[[SpeechChunk, int], None]:
         """Omsæt afspillerens position til sætning og ord. Meld kun, når de skifter."""
