@@ -85,12 +85,21 @@ class WhisperEngine:
         return speech_model_dir(self._download_dir, self._model_name)
 
     def transcribe(self, audio: np.ndarray) -> str:
+        return " ".join(text for _, _, text in self.segments(audio)).strip()
+
+    def segments(
+        self, audio: np.ndarray, vad_filter: bool = True
+    ) -> list[tuple[float, float, str]]:
+        """Teksten i stykker med tider: [(start, slut, tekst), ...] i sekunder.
+
+        vad_filter=False: stilheden er allerede fjernet (diktering undervejs).
+        """
         model = self._get_model()
         segments, _ = model.transcribe(
             audio,
             language=self._language,
             beam_size=1,
-            vad_filter=True,  # fjern stilhed – mindre risiko for "hallucinationer"
+            vad_filter=vad_filter,  # fjern stilhed – mindre risiko for "hallucinationer"
             condition_on_previous_text=False,
         )
-        return " ".join(s.text.strip() for s in segments).strip()
+        return [(s.start, s.end, s.text.strip()) for s in segments if s.text.strip()]

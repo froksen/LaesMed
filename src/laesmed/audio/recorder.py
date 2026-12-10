@@ -46,6 +46,15 @@ class Recorder:
             self._blocks = []
             return audio
 
+    def audio_since(self, start: int) -> np.ndarray:
+        """Lyden fra lydprøve nummer start og frem, mens der optages (til diktering
+        undervejs). Optagelsen fortsætter."""
+        with self._lock:
+            blocks = list(self._blocks)
+        if not blocks:
+            return np.zeros(0, dtype=np.float32)
+        return np.concatenate(blocks).reshape(-1)[start:]
+
     def _callback(self, indata: np.ndarray, frames: int, time, status) -> None:  # noqa: ANN001
         self._blocks.append(indata.copy())
         if sum(len(b) for b in self._blocks) >= MAX_SECONDS * SAMPLE_RATE and self.on_limit_reached:

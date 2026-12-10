@@ -203,7 +203,7 @@ fem faner:
 |---|---|
 | **Brug** | Læse op, diktere eller begge dele, og om beskeder fra diktering læses op eller vises på skærmen |
 | **Læs op** | Taletempo (med "Prøv stemmen"), vis teksten, læs ved markering, læs under musen, udklipsholderen |
-| **Skriv** | Diktering og talemodel, læs det dikterede op, talte kommandoer, ordforslag, læs mens du skriver |
+| **Skriv** | Diktering og talemodel, genkend talen undervejs, læs det dikterede op, talte kommandoer, ordforslag, læs mens du skriver |
 | **Knapper** | Knaplinje eller ikoner ved uret, og hvilke knapper der vises |
 | **Start og genveje** | Autostart ved login og oversigt over genvejene |
 
