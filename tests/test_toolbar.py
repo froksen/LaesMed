@@ -133,10 +133,21 @@ def test_buttons_call_the_services(app) -> None:
 
 def test_buttons_follow_state(app) -> None:
     tray, *_ = make_tray()
-    tray._set_speaking(True)
+    tray._set_speaking(True)  # første sætning regnes ud: prikker
+    assert tray.toolbar.buttons["laes"].toolTip().startswith("Gør klar")
+    assert "Ctrl+Alt+S" in tray.toolbar.buttons["laes"].toolTip()
+    assert tray._read_busy.active
+    tray._on_sound_started()  # lyden er begyndt: stop
+    assert not tray._read_busy.active
     assert tray.toolbar.buttons["laes"].toolTip().startswith("Stop")
     assert "Ctrl+Alt+S" in tray.toolbar.buttons["laes"].toolTip()
     tray._set_speaking(False)
+    tray._on_sound_started()  # for sent (fx stoppet): ingen stop-knap
+    assert tray.toolbar.buttons["laes"].toolTip().startswith("Læs")
+    tray._set_dictation_state(DictationState.TRANSCRIBING)
+    assert tray._mic_busy.active
+    tray._set_dictation_state(DictationState.IDLE)
+    assert not tray._mic_busy.active
     tray._set_dictation_state(DictationState.RECORDING)
     assert tray.toolbar.buttons["dikter"].toolTip().startswith("Jeg lytter")
     tray.toolbar.hide()

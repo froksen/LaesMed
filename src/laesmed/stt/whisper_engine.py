@@ -34,6 +34,16 @@ class WhisperEngine:
     def language(self) -> str:
         return self._language
 
+    @property
+    def model_name(self) -> str:
+        """Kaldenavnet på den model, der bruges (fx "dansk-hurtig")."""
+        return self._model_name
+
+    @property
+    def loaded(self) -> bool:
+        """Er modellen indlæst? (Ellers indlæses den ved næste genkendelse.)"""
+        return self._model is not None
+
     def switch(self, model: str, language: str) -> None:
         """Skift sprog (og evt. talemodel). En ny model indlæses ved næste brug."""
         with self._lock:

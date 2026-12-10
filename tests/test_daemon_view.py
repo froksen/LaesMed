@@ -23,7 +23,7 @@ class FakeTrayApp:
     def available() -> bool:
         return FakeTrayApp.tray_area
 
-    def run(self) -> int:
+    def run(self, on_started=None) -> int:
         FakeTrayApp.started += 1
         return 0
 

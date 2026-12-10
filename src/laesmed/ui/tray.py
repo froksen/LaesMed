@@ -25,6 +25,7 @@ from laesmed.config import APP_ID, VIEW_TOOLBAR, VIEW_TRAY
 from laesmed.services.dictation import DictationService, DictationState
 from laesmed.services.read_aloud import ReadAloudService
 from laesmed.services.screen_read import ScreenReadService
+from laesmed.ui.busy import READ_COLOR, WAIT_COLOR, BusyIcon
 from laesmed.ui.feedback import feedback_menu
 
 log = logging.getLogger(__name__)
@@ -32,6 +33,7 @@ log = logging.getLogger(__name__)
 TOOLTIP_IDLE = "LæsMed – markér tekst og klik her for at få den læst op"
 TOOLTIP_MENU = "LæsMed – klik for indstillinger, genveje og luk"
 TOOLTIP_SPEAKING = "LæsMed – klik for at stoppe"
+TOOLTIP_PREPARING = "LæsMed gør klar til at læse op … klik for at stoppe"
 MIC_TOOLTIPS = {
     DictationState.IDLE: "Diktér – klik og tal. Klik igen, når du er færdig",
     DictationState.RECORDING: "Jeg lytter … klik, når du er færdig",
@@ -65,6 +67,7 @@ class _Bridge(QObject):
     """Flytter beskeder fra baggrundstråde over i Qt's hovedtråd."""
 
     speaking_changed = Signal(bool)
+    sound_started = Signal()  # første sætning er regnet ud: lyden begynder
     dictation_changed = Signal(object)
     message = Signal(str)  # en besked til eleven, fx fra diktering
     screen_requested = Signal()
@@ -180,6 +183,14 @@ class TrayApp:
         self._bridge = _Bridge()
         self._bridge.speaking_changed.connect(self._set_speaking)
         service.add_listener(self._bridge.speaking_changed.emit)
+        # Fra klik til lyd: prikker på knappen, så det ses, at LæsMed arbejder
+        self._speaking = False
+        self._read_busy = BusyIcon(
+            READ_COLOR, lambda icon: self.toolbar.set_button("laes", icon, self._preparing_tip)
+        )
+        self._bridge.sound_started.connect(self._on_sound_started)
+        if hasattr(service, "add_sound_listener"):
+            service.add_sound_listener(self._bridge.sound_started.emit)
         self._bridge.message.connect(self.show_message)
         self._bridge.grammar_text.connect(self._on_grammar_text)
         # Vis teksten, mens den læses op (slås til i indstillingerne, kræver genstart)
@@ -203,6 +214,12 @@ class TrayApp:
         if dictation is not None:
             self._dictation = dictation
             self._mic_icons = {st: _load_icon(name) for st, name in MIC_ICONS.items()}
+            self._mic_busy = BusyIcon(
+                WAIT_COLOR,
+                lambda icon: self.toolbar.set_button(
+                    "dikter", icon, self._mic_tips[DictationState.TRANSCRIBING]
+                ),
+            )
             self.mic = QSystemTrayIcon(self._mic_icons[DictationState.IDLE])
             self.mic.setToolTip(MIC_TOOLTIPS[DictationState.IDLE])
             self.mic.activated.connect(self._on_mic_activated)
@@ -227,6 +244,10 @@ class TrayApp:
                 False: _load_icon("laesmed-screen"),
                 True: _load_icon("laesmed-screen-wait"),
             }
+            self._screen_busy_icon = BusyIcon(
+                WAIT_COLOR,
+                lambda icon: self.toolbar.set_button("skaerm", icon, "Læser teksten på skærmen …"),
+            )
             self.screen_icon = QSystemTrayIcon(self._screen_icons[False])
             self.screen_icon.setToolTip("Læs fra skærmen – klik og træk en firkant om teksten")
             self.screen_icon.activated.connect(self._on_screen_activated)
@@ -273,6 +294,7 @@ class TrayApp:
         )
         self._read_tip = tooltip_with_key("Læs markeret tekst op", hotkeys, "laes")
         self._stop_tip = tooltip_with_key("Stop oplæsningen", hotkeys, "stop")
+        self._preparing_tip = f"Gør klar til at læse op …\n{self._stop_tip}"
         if self.language_menu is not None:  # flaget står forrest
             bar.add_menu_button(
                 "sprog",
@@ -519,6 +541,10 @@ class TrayApp:
             self.screen_icon.setIcon(self._screen_icons[busy])
             tip = "Læser teksten på skærmen …" if busy else self._screen_tip
             self.toolbar.set_button("skaerm", self._screen_icons[busy], tip)
+            if busy:
+                self._screen_busy_icon.start()
+            else:
+                self._screen_busy_icon.stop()
 
     def _on_pdf_activated(self, reason: QSystemTrayIcon.ActivationReason) -> None:
         if reason == QSystemTrayIcon.ActivationReason.Trigger:
@@ -533,6 +559,10 @@ class TrayApp:
         self.mic.setIcon(self._mic_icons[state])
         self.mic.setToolTip(MIC_TOOLTIPS[state])
         self.toolbar.set_button("dikter", self._mic_icons[state], self._mic_tips[state])
+        if state is DictationState.TRANSCRIBING:
+            self._mic_busy.start()  # ved uret: de stille prikker (ikonet skifter ikke hele tiden)
+        else:
+            self._mic_busy.stop()
 
     def _set_language(self, _lang) -> None:  # noqa: ANN001
         """Sproget er skiftet: vis det nye flag."""
@@ -612,11 +642,23 @@ class TrayApp:
         self._grammar_window.open_text(text, from_selection)
 
     def _set_speaking(self, speaking: bool) -> None:
-        self.tray.setIcon(self._icon_stop if speaking else self._icon_idle)
-        self.tray.setToolTip(TOOLTIP_SPEAKING if speaking else self._tooltip_idle)
+        """Oplæsningen starter eller slutter. Lige efter start: prikker, til lyden kommer."""
+        self._speaking = speaking
         self._act_stop.setEnabled(speaking)
-        self.toolbar.set_button(
-            "laes",
-            self._icon_stop if speaking else self._icon_idle,
-            self._stop_tip if speaking else self._read_tip,
-        )
+        if speaking:
+            self.tray.setIcon(self._read_busy.frames[0])
+            self.tray.setToolTip(TOOLTIP_PREPARING)
+            self._read_busy.start()
+            return
+        self._read_busy.stop()
+        self.tray.setIcon(self._icon_idle)
+        self.tray.setToolTip(self._tooltip_idle)
+        self.toolbar.set_button("laes", self._icon_idle, self._read_tip)
+
+    def _on_sound_started(self) -> None:
+        if not self._speaking:  # allerede slut (fx stoppet)
+            return
+        self._read_busy.stop()
+        self.tray.setIcon(self._icon_stop)
+        self.tray.setToolTip(TOOLTIP_SPEAKING)
+        self.toolbar.set_button("laes", self._icon_stop, self._stop_tip)
