@@ -90,6 +90,7 @@ class Config:
     dictation_model: str = "dansk-hurtig"
     voice_commands: bool = False  # "ny linje", "nyt afsnit" og "slet det sidste"
     read_back_dictation: bool = False  # læs den dikterede tekst op, når den er skrevet
+    speed_hint_shown: bool = False  # forslaget om hurtig talegenkendelse er vist
     prediction_enabled: bool = True
     hotkeys: dict[str, str] = field(
         default_factory=lambda: {
@@ -216,6 +217,7 @@ class Config:
         cfg.dictation_model = str(dictation.get("model", cfg.dictation_model))
         cfg.voice_commands = bool(dictation.get("talte_kommandoer", False))
         cfg.read_back_dictation = bool(dictation.get("laes_op_bagefter", False))
+        cfg.speed_hint_shown = bool(dictation.get("hurtig_forslag_vist", False))
         prediction = raw.get("ordforslag", {})
         cfg.prediction_enabled = bool(prediction.get("aktiv", cfg.prediction_enabled))
         # [pdf] soegbar (til og med version 0.4) viste kun menupunktet. Nu styrer [ikoner] pdf
@@ -312,6 +314,8 @@ talte_kommandoer = {b(self.voice_commands)}
 # Læs teksten op, når den er skrevet, så du kan høre, om den blev rigtig.
 # Kræver stemmen: virker ikke med kun diktering og beskeder på skærmen.
 laes_op_bagefter = {b(self.read_back_dictation)}
+# LæsMed har én gang foreslået den hurtige talegenkendelse, fordi den valgte var langsom
+hurtig_forslag_vist = {b(self.speed_hint_shown)}
 
 [ordforslag]
 # Forslag mens der skrives (på Linux kræver det IBus – se README)

@@ -434,13 +434,19 @@ def _make_dictation(
     try:
         from laesmed.audio.cues import Cues
         from laesmed.audio.recorder import Recorder
+        from laesmed.services.speed_hint import SpeedWatch
         from laesmed.stt.whisper_engine import WhisperEngine
 
         model = speech_model_for(lang, cfg.dictation_model)
         engine = WhisperEngine(model, whisper_dir(), language=lang.code)
         dictation = DictationService(
             recorder=Recorder(),
-            transcriber=engine,
+            transcriber=SpeedWatch(
+                engine,
+                tell_user,
+                already_shown=lambda: cfg.speed_hint_shown,
+                mark_shown=lambda: _mark_speed_hint_shown(cfg),
+            ),
             injector=get_text_injector(),
             cues=Cues(),
             before_recording=service.stop,
@@ -455,6 +461,14 @@ def _make_dictation(
     # Hent/indlæs modellen i baggrunden, så første diktering går hurtigt
     threading.Thread(target=_preload, args=(engine,), daemon=True, name="whisper-load").start()
     return dictation, engine
+
+
+def _mark_speed_hint_shown(cfg: Config) -> None:
+    cfg.speed_hint_shown = True
+    try:
+        save_config(cfg)
+    except OSError:
+        log.exception("Kunne ikke gemme indstillingerne")
 
 
 def _make_read_back(cfg: Config, service: ReadAloudService) -> Callable[[str], bool]:
