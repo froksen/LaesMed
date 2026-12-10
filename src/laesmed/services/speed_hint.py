@@ -11,10 +11,12 @@ import logging
 import time
 from collections import deque
 from collections.abc import Callable
+from typing import TypeVar
 
 import numpy as np
 
 log = logging.getLogger(__name__)
+T = TypeVar("T")
 
 SAMPLE_RATE = 16000
 MIN_SECONDS = 3.0  # kortere optagelser siger ikke meget om hastigheden
@@ -50,13 +52,20 @@ class SpeedWatch:
         return getattr(self._transcriber, name)
 
     def transcribe(self, audio: np.ndarray) -> str:
+        return self._timed(audio, lambda: self._transcriber.transcribe(audio))
+
+    def segments(self, audio: np.ndarray, vad_filter: bool = True):  # noqa: ANN201
+        """Tekst med tider (diktering undervejs). Måles som transcribe."""
+        return self._timed(audio, lambda: self._transcriber.segments(audio, vad_filter=vad_filter))
+
+    def _timed(self, audio: np.ndarray, work: Callable[[], T]) -> T:
         warm = getattr(self._transcriber, "loaded", True)  # første indlæsning tæller ikke
         start = self._clock()
-        text = self._transcriber.transcribe(audio)
+        result = work()
         seconds = len(audio) / SAMPLE_RATE
         if warm and seconds >= MIN_SECONDS:
             self._measured((self._clock() - start) / seconds)
-        return text
+        return result
 
     def _measured(self, ratio: float) -> None:
         model = getattr(self._transcriber, "model_name", "")

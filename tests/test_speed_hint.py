@@ -18,6 +18,10 @@ class _Engine:
         self._clock.now += self._seconds.pop(0)
         return "tekst"
 
+    def segments(self, audio, vad_filter=True):
+        self.vad_filter = vad_filter
+        return [(0.0, 1.0, self.transcribe(audio))]
+
 
 class _Clock:
     now = 0.0
@@ -99,3 +103,12 @@ def test_hint_flag_is_saved(tmp_path, monkeypatch) -> None:
     cfg.speed_hint_shown = True
     save_config(cfg)
     assert load_config().speed_hint_shown
+
+
+def test_pieces_from_live_dictation_are_measured_too() -> None:
+    """Diktering undervejs bruger segments: de stykker tæller også."""
+    watch, engine, told, _ = _watch("dansk-turbo", [9.0, 9.0])
+    assert watch.segments(_audio(5), vad_filter=False) == [(0.0, 1.0, "tekst")]
+    assert engine.vad_filter is False
+    watch.segments(_audio(5), vad_filter=False)
+    assert len(told) == 1
