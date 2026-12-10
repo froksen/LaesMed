@@ -1,6 +1,7 @@
 """Talemodeller hentes i en kort mappe, så stien holder sig under Windows' 260 tegn."""
 
 import io
+import sys
 from pathlib import Path
 
 import pytest
@@ -90,6 +91,17 @@ def store_mod_catalog_speech():
     return of_kind(Kind.SPEECH)
 
 
+def _can_symlink(tmp_path: Path) -> bool:
+    if sys.platform != "win32":
+        return True  # på Linux skal testen altid køre
+    try:
+        (tmp_path / "proeve-genvej").symlink_to(tmp_path)
+    except OSError:
+        return False
+    (tmp_path / "proeve-genvej").unlink()
+    return True
+
+
 def _old_layout(speech_dir: Path, repo: str, symlinks: bool) -> Path:
     """En model hentet på den gamle måde (huggingface_hub's mapper)."""
     old = speech_dir / f"models--{repo.replace('/', '--')}"
@@ -109,8 +121,10 @@ def _old_layout(speech_dir: Path, repo: str, symlinks: bool) -> Path:
 
 @pytest.mark.parametrize("symlinks", [True, False])
 def test_old_download_is_moved_to_the_short_folder(tmp_path, symlinks) -> None:
-    if symlinks and not hasattr(Path, "symlink_to"):
-        pytest.skip("ingen genveje")
+    if symlinks and not _can_symlink(tmp_path):
+        # Windows kræver udviklertilstand eller administrator for at lave genveje.
+        # Så bruger huggingface_hub rigtige filer, og det tester [False].
+        pytest.skip("Windows uden ret til at lave genveje")
     old = _old_layout(tmp_path, MODEL.source, symlinks)
     store = ModelStore(tmp_path, tmp_path)
     assert not store.is_installed(MODEL)  # den gamle mappe tæller ikke
