@@ -97,6 +97,8 @@ READ_BACK_NEEDS_VOICE = (
 KEYS_HELP_WINDOWS = "Tastaturgenveje ændres under [genveje]\ni indstillingsfilen (config.toml)."
 SMALL = 0.56  # animationerne i rækkerne: mindre end i velkomstguiden
 ROW_SPACING = 10
+TAB_READ = 1  # fanen Læs op
+TAB_DICTATION = 2  # fanen Diktering
 
 
 def _note(text: str) -> QLabel:
@@ -156,7 +158,7 @@ class SettingsDialog(QDialog):
         font = self.font()  # lidt større tekst, så det er let at læse
         font.setPointSizeF(font.pointSizeF() * 1.1)
         self.setFont(font)
-        # Fem faner, så der ikke er for meget at se på ad gangen. Hver indstilling er en
+        # Seks faner, så der ikke er for meget at se på ad gangen. Hver indstilling er en
         # række med en lille animation, der viser, hvad den gør (cards.py og scenes.py).
         # Hver fane kan rulles: på en lille skærm (fx 1366x768 med 125 % skalering) er
         # der ikke plads til det hele, og så ville Qt klemme tekst sammen eller skjule den
@@ -182,15 +184,6 @@ class SettingsDialog(QDialog):
                 gray=True,
             )
         )
-        self.messages_screen = Card("På skærmen", top=MessageScreenScene(scale=0.6), compact=True)
-        self.messages_speak = Card("Læs op", top=MessageSpeakScene(scale=0.6), compact=True)
-        (self.messages_speak if cfg.speaks_messages else self.messages_screen).setChecked(True)
-        self.messages_box = SettingRow(
-            "Beskeder fra diktering",
-            'Fx "Jeg hørte ikke noget".\nLæs op kræver stemmen.',
-            control=CardRow([self.messages_screen, self.messages_speak]),
-        )
-        layout.addWidget(self.messages_box)
 
         # == Fane: Læs op ==================================================
         layout = self._add_page("Læs op")
@@ -278,8 +271,8 @@ class SettingsDialog(QDialog):
             )
         )
 
-        # == Fane: Skriv ===================================================
-        layout = self._add_page("Skriv")
+        # == Fane: Diktering ===============================================
+        layout = self._add_page("Diktering")
         self.dictation = YesNo(cfg.dictation_enabled, "diktering", compact=True)
         self.model = QComboBox()
         self._fill_models(cfg.dictation_model)
@@ -307,8 +300,15 @@ class SettingsDialog(QDialog):
             "Tal, og LæsMed skriver det, du siger.",
             DictateScene(),
             self.dictation,
+            extras=(model_box,),
+        )
+        layout.addWidget(self.dictation_box)
+        # Valgene står i deres eget kort, så der ikke er syv ting i ét kort
+        self.dictation_options = SettingRow(
+            "Mens du dikterer",
+            "Slå det til, du har brug for.",
+            Picture("laesmed-mic"),
             extras=(
-                model_box,
                 self.live_dictation,
                 _note(LIVE_NOTE),
                 self.read_back,
@@ -317,7 +317,16 @@ class SettingsDialog(QDialog):
                 _note(VOICE_COMMANDS_NOTE),
             ),
         )
-        layout.addWidget(self.dictation_box)
+        layout.addWidget(self.dictation_options)
+        self.messages_screen = Card("På skærmen", top=MessageScreenScene(scale=0.6), compact=True)
+        self.messages_speak = Card("Læs op", top=MessageSpeakScene(scale=0.6), compact=True)
+        (self.messages_speak if cfg.speaks_messages else self.messages_screen).setChecked(True)
+        self.messages_box = SettingRow(
+            "Beskeder fra diktering",
+            'Fx "Jeg hørte ikke noget".\nLæs op kræver stemmen.',
+            control=CardRow([self.messages_screen, self.messages_speak]),
+        )
+        layout.addWidget(self.messages_box)
         self._update_model_enabled()
         self.voice_commands.setEnabled(self.dictation.isChecked())
         self.dictation.toggled.connect(self.voice_commands.setEnabled)
@@ -326,6 +335,8 @@ class SettingsDialog(QDialog):
         self.dictation.toggled.connect(self._update_read_back)
         self.messages_speak.toggled.connect(self._update_read_back)
 
+        # == Fane: Skriv (med tastaturet) ===================================
+        layout = self._add_page("Skriv")
         self.typing_box = QWidget()
         col = QVBoxLayout(self.typing_box)
         col.setContentsMargins(0, 0, 0, 0)
@@ -382,7 +393,8 @@ class SettingsDialog(QDialog):
         # Selve knappen slås til og fra på fanen Knaplinjen sammen med de andre knapper
         self.grammar_row = SettingRow(
             "Ret teksten",
-            "Hvilket komma du skriver med.\nDet andet vælger du i vinduet Ret teksten.",
+            "Hvilket komma du skriver med.\nDet andet vælger du i vinduet Ret teksten.\n"
+            "Ret teksten slås til og fra på fanen Knaplinjen.",
             Picture("laesmed-ret"),
             extras=(self.grammar_options,),
         )
@@ -522,9 +534,8 @@ class SettingsDialog(QDialog):
         usage = self.usage
         reading = usage != USAGE_DICTATION
         dictating = usage != USAGE_READ
-        self._tabs.setTabVisible(1, reading)  # Læs op
-        self.messages_box.setVisible(dictating)
-        self.dictation_box.setVisible(dictating)
+        self._tabs.setTabVisible(TAB_READ, reading)
+        self._tabs.setTabVisible(TAB_DICTATION, dictating)
         self.row_of(self.prediction).setVisible(usage == USAGE_ALL)
         self.row_of(self.read_word).setVisible(reading)
         self.row_of(self.read_sentence).setVisible(reading)
