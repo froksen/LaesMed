@@ -17,6 +17,8 @@ from laesmed.platform.base import (
     TypingSetup,
 )
 
+log = logging.getLogger(__name__)
+
 
 def get_selection_provider() -> SelectionProvider:
     if sys.platform.startswith("linux"):
@@ -85,6 +87,29 @@ def is_store_app() -> bool:
     from laesmed.platform.windows.store import is_packaged
 
     return is_packaged()
+
+
+# Så længe efter login regnes en start for at være "ved login". Skole-pc'er kan være
+# længe om at logge ind, og Windows venter med at starte programmer ved login.
+LOGIN_SECONDS = 300
+
+
+def started_at_login() -> bool:
+    """Er LæsMed lige startet ved login (og ikke af brugeren selv)?
+
+    Kun Windows: der kan to udgaver (Store og PowerShell) være sat til at starte ved
+    login. På Linux er der kun én udgave.
+    """
+    if sys.platform != "win32":
+        return False
+    from laesmed.platform.windows.session import seconds_since_logon
+
+    try:
+        seconds = seconds_since_logon()
+    except OSError:
+        log.exception("Kunne ikke se, hvornår brugeren loggede ind")
+        return False
+    return seconds is not None and 0 <= seconds < LOGIN_SECONDS
 
 
 def get_autostart() -> Autostart:

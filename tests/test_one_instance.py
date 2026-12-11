@@ -9,6 +9,7 @@ from laesmed import cli, ipc
 def no_window(monkeypatch):
     shown: list[str] = []
     monkeypatch.setattr(cli, "_show_error", shown.append)
+    monkeypatch.setattr("laesmed.platform.started_at_login", lambda: False)
     return shown
 
 
@@ -48,3 +49,30 @@ def test_running_instance_shows_a_message() -> None:
 
     assert daemon._handle_while_starting({"cmd": "vis"}) == {"ok": True}
     assert "kører allerede" in daemon.ALREADY_RUNNING_MESSAGE
+
+
+@pytest.mark.parametrize("state", [ipc.RUNNING, ipc.OTHER])
+def test_extra_start_at_login_stops_quietly(monkeypatch, no_window, state) -> None:
+    """To udgaver sat til at starte ved login: ingen besked eller vindue ved hvert login."""
+    sent = []
+    monkeypatch.setattr("laesmed.platform.started_at_login", lambda: True)
+    monkeypatch.setattr(ipc, "running_state", lambda: state)
+    monkeypatch.setattr(ipc, "send", lambda req, timeout=5.0: sent.append(req) or {"ok": True})
+    monkeypatch.setattr("laesmed.daemon.run", lambda *a, **k: pytest.fail("startede igen"))
+    assert cli.main(["start"]) == 0
+    assert sent == [] and no_window == []
+
+
+def test_started_at_login_only_shortly_after_logon(monkeypatch) -> None:
+    import sys
+
+    from laesmed import platform
+
+    if sys.platform != "win32":
+        assert not platform.started_at_login()  # kun Windows har to udgaver
+        return
+    from laesmed.platform.windows import session
+
+    for seconds, expected in ((30.0, True), (299.0, True), (301.0, False), (None, False)):
+        monkeypatch.setattr(session, "seconds_since_logon", lambda s=seconds: s)
+        assert platform.started_at_login() is expected

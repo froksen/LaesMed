@@ -27,8 +27,16 @@ def _already_running(state: str) -> int:
 
     Den, der kører, viser en kort besked, så man kan se, at den er der. Er det en
     anden udgave (som ikke kan styres herfra), forklares det i et vindue.
+
+    Ved login stoppes stille: er to udgaver sat til at starte ved login, kom der
+    ellers en besked eller et vindue ved hvert login.
     """
     log = logging.getLogger(__name__)
+    from laesmed.platform import started_at_login
+
+    if started_at_login():
+        log.info("Startet ved login, men LæsMed kører allerede (%s): stopper stille", state)
+        return 0
     if state == ipc.RUNNING:
         try:
             shown = ipc.send({"cmd": "vis"}).get("ok", False)
