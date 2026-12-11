@@ -22,7 +22,15 @@ from collections.abc import Callable
 from pathlib import Path
 
 from PySide6.QtCore import QPoint, QRect, QSize, Qt, QTimer
-from PySide6.QtGui import QColor, QGuiApplication, QIcon, QMouseEvent, QPainter, QPaintEvent
+from PySide6.QtGui import (
+    QColor,
+    QGuiApplication,
+    QIcon,
+    QMouseEvent,
+    QPainter,
+    QPaintEvent,
+    QPixmap,
+)
 from PySide6.QtWidgets import QFrame, QHBoxLayout, QLabel, QMenu, QToolButton, QWidget
 
 from laesmed.ui.shortcuts import shortcut_for
@@ -118,6 +126,28 @@ class _Grip(QWidget):
         self._offset = None
 
 
+def _dots_icon(color: QColor) -> QIcon:
+    """Tre prikker (⋯) til menuknappen, tegnet i stedet for skrevet.
+
+    Tegnet ⋯ findes ikke i Windows' standardskrift (Segoe UI). Første gang Qt skal vise
+    det, leder den alle skrifttyper igennem efter et, der har det. Det tog 1,3 s af
+    opstarten på Windows (december 2026), før knaplinjen kunne vises.
+    """
+    ratio = 2.0  # skarp på skærme med skalering
+    pixmap = QPixmap(int(ICON_SIZE * ratio), int(ICON_SIZE * ratio))
+    pixmap.setDevicePixelRatio(ratio)
+    pixmap.fill(Qt.GlobalColor.transparent)
+    p = QPainter(pixmap)
+    p.setRenderHint(QPainter.RenderHint.Antialiasing)
+    p.setPen(Qt.PenStyle.NoPen)
+    p.setBrush(color)
+    radius = 2.0
+    for x in (ICON_SIZE / 2 - 7, ICON_SIZE / 2, ICON_SIZE / 2 + 7):
+        p.drawEllipse(QPoint(round(x), ICON_SIZE // 2), radius, radius)
+    p.end()
+    return QIcon(pixmap)
+
+
 class Toolbar(QWidget):
     """Knaplinjen. Knapperne tilføjes med add_button og kan skjules enkeltvis."""
 
@@ -163,7 +193,8 @@ class Toolbar(QWidget):
         # Sidst på linjen: menuen (indstillinger m.m.) og fold ind/ud
         self._tail: list[QToolButton] = []
         if menu is not None:
-            more = self._make_button("⋯", "Mere: indstillinger, genveje og luk")
+            more = self._make_button("", "Mere: indstillinger, genveje og luk")
+            more.setIcon(_dots_icon(self.palette().buttonText().color()))
             more.setMenu(menu)
             more.setPopupMode(QToolButton.ToolButtonPopupMode.InstantPopup)
             more.setStyleSheet("QToolButton::menu-indicator { image: none; }")

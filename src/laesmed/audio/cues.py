@@ -5,7 +5,6 @@ from __future__ import annotations
 import logging
 
 import numpy as np
-import sounddevice as sd
 
 log = logging.getLogger(__name__)
 
@@ -35,6 +34,8 @@ class Cues:
     @staticmethod
     def _play(sound: np.ndarray) -> None:
         try:
+            import sounddevice as sd  # sent: se audio/__init__.py
+
             sd.play(sound, _RATE, blocking=True)
         except Exception as exc:  # noqa: BLE001 - lyd er ikke kritisk
             log.debug("Kunne ikke afspille lydsignal: %s", exc)
