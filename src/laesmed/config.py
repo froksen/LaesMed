@@ -91,6 +91,7 @@ class Config:
     voice_commands: bool = False  # "ny linje", "nyt afsnit" og "slet det sidste"
     read_back_dictation: bool = False  # læs den dikterede tekst op, når den er skrevet
     live_dictation: bool = False  # genkend talen undervejs (ved pauser), så teksten kommer hurtigt
+    stop_on_silence: bool = False  # stop dikteringen af sig selv, når der er talt færdig
     speed_hint_shown: bool = False  # forslaget om hurtig talegenkendelse er vist
     prediction_enabled: bool = True
     hotkeys: dict[str, str] = field(
@@ -145,6 +146,10 @@ class Config:
     @property
     def live_dictation_active(self) -> bool:
         return self.live_dictation and self.dictation_active
+
+    @property
+    def stop_on_silence_active(self) -> bool:
+        return self.stop_on_silence and self.dictation_active
 
     @property
     def read_back_dictation_active(self) -> bool:
@@ -223,6 +228,7 @@ class Config:
         cfg.voice_commands = bool(dictation.get("talte_kommandoer", False))
         cfg.read_back_dictation = bool(dictation.get("laes_op_bagefter", False))
         cfg.live_dictation = bool(dictation.get("genkend_undervejs", False))
+        cfg.stop_on_silence = bool(dictation.get("stop_ved_stilhed", False))
         cfg.speed_hint_shown = bool(dictation.get("hurtig_forslag_vist", False))
         prediction = raw.get("ordforslag", {})
         cfg.prediction_enabled = bool(prediction.get("aktiv", cfg.prediction_enabled))
@@ -323,6 +329,9 @@ laes_op_bagefter = {b(self.read_back_dictation)}
 # Genkend talen undervejs: når du holder en lille pause, skrives det, du har sagt, ind,
 # mens du taler videre. Så kommer teksten hurtigere, og der er mindre tilbage ved stop.
 genkend_undervejs = {b(self.live_dictation)}
+# Stop af sig selv, når du holder op med at tale (efter 2 sekunders stilhed). Så skal
+# du kun klikke én gang.
+stop_ved_stilhed = {b(self.stop_on_silence)}
 # LæsMed har én gang foreslået den hurtige talegenkendelse, fordi den valgte var langsom
 hurtig_forslag_vist = {b(self.speed_hint_shown)}
 
