@@ -93,6 +93,7 @@ class Config:
     live_dictation: bool = False  # genkend talen undervejs (ved pauser), så teksten kommer hurtigt
     stop_on_silence: bool = False  # stop dikteringen af sig selv, når der er talt færdig
     speed_hint_shown: bool = False  # forslaget om hurtig talegenkendelse er vist
+    two_installs_shown: bool = False  # beskeden om, at LæsMed er installeret to gange
     prediction_enabled: bool = True
     hotkeys: dict[str, str] = field(
         default_factory=lambda: {
@@ -249,6 +250,7 @@ class Config:
             cfg.messages = MESSAGES_SPEAK
         # Uden [brug] er filen fra før velkomstguiden: den er der ikke brug for igen
         cfg.welcome_done = bool(usage.get("velkommen_vist", "brug" not in raw))
+        cfg.two_installs_shown = bool(usage.get("to_installationer_vist", False))
         grammar = raw.get("ret_teksten", {})
         cfg.grammar_enabled = bool(grammar.get("aktiv", cfg.grammar_enabled))
         mode = str(grammar.get("maade", cfg.grammar_mode))
@@ -286,6 +288,8 @@ funktioner = {s(self.usage)}
 beskeder = {s(self.messages)}
 # Velkomstguiden vises ved første start
 velkommen_vist = {b(self.welcome_done)}
+# LæsMed har én gang sagt, at den er installeret to gange (Store og PowerShell)
+to_installationer_vist = {b(self.two_installs_shown)}
 
 [sprog]
 # Sproget, der læses op, dikteres og gives ordforslag på: "da" (dansk) eller "en"

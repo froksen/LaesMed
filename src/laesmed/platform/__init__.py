@@ -89,6 +89,26 @@ def is_store_app() -> bool:
     return is_packaged()
 
 
+def other_installation() -> str | None:
+    """Er LæsMed også installeret på den anden måde? Giver hvilken, eller None.
+
+    Kun Windows og kun de installerede udgaver (ikke når LæsMed kører fra kildekoden):
+    "store" (Microsoft Store) eller "powershell" (install.ps1).
+    """
+    if sys.platform != "win32":
+        return None
+    from laesmed.platform.windows import installations
+
+    try:
+        if is_store_app():
+            return "powershell" if installations.powershell_folder() is not None else None
+        if getattr(sys, "frozen", False) and installations.store_installed():
+            return "store"
+    except OSError:
+        log.exception("Kunne ikke se, om LæsMed er installeret to gange")
+    return None
+
+
 # Så længe efter login regnes en start for at være "ved login". Skole-pc'er kan være
 # længe om at logge ind, og Windows venter med at starte programmer ved login.
 LOGIN_SECONDS = 300
