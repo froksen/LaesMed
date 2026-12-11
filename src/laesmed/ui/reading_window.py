@@ -9,7 +9,16 @@ from __future__ import annotations
 from collections.abc import Callable
 
 from PySide6.QtCore import Qt
-from PySide6.QtGui import QCloseEvent, QColor, QFont, QTextBlockFormat, QTextCharFormat, QTextCursor
+from PySide6.QtGui import (
+    QCloseEvent,
+    QColor,
+    QFont,
+    QKeySequence,
+    QShortcut,
+    QTextBlockFormat,
+    QTextCharFormat,
+    QTextCursor,
+)
 from PySide6.QtWidgets import QCheckBox, QHBoxLayout, QPushButton, QTextEdit, QVBoxLayout, QWidget
 
 from laesmed.services.read_aloud import ReadingProgress
@@ -23,6 +32,12 @@ HIGHLIGHT_TEXT_COLOR = QColor("#1A1A1A")
 TEXT_POINT_SIZE = 20
 LINE_HEIGHT = 150  # procent: luft mellem linjerne gør teksten lettere at følge
 CLOSE_TEXT_LABEL = "Luk vinduet, når oplæsningen er færdig"
+# Kun tekst på knappen: tegn som ⏸ og ▶ findes ikke i alle skrifttyper (på Windows
+# leder Qt så alle skrifttyper igennem, og det tager et sekund første gang)
+PAUSE_LABEL = "Pause"
+RESUME_LABEL = "Fortsæt"
+PAUSE_TIP = "Hold pause i oplæsningen (mellemrum)"
+RESUME_TIP = "Fortsæt, hvor oplæsningen var (mellemrum)"
 
 
 class ReadingWindow(QWidget):
@@ -31,8 +46,11 @@ class ReadingWindow(QWidget):
         stop: Callable[[], None],
         close_when_done: bool = False,
         on_close_when_done_changed: Callable[[bool], None] | None = None,
+        toggle_pause: Callable[[], bool] | None = None,
     ) -> None:
-        """`on_close_when_done_changed` gemmer valget, når eleven ændrer fluebenet."""
+        """`on_close_when_done_changed` gemmer valget, når eleven ændrer fluebenet.
+        `toggle_pause` holder pause eller fortsætter og giver, om der holdes pause nu.
+        """
         super().__init__()
         self.setWindowTitle("LæsMed – teksten")
         self.setAttribute(Qt.WidgetAttribute.WA_ShowWithoutActivating)
@@ -56,9 +74,19 @@ class ReadingWindow(QWidget):
         if on_close_when_done_changed is not None:
             self.close_when_done.toggled.connect(on_close_when_done_changed)
 
+        # Pause og fortsæt, hvor oplæsningen var (også med mellemrum)
+        self._toggle_pause = toggle_pause
+        self.pause_button = QPushButton(PAUSE_LABEL)
+        self.pause_button.setToolTip(PAUSE_TIP)
+        self.pause_button.clicked.connect(self.toggle_pause)
+        self.pause_button.setVisible(toggle_pause is not None)
+        space = QShortcut(QKeySequence(Qt.Key.Key_Space), self)
+        space.activated.connect(self.toggle_pause)
+
         buttons = QHBoxLayout()
         buttons.addWidget(self.close_when_done)
         buttons.addStretch()
+        buttons.addWidget(self.pause_button)
         buttons.addWidget(self.close_button)
         layout = QVBoxLayout(self)
         layout.addWidget(self.view, 1)
@@ -72,15 +100,25 @@ class ReadingWindow(QWidget):
     def update_progress(self, progress: ReadingProgress) -> None:
         """Kaldes i Qt's hovedtråd for hver ændring i oplæsningen."""
         if progress.text is None:  # oplæsningen er slut
+            self._show_paused(False)
             self.view.setExtraSelections([])
             if self.close_when_done.isChecked():
                 self.hide()  # ikke close(): oplæsningen er allerede slut
             return
         if progress.text != self._text:
+            self._show_paused(False)  # en ny oplæsning holder ikke pause
             self._set_text(progress.text)
         if not self.isVisible():
             self.show()
         self._highlight(progress.sentence, progress.word)
+
+    def toggle_pause(self) -> None:
+        if self._toggle_pause is not None:
+            self._show_paused(self._toggle_pause())
+
+    def _show_paused(self, paused: bool) -> None:
+        self.pause_button.setText(RESUME_LABEL if paused else PAUSE_LABEL)
+        self.pause_button.setToolTip(RESUME_TIP if paused else PAUSE_TIP)
 
     def set_close_when_done(self, enabled: bool) -> None:
         """Fra indstillingerne: vis det samme valg i vinduet (uden at gemme igen)."""

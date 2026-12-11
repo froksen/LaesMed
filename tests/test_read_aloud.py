@@ -211,3 +211,68 @@ def test_read_text_is_shown() -> None:
     assert svc.read_text("Hej du")
     svc.wait(2)
     assert seen[0] == ReadingProgress("Hej du")
+
+
+# -- pause -------------------------------------------------------------------------
+class _PausablePlayer:
+    """Spiller 'lyd' ved at vente, til der stoppes; holder øje med pausen."""
+
+    def __init__(self) -> None:
+        import threading
+
+        self.paused = threading.Event()
+        self.playing = threading.Event()
+
+    def play(self, chunks, stop, on_position=None):  # noqa: ANN001
+        list(chunks)
+        self.playing.set()
+        stop.wait(5)
+
+
+class _Selection:
+    def selected_text(self):  # noqa: ANN201
+        return ""
+
+
+class _Voice:
+    speed = 1.0
+
+    def synthesize(self, text):  # noqa: ANN001, ANN201
+        import numpy as np
+
+        from laesmed.tts.piper_engine import SpeechChunk
+
+        yield SpeechChunk(audio=np.zeros(10, dtype=np.int16), sample_rate=22050)
+
+
+def test_pause_and_resume_while_reading() -> None:
+    player = _PausablePlayer()
+    service = ReadAloudService(_Voice(), player, _Selection())
+    assert service.toggle_pause() is False  # intet læses op: ingen pause
+    service.say("Hej med dig.")
+    assert player.playing.wait(5)
+    assert service.toggle_pause() is True and player.paused.is_set()
+    assert service.toggle_pause() is False and not player.paused.is_set()
+    service.toggle_pause()
+    service.stop()  # stop fjerner pausen, så afspilningen ikke venter
+    assert not player.paused.is_set()
+
+
+def test_new_reading_is_never_paused() -> None:
+    player = _PausablePlayer()
+    service = ReadAloudService(_Voice(), player, _Selection())
+    service.say("Første.")
+    assert player.playing.wait(5)
+    service.toggle_pause()
+    service.say("Anden.")
+    assert not service.paused
+    service.stop()
+
+
+def test_player_without_pause_cannot_pause() -> None:
+    class Plain:
+        def play(self, chunks, stop, on_position=None):  # noqa: ANN001
+            list(chunks)
+
+    service = ReadAloudService(_Voice(), Plain(), _Selection())
+    assert service.toggle_pause() is False and service.paused is False
