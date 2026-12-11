@@ -119,3 +119,25 @@ def test_running_instance_is_reported(isolated) -> None:
             ipc.Server(lambda req: {"ok": True})
     finally:
         server.close()
+
+
+def test_other_installation_counts_as_running(isolated) -> None:
+    """En anden udgave (fx fra Microsoft Store) har sin egen nøgle, men kører stadig.
+
+    Før blev den regnet for "kører ikke". Så prøvede den nye LæsMed at starte og gik
+    ned med "Unhandled exception" efter 10 sekunder.
+    """
+    server = ipc.Server(lambda req: {"ok": True})
+    server.start()
+    try:
+        (isolated / "cfg" / "ipc.key").write_bytes(b"en anden udgave")
+        assert ipc.running_state() == ipc.OTHER
+        assert not ipc.is_running()  # kan ikke styres herfra
+        with pytest.raises(ipc.AlreadyRunning):
+            ipc.Server(lambda req: {"ok": True})
+    finally:
+        server.close()
+
+
+def test_already_running_is_a_runtime_error() -> None:
+    assert issubclass(ipc.AlreadyRunning, RuntimeError)  # gammel kode fanger RuntimeError
