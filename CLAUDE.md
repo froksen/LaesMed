@@ -98,6 +98,18 @@ ikke tænkes ind. En Mac-version kan komme senere. Alt styresystemspecifikt ligg
 - **Tag skærmbilleder** af vinduer, der ændres, og se på dem. Rendér med
   `widget.render(QImage)` med `setDevicePixelRatio(2)`. Brug ikke `QT_SCALE_FACTOR=2`, for
   det halverer den virtuelle skærm og klemmer vinduet.
+- **Skærmbilleder på Windows:** med `QT_QPA_PLATFORM=offscreen` finder Qt ingen
+  skrifttyper, og al tekst bliver til firkanter. Sæt `QT_QPA_FONTDIR=C:/Windows/Fonts`,
+  eller lad være med at bruge offscreen (det gør `scripts/readme_billeder.py` ikke).
+
+### Hastighedsmålinger
+- **Mål med tekst, der ikke gentager sig.** Oplæst tale med den samme sætning flere gange
+  får Whisper til at tro, at den hallucinerer (høj kompressionsrate). Så prøver den igen
+  op til seks gange med højere temperatur, og genkendelsen tager 5-10 gange længere.
+- **Læs filer med `encoding="utf-8"`** i målescripts på Windows. Ellers bliver "å" til
+  vrøvl, og Whisper hører noget andet end det, der blev sagt.
+- Standarden for tråde i faster-whisper (`cpu_threads=0`, altså 4) var hurtigst på en
+  pc med 12 tråde (december 2026). Flere tråde gjorde det langsommere.
 
 ### Testmiljø (Linux-container)
 - Qt-testene kræver `libegl1 libgl1 libxkbcommon0 libfontconfig1`, og lydtestene
