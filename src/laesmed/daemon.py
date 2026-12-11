@@ -42,6 +42,16 @@ log = logging.getLogger(__name__)
 # Kommandoer og genveje til læs under musen -> hvad der skal læses
 POINTER_COMMANDS = {f"laes_{unit}": unit for unit in UNITS}
 ALREADY_RUNNING_MESSAGE = "LæsMed kører allerede. Der kan kun køre én ad gangen."
+TWO_INSTALLS_MESSAGE = (
+    "LæsMed er installeret to gange på denne computer:\n"
+    "fra Microsoft Store og med PowerShell.\n\n"
+    "De to kan ikke køre på samme tid, og de har hver deres indstillinger.\n"
+    "Behold kun den ene. For de fleste er udgaven fra Microsoft Store\n"
+    "den bedste, fordi den opdaterer sig selv.\n\n"
+    "Fjern den anden under Indstillinger → Apps → Installerede apps.\n"
+    "Begge hedder LæsMed. Udgaven fra PowerShell har udgiveren\n"
+    "»Ole Frandsen«, og udgaven fra Microsoft Store har »olefrandsen«."
+)
 # Så længe venter talegenkendelse, ordliste m.m., efter at knaplinjen er vist. Så får
 # brugerfladen computeren for sig selv, mens den tegnes første gang.
 LATER_DELAY = 0.5
@@ -151,6 +161,7 @@ def run(cfg: Config, hotkeys: bool = True, tray: bool = True) -> None:
     later.add("ordliste", languages.prediction)  # indlæser ordlisten i egen tråd
     if cfg.needs_voice:
         _add_message_sounds(cfg, service, tts, later)
+    later.add("to-installationer", lambda: _warn_two_installations(cfg, ui_actions))
     restart_requested = threading.Event()
 
     def handle(req: ipc.Request) -> ipc.Response:
@@ -570,6 +581,25 @@ def _make_dictation(
     # Indlæs modellen i baggrunden, så første diktering går hurtigt
     later.add("whisper-load", lambda: _preload(engine))
     return dictation, engine
+
+
+def _warn_two_installations(cfg: Config, ui_actions: dict[str, Callable[..., None]]) -> None:
+    """Sig én gang, hvis LæsMed er installeret både fra Store og med PowerShell."""
+    if cfg.two_installs_shown:
+        return
+    from laesmed.platform import other_installation
+
+    other = other_installation()
+    show = ui_actions.get("vindue")  # sættes af knaplinjen/ikonerne
+    if other is None or show is None:
+        return
+    log.warning("LæsMed er også installeret på en anden måde (%s)", other)
+    show(TWO_INSTALLS_MESSAGE)
+    cfg.two_installs_shown = True
+    try:
+        save_config(cfg)
+    except OSError:
+        log.exception("Kunne ikke gemme indstillingerne")
 
 
 def _mark_speed_hint_shown(cfg: Config) -> None:

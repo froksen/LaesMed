@@ -16,9 +16,9 @@ from importlib.resources import as_file, files
 # ikke efter DLL'er i PATH, så Qt's SVG-modul kunne ellers ikke finde Qt6Svg.dll, og
 # knapperne blev tomme. Importen får også PyInstaller til at tage QtSvg med.
 import PySide6.QtSvg  # noqa: F401
-from PySide6.QtCore import QObject, QTimer, Signal
+from PySide6.QtCore import QObject, Qt, QTimer, Signal
 from PySide6.QtGui import QAction, QIcon
-from PySide6.QtWidgets import QApplication, QMenu, QSystemTrayIcon
+from PySide6.QtWidgets import QApplication, QMenu, QMessageBox, QSystemTrayIcon
 
 from laesmed import config
 from laesmed.config import APP_ID, VIEW_TOOLBAR, VIEW_TRAY
@@ -71,6 +71,7 @@ class _Bridge(QObject):
     sound_started = Signal()  # første sætning er regnet ud: lyden begynder
     dictation_changed = Signal(object)
     message = Signal(str)  # en besked til eleven, fx fra diktering
+    notice = Signal(str)  # en længere besked i et vindue, der bliver, til man lukker det
     screen_requested = Signal()
     screenshot_ready = Signal(object)  # bytes eller None
     screen_done = Signal()
@@ -193,6 +194,8 @@ class TrayApp:
         if hasattr(service, "add_sound_listener"):
             service.add_sound_listener(self._bridge.sound_started.emit)
         self._bridge.message.connect(self.show_message)
+        self._bridge.notice.connect(self.show_notice)
+        self._notice: QMessageBox | None = None
         self._bridge.grammar_text.connect(self._on_grammar_text)
         # Vis teksten, mens den læses op (slås til i indstillingerne, kræver genstart)
         self.reading_window = None
@@ -210,6 +213,7 @@ class TrayApp:
             service.add_progress_listener(self._bridge.reading_progress.emit)
         if ui_actions is not None:
             ui_actions["besked"] = self._bridge.message.emit  # kaldes fra baggrundstråde
+            ui_actions["vindue"] = self._bridge.notice.emit
 
         # Mikrofon-ikon (eget ikon ved uret, så det er let at forstå for børn)
         self.mic: QSystemTrayIcon | None = None
@@ -366,6 +370,14 @@ class TrayApp:
                 from PySide6.QtGui import QCursor
 
                 self._menu.popup(QCursor.pos())
+
+    def show_notice(self, text: str) -> None:
+        """En længere besked i et vindue (fx at LæsMed er installeret to gange)."""
+        box = QMessageBox(QMessageBox.Icon.Information, "LæsMed", text)
+        box.setWindowIcon(self._icon_idle)
+        box.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
+        box.show()  # ikke exec(): knaplinjen skal virke imens
+        self._notice = box  # ellers rydder Python vinduet op med det samme
 
     def show_message(self, text: str) -> None:
         """Vis en kort besked: i knaplinjen eller som en boble ved uret."""
