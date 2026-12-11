@@ -543,6 +543,7 @@ def _make_dictation(
             read_back=_make_read_back(cfg, service),
             language=lambda: get_language(cfg.language).code,  # følger sprogskift
             live=lambda: cfg.live_dictation_active,  # virker uden genstart
+            stop_on_silence=lambda: cfg.stop_on_silence_active,  # virker uden genstart
         )
     except Exception as exc:  # noqa: BLE001 - oplæsning skal virke, selv hvis diktering ikke gør
         log.warning("Diktering er ikke tilgængelig: %s", exc)

@@ -479,3 +479,24 @@ def test_grammar_settings_save_and_apply_live(app, hooks) -> None:
     assert not hasattr(d, "grammar_all")  # måden vælges i vinduet Ret teksten
     assert saved.grammar_comma == COMMA_WITH
     assert enabled == [True] and calls["restart"] == 0
+
+
+# -- stop ved stilhed --------------------------------------------------------------
+def test_stop_on_silence_is_off_by_default_saves_and_applies_without_restart(app, hooks) -> None:
+    h, calls, tmp = hooks
+    d = SettingsDialog(h)
+    assert not d.stop_on_silence.isChecked()
+    assert next(i for i, (_, c) in enumerate(d._pages) if c.isAncestorOf(d.stop_on_silence)) == 2
+    d.stop_on_silence.setChecked(True)
+    d.accept()
+    assert Config.from_toml((tmp / "config.toml").read_text()).stop_on_silence is True
+    assert h.config.stop_on_silence is True
+    assert calls["restart"] == 0
+
+
+def test_stop_on_silence_follows_dictation(app, hooks) -> None:
+    h, _calls, _tmp = hooks
+    d = SettingsDialog(h)
+    assert d.stop_on_silence.isEnabled()
+    d.dictation.setChecked(False)
+    assert not d.stop_on_silence.isEnabled()

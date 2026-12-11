@@ -21,6 +21,7 @@ import numpy as np
 
 from laesmed.platform.base import TextInjector
 from laesmed.services.live_dictation import LiveTranscription
+from laesmed.services.silence_stop import SilenceWatch
 from laesmed.services.voice_commands import Command, split_commands
 
 log = logging.getLogger(__name__)
@@ -72,9 +73,12 @@ class DictationService:
         read_back: Callable[[str], object] | None = None,
         language: Callable[[], str] | None = None,
         live: Callable[[], bool] | None = None,
+        stop_on_silence: Callable[[], bool] | None = None,
     ) -> None:
         """:param language: sproget, der dikteres på lige nu (til talte kommandoer).
         :param live: genkend undervejs? Spørges ved hver optagelse (virker uden genstart).
+        :param stop_on_silence: stop af sig selv, når der er talt færdig? Spørges også ved
+            hver optagelse (silence_stop.py).
         """
         self._recorder = recorder
         self._transcriber = transcriber
@@ -96,6 +100,8 @@ class DictationService:
         self._worker: threading.Thread | None = None
         self._live = live or (lambda: False)
         self._live_run: LiveTranscription | None = None
+        self._stop_on_silence = stop_on_silence or (lambda: False)
+        self._silence: SilenceWatch | None = None
 
     @property
     def state(self) -> DictationState:
@@ -147,9 +153,16 @@ class DictationService:
         if audio_since is not None and self._live():
             self._live_run = LiveTranscription(self._transcribe_squeezed, audio_since)
             self._live_run.start()
+        self._silence = None
+        if audio_since is not None and self._stop_on_silence():
+            self._silence = SilenceWatch(audio_since, on_silence=self.finish)
+            self._silence.start()
         self._set(DictationState.RECORDING)
 
     def _finish_locked(self) -> None:
+        silence, self._silence = self._silence, None
+        if silence is not None:
+            silence.stop()
         audio = self._recorder.stop()
         if self._cues:
             self._cues.stop()
