@@ -4,9 +4,12 @@ from __future__ import annotations
 
 import threading
 from collections.abc import Callable
+from typing import TYPE_CHECKING
 
 import numpy as np
-import sounddevice as sd
+
+if TYPE_CHECKING:
+    import sounddevice as sd
 
 SAMPLE_RATE = 16000
 MAX_SECONDS = 120  # sikkerhed: stop af sig selv efter 2 minutter
@@ -42,6 +45,8 @@ class Recorder:
                 return
             self._blocks = []
             self.level = 0.0
+            import sounddevice as sd  # sent: se audio/__init__.py
+
             self._stream = sd.InputStream(
                 samplerate=SAMPLE_RATE, channels=1, dtype="float32", callback=self._callback
             )
