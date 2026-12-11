@@ -296,3 +296,79 @@ def test_engine_without_segments_still_works() -> None:
 class _TextOnly:
     def transcribe(self, audio):
         return "hej"
+
+
+# -- bidderne skrives ind, mens der tales -------------------------------------------
+def test_piece_is_written_while_still_recording(monkeypatch) -> None:
+    """Teksten kommer undervejs, ikke først ved stop."""
+    monkeypatch.setattr(live, "find_speech", _speech_where_loud)
+    monkeypatch.setattr(live, "POLL", 0.01)
+    monkeypatch.setattr(live, "MIN_PIECE", MIN)
+    svc, engine, injector = _service(live_on=True)
+    svc.toggle()
+    _wait_for(lambda: injector.text == "ord5 ")  # skrevet, mens der optages
+    assert svc.state.name == "RECORDING"
+    svc.toggle()
+    svc.wait(5)
+    assert injector.text == "ord5 ord2 "
+
+
+def test_capital_letter_after_full_stop_across_written_pieces() -> None:
+    recording, written = _GrowingRecording(), []
+    texts = iter(["Første sætning.", "anden sætning"])
+    run = LiveTranscription(
+        lambda audio: next(texts), recording.audio_since, _speech_where_loud, 0.01, written.append
+    )
+    run._min_piece = MIN
+    run.start()
+    recording.add(5, 1.0)
+    recording.add(1, 0.0)
+    _wait_for(lambda: written == ["Første sætning."])
+    recording.add(2, 1.0)
+    assert run.finish(recording.audio_since(0)) == "Anden sætning"
+
+
+def test_writing_fails_then_the_rest_waits_for_the_end() -> None:
+    recording, calls = _GrowingRecording(), []
+
+    def broken(text):
+        raise OSError("vinduet er lukket")
+
+    run = LiveTranscription(
+        _transcriber(calls), recording.audio_since, _speech_where_loud, 0.01, broken
+    )
+    run._min_piece = MIN
+    run.start()
+    recording.add(5, 1.0)
+    recording.add(1, 0.0)
+    _wait_for(lambda: len(calls) == 1)
+    recording.add(2, 1.0)
+    assert run.finish(recording.audio_since(0)) == "ord5 ord2"  # intet tabt
+
+
+def test_read_back_gets_all_pieces_and_nothing_heard_is_not_said(monkeypatch) -> None:
+    monkeypatch.setattr(live, "find_speech", _speech_where_loud)
+    monkeypatch.setattr(live, "POLL", 0.01)
+    monkeypatch.setattr(live, "MIN_PIECE", MIN)
+    engine, injector, read, said = _Engine(), _Injector(), [], []
+
+    class OnlyFirstPiece(_LiveRecorder):
+        def start(self) -> None:
+            self.add(5, 1.0)
+            self.add(1, 0.0)
+
+    svc = DictationService(
+        OnlyFirstPiece(),
+        engine,
+        injector,
+        live=lambda: True,
+        read_back=read.append,
+        tell_user=said.append,
+    )
+    svc.toggle()
+    _wait_for(lambda: injector.text == "ord5 ")
+    svc.toggle()  # resten er stilhed
+    svc.wait(5)
+    assert injector.text == "ord5 "
+    assert read == ["ord5"]
+    assert said == []  # bidden blev skrevet: ikke "Jeg hørte ikke noget"

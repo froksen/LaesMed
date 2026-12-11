@@ -96,6 +96,7 @@ class DictationService:
         self._worker: threading.Thread | None = None
         self._live = live or (lambda: False)
         self._live_run: LiveTranscription | None = None
+        self._written_live: list[str] = []  # skrevet undervejs i denne diktering
 
     @property
     def state(self) -> DictationState:
@@ -152,7 +153,10 @@ class DictationService:
         self._live_run = None
         audio_since = getattr(self._recorder, "audio_since", None)
         if audio_since is not None and self._live():
-            self._live_run = LiveTranscription(self._transcribe_squeezed, audio_since)
+            self._written_live = []
+            self._live_run = LiveTranscription(
+                self._transcribe_squeezed, audio_since, on_piece=self._write_piece
+            )
             self._live_run.start()
         self._set(DictationState.RECORDING)
 
@@ -177,27 +181,37 @@ class DictationService:
                 log.info("Optagelsen var for kort")
                 return
             if live is not None:
-                text = live.finish(audio).strip()
+                text = live.finish(audio).strip()  # resten: bidderne er skrevet undervejs
+                before = list(self._written_live)
             else:
                 text = self._transcriber.transcribe(audio).strip()
+                before = []
             # Selve teksten kun ved fejlfinding (-v): loggen må ikke gemme elevens tekst
-            log.info("Dikteret %d tegn", len(text))
+            log.info("Dikteret %d tegn (og %d bidder undervejs)", len(text), len(before))
             log.debug("Dikteret: %r", text)
-            if not text:
+            if not text and not before:
                 self._say(MSG_NOTHING_HEARD)
                 return
-            if self._use_commands():
-                written = self._write_with_commands(text)
-            else:
-                self._insert(text + " ")
-                written = text
+            written = [*before, self._write(text)] if text else before
+            written = [w for w in written if w]
             if written:  # kun kommandoer: intet at læse op
-                self._read_back_text(written)
+                self._read_back_text(" ".join(written))
         except Exception:
             log.exception("Fejl under diktering")
             self._say(MSG_ERROR)
         finally:
             self._set(DictationState.IDLE)
+
+    def _write(self, text: str) -> str:
+        """Skriv teksten ind (med kommandoer, hvis de er slået til). Giver det skrevne."""
+        if self._use_commands():
+            return self._write_with_commands(text)
+        self._insert(text + " ")
+        return text
+
+    def _write_piece(self, text: str) -> None:
+        """En bid fra diktering undervejs: skriv den ind, mens der stadig tales."""
+        self._written_live.append(self._write(text))
 
     def _transcribe_squeezed(self, audio: np.ndarray) -> str:
         """Genkend lyd, hvor pauserne allerede er kortet ned (diktering undervejs)."""

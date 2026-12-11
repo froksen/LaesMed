@@ -320,8 +320,8 @@ talte_kommandoer = {b(self.voice_commands)}
 # Læs teksten op, når den er skrevet, så du kan høre, om den blev rigtig.
 # Kræver stemmen: virker ikke med kun diktering og beskeder på skærmen.
 laes_op_bagefter = {b(self.read_back_dictation)}
-# Genkend talen undervejs: hver gang du holder en lille pause, skrives det, du har sagt,
-# om til tekst i baggrunden. Så kommer teksten hurtigere, når du klikker stop.
+# Genkend talen undervejs: når du holder en lille pause, skrives det, du har sagt, ind,
+# mens du taler videre. Så kommer teksten hurtigere, og der er mindre tilbage ved stop.
 genkend_undervejs = {b(self.live_dictation)}
 # LæsMed har én gang foreslået den hurtige talegenkendelse, fordi den valgte var langsom
 hurtig_forslag_vist = {b(self.speed_hint_shown)}

@@ -62,15 +62,18 @@ def find_speech(audio: np.ndarray) -> list[tuple[int, int]]:
     return [(s["start"], s["end"]) for s in get_speech_timestamps(audio, options)]
 
 
-def join_pieces(texts: list[str]) -> str:
+def join_pieces(texts: list[str], before: str = "") -> str:
     """Sæt bidderne sammen. Efter punktum begynder næste bid med stort bogstav.
+
+    `before`: teksten, der allerede er skrevet ind (så første bid kan få stort bogstav).
 
     Whisper ved ikke, hvad der kom før bidden. Den kan få det at vide (initial_prompt),
     men med de danske modeller fik det hele sætninger til at forsvinde (december 2026).
     """
     result = ""
     for text in (t for t in texts if t):
-        if result and result[-1] in ".!?" and text[0].islower():
+        previous = result or before
+        if previous and previous[-1] in ".!?" and text[0].islower():
             text = text[0].upper() + text[1:]
         result = f"{result} {text}" if result else text
     return result
@@ -108,7 +111,11 @@ def cut_point(
 
 
 class LiveTranscription:
-    """Følger én optagelse. start() når optagelsen begynder, finish() ved stop."""
+    """Følger én optagelse. start() når optagelsen begynder, finish() ved stop.
+
+    Med `on_piece` skrives hver bid ind, så snart den er genkendt, mens der stadig
+    tales. finish() giver så kun det, der ikke er skrevet endnu.
+    """
 
     def __init__(
         self,
@@ -116,7 +123,10 @@ class LiveTranscription:
         audio_since: AudioSince,
         speech: FindSpeech | None = None,
         poll: float | None = None,
+        on_piece: Callable[[str], None] | None = None,
     ) -> None:
+        self._on_piece = on_piece
+        self._delivered = ""  # det sidste, on_piece fik (til stort bogstav efter punktum)
         self._transcribe = transcribe
         self._audio_since = audio_since
         self._speech = speech or find_speech
@@ -140,7 +150,7 @@ class LiveTranscription:
         rest = audio[self._done :]
         if len(rest) >= MIN_TAIL * SAMPLE_RATE:
             self._texts.append(self._recognise(rest))
-        return join_pieces(self._texts)
+        return join_pieces(self._texts, before=self._delivered)
 
     def _run(self) -> None:
         while not self._stop.wait(self._poll):
@@ -161,9 +171,25 @@ class LiveTranscription:
             except Exception:  # noqa: BLE001 - finish genkender så resten på én gang
                 log.exception("Kunne ikke genkende undervejs")
                 return
-            self._texts.append(text)
             self._done += point
             log.debug("Genkendt undervejs: %.1f s", point / SAMPLE_RATE)
+            self._deliver(text)
+
+    def _deliver(self, text: str) -> None:
+        """Skriv bidden ind med det samme (on_piece), eller gem den til finish()."""
+        if self._on_piece is None or self._texts:  # ikke skrevet: resten må vente
+            self._texts.append(text)
+            return
+        if not text:
+            return
+        piece = join_pieces([text], before=self._delivered)
+        try:
+            self._on_piece(piece)
+        except Exception:  # noqa: BLE001 - så skrives den ved stop i stedet
+            log.exception("Kunne ikke skrive undervejs")
+            self._texts.append(text)
+            return
+        self._delivered = piece
 
     def _recognise(self, piece: np.ndarray, speech: list[tuple[int, int]] | None = None) -> str:
         """Genkend en bid med pauserne kortet ned (se KEEP_PAUSE)."""
