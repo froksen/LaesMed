@@ -10,6 +10,14 @@ import numpy as np
 
 log = logging.getLogger(__name__)
 
+# Kun ét forsøg. Som standard prøver faster-whisper igen op til fem gange med højere
+# temperatur, når teksten ligner en gentagelse (høj kompressionsrate). Men folk
+# gentager sig, når de taler (og tøver). Målt december 2026 med "Dansk – hurtig" på
+# Windows, 30 s tale med gentagne sætninger: 38-79 s med alle forsøg, 8-12 s med ét.
+# Teksten var den samme (de mange forsøg satte endda vrøvl ind til sidst). Almindelig
+# tale uden gentagelser tog lige lang tid (3 s for 25 s tale).
+TEMPERATURE = 0.0
+
 
 def resolve_model(name: str) -> str:
     """Kaldenavn fra indstillingerne (fx "dansk-hurtig") → det, faster-whisper skal hente.
@@ -111,5 +119,6 @@ class WhisperEngine:
             beam_size=1,
             vad_filter=vad_filter,  # fjern stilhed – mindre risiko for "hallucinationer"
             condition_on_previous_text=False,
+            temperature=TEMPERATURE,
         )
         return [(s.start, s.end, s.text.strip()) for s in segments if s.text.strip()]
