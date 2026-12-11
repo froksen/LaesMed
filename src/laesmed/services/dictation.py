@@ -101,6 +101,13 @@ class DictationService:
     def state(self) -> DictationState:
         return self._state
 
+    @property
+    def level(self) -> float:
+        """Lydniveauet fra mikrofonen (0-1), mens der optages. Ellers 0."""
+        if self._state is not DictationState.RECORDING:
+            return 0.0
+        return float(getattr(self._recorder, "level", 0.0))
+
     def add_listener(self, callback: Callable[[DictationState], None]) -> None:
         """Kaldes ved hver tilstandsændring (fra en baggrundstråd)."""
         self._listeners.append(callback)

@@ -5,9 +5,12 @@ from __future__ import annotations
 import queue
 import threading
 from collections.abc import Callable, Iterable, Iterator
+from typing import TYPE_CHECKING
 
 import numpy as np
-import sounddevice as sd
+
+if TYPE_CHECKING:
+    import sounddevice as sd
 
 from laesmed.tts.piper_engine import SpeechChunk
 
@@ -127,6 +130,8 @@ class Player:
                 if stop.is_set():
                     return
                 if stream is None:
+                    import sounddevice as sd  # sent: se audio/__init__.py
+
                     stream = sd.OutputStream(
                         samplerate=chunk.sample_rate, channels=1, dtype="int16"
                     )

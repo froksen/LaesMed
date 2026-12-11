@@ -47,6 +47,7 @@ MIC_ICONS = {
 
 
 MESSAGE_MS = 6000  # så længe en besked vises
+LEVEL_MS = 80  # lydniveauet på mikrofonknappen opdateres ca. 12 gange i sekundet
 
 PDF_TOOLTIP = "Gør en scannet PDF søgbar, så teksten kan markeres og læses op"
 GRAMMAR_TOOLTIP = "Ret teksten – markér tekst, og klik her"
@@ -233,6 +234,15 @@ class TrayApp:
             self.mic.setContextMenu(mic_menu)
             self._bridge.dictation_changed.connect(self._set_dictation_state)
             dictation.add_listener(self._bridge.dictation_changed.emit)
+            # Lydniveauet på knappen i knaplinjen, mens der optages (ikke ved uret: der
+            # skal ikonet ikke skifte hele tiden)
+            from laesmed.ui.level_icon import LevelIcons
+            from laesmed.ui.toolbar import ICON_SIZE
+
+            self._mic_levels = LevelIcons(self._mic_icons[DictationState.RECORDING], ICON_SIZE)
+            self._mic_level_timer = QTimer()
+            self._mic_level_timer.setInterval(LEVEL_MS)
+            self._mic_level_timer.timeout.connect(self._show_mic_level)
 
         # Læs-fra-skærmen-ikon
         self.screen_icon: QSystemTrayIcon | None = None
@@ -559,10 +569,21 @@ class TrayApp:
         self.mic.setIcon(self._mic_icons[state])
         self.mic.setToolTip(MIC_TOOLTIPS[state])
         self.toolbar.set_button("dikter", self._mic_icons[state], self._mic_tips[state])
+        if state is DictationState.RECORDING:
+            self._mic_levels.reset()
+            self._mic_level_timer.start()
+        else:
+            self._mic_level_timer.stop()
         if state is DictationState.TRANSCRIBING:
             self._mic_busy.start()  # ved uret: de stille prikker (ikonet skifter ikke hele tiden)
         else:
             self._mic_busy.stop()
+
+    def _show_mic_level(self) -> None:
+        if self._dictation.state is not DictationState.RECORDING:
+            return  # tilstanden skifter lige om lidt (signalet er på vej)
+        icon = self._mic_levels.icon_for(self._dictation.level)
+        self.toolbar.set_button("dikter", icon, self._mic_tips[DictationState.RECORDING])
 
     def _set_language(self, _lang) -> None:  # noqa: ANN001
         """Sproget er skiftet: vis det nye flag."""
