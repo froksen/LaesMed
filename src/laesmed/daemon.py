@@ -149,6 +149,8 @@ def run(cfg: Config, hotkeys: bool = True, tray: bool = True) -> None:
         make_prediction=_make_prediction,
     )
     later.add("ordliste", languages.prediction)  # indlæser ordlisten i egen tråd
+    if cfg.needs_voice:
+        _add_message_sounds(cfg, service, tts, later)
     restart_requested = threading.Event()
 
     def handle(req: ipc.Request) -> ipc.Response:
@@ -487,6 +489,20 @@ def _make_tell_user(
             log.info("Besked til eleven: %s", message)
 
     return tell
+
+
+def _add_message_sounds(cfg: Config, service: ReadAloudService, tts, later: Later) -> None:  # noqa: ANN001
+    """De faste beskeder som færdig lyd, så de siges med det samme (message_sounds.py)."""
+    from laesmed.services.message_sounds import MessageSounds, common_messages, known_messages
+
+    sounds = MessageSounds(
+        tts.synthesize,
+        signature=lambda: (getattr(tts, "voice", tts), tts.speed),  # ny stemme eller tempo
+        messages=known_messages(),
+    )
+    service.message_sounds = sounds
+    # Beskederne er på dansk og læses kun op med den danske stemme
+    later.add("beskeder", lambda: sounds.prepare(common_messages()) if _danish(cfg) else None)
 
 
 def _danish(cfg: Config) -> bool:
