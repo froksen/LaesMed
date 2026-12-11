@@ -10,6 +10,7 @@ import threading
 from collections.abc import Callable
 
 from laesmed import ipc
+from laesmed.audio import start_in_background as start_sound_in_background
 from laesmed.audio.player import Player
 from laesmed.config import Config, data_dir, save_config, voices_dir, whisper_dir
 from laesmed.languages import Language, get_language, speech_model_for, voice_for
@@ -111,6 +112,7 @@ def run(cfg: Config, hotkeys: bool = True, tray: bool = True) -> None:
     ensure_usable_language(cfg, store)
     lang = get_language(cfg.language)
     later = Later()
+    start_sound_in_background()  # PortAudio leder efter lydkort imens
     tts = _make_tts(cfg, lang)  # indlæses i baggrunden med det samme
     selection = get_selection_provider()
     service = ReadAloudService(
