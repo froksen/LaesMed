@@ -24,6 +24,10 @@ class Synthesizer(Protocol):
     def synthesize(self, text: str) -> Iterable[SpeechChunk]: ...
 
 
+class MessageSoundsLike(Protocol):
+    def synthesize(self, text: str) -> Iterable[SpeechChunk]: ...
+
+
 class AudioPlayer(Protocol):
     def play(
         self,
@@ -70,6 +74,8 @@ class ReadAloudService:
         self._listeners: list[Callable[[bool], None]] = []
         self._sound_listeners: list[Callable[[], None]] = []
         self._progress_listeners: list[Callable[[ReadingProgress], None]] = []
+        # Faste beskeder som færdig lyd (message_sounds.py). Sættes af daemon.
+        self.message_sounds: MessageSoundsLike | None = None
 
     def add_listener(self, callback: Callable[[bool], None]) -> None:
         """Kaldes med True når oplæsning starter og False når den slutter.
@@ -192,7 +198,9 @@ class ReadAloudService:
         self._notify(True)
         follow = show_text and bool(self._progress_listeners)
         try:
-            chunks = self._first_sound(self._tts.synthesize(text))
+            sounds = self.message_sounds
+            source = sounds.synthesize if sounds is not None else self._tts.synthesize
+            chunks = self._first_sound(source(text))
             if follow:
                 self._progress(ReadingProgress(text))
                 self._player.play(chunks, stop, on_position=self._follower(text, stop))
