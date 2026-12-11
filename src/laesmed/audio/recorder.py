@@ -13,6 +13,18 @@ if TYPE_CHECKING:
 
 SAMPLE_RATE = 16000
 MAX_SECONDS = 120  # sikkerhed: stop af sig selv efter 2 minutter
+# Lydniveauet vises fra -60 dB (stille værelse) til -10 dB (højt tæt på mikrofonen)
+QUIET_DB = -60.0
+LOUD_DB = -10.0
+
+
+def level_of(block: np.ndarray) -> float:
+    """Hvor højt der tales i en lydblok, fra 0 (stille) til 1 (højt)."""
+    if block.size == 0:
+        return 0.0
+    rms = float(np.sqrt(np.mean(np.square(block, dtype=np.float64))))
+    db = 20 * np.log10(rms + 1e-10)
+    return float(np.clip((db - QUIET_DB) / (LOUD_DB - QUIET_DB), 0.0, 1.0))
 
 
 class Recorder:
@@ -21,6 +33,7 @@ class Recorder:
         self._blocks: list[np.ndarray] = []
         self._lock = threading.Lock()
         self.on_limit_reached: Callable[[], None] | None = None
+        self.level = 0.0  # lydniveauet i den seneste blok (0-1), vises på knappen
 
     @property
     def recording(self) -> bool:
@@ -31,6 +44,7 @@ class Recorder:
             if self._stream is not None:
                 return
             self._blocks = []
+            self.level = 0.0
             import sounddevice as sd  # sent: se audio/__init__.py
 
             self._stream = sd.InputStream(
@@ -42,6 +56,7 @@ class Recorder:
         """Stop og returnér lyden som float32-array i [-1, 1]."""
         with self._lock:
             stream, self._stream = self._stream, None
+            self.level = 0.0
             if stream is not None:
                 stream.stop()
                 stream.close()
@@ -62,6 +77,7 @@ class Recorder:
 
     def _callback(self, indata: np.ndarray, frames: int, time, status) -> None:  # noqa: ANN001
         self._blocks.append(indata.copy())
+        self.level = level_of(indata)
         if sum(len(b) for b in self._blocks) >= MAX_SECONDS * SAMPLE_RATE and self.on_limit_reached:
             cb, self.on_limit_reached = self.on_limit_reached, None
             threading.Thread(target=cb, daemon=True).start()
