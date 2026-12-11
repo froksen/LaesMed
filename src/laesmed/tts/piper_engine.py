@@ -98,7 +98,13 @@ class PiperEngine:
             raise ValueError("tempo skal være større end 0")
         self._speed = value
         # Piper: length_scale > 1 er langsommere. Vores "tempo" er det omvendte.
-        self._config = self._make_config(length_scale=1.0 / value)
+        # Ændres på stedet: piper læser den for hver sætning, så en oplæsning, der er i
+        # gang, får det nye tempo fra næste sætning (før først ved næste oplæsning).
+        config = getattr(self, "_config", None)
+        if config is None:
+            self._config = self._make_config(length_scale=1.0 / value)
+        else:
+            config.length_scale = 1.0 / value
 
     @property
     def sample_rate(self) -> int:

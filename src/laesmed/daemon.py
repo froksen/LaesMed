@@ -175,6 +175,8 @@ def run(cfg: Config, hotkeys: bool = True, tray: bool = True) -> None:
         if cmd == "stop":
             service.stop()
             return {"ok": True}
+        if cmd == "pause":  # genvej: kan sættes under [genveje] i indstillingsfilen
+            return {"ok": True, "pause": service.toggle_pause()}
         if cmd == "forslag":
             if not cfg.prediction_active:  # IBus kører måske kun for at læse op
                 return {"ok": True, "forslag": []}
@@ -238,6 +240,7 @@ def run(cfg: Config, hotkeys: bool = True, tray: bool = True) -> None:
             if not cfg.uses_reading:  # kun diktering: ingen genveje til at læse op
                 bindings.pop("laes", None)
                 bindings.pop("stop", None)
+                bindings.pop("pause", None)
             if screen is None:
                 bindings.pop("skaerm", None)
             if pointer is None:

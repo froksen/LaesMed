@@ -206,6 +206,7 @@ class TrayApp:
                 stop=service.stop,
                 close_when_done=settings.config.close_text_when_done,
                 on_close_when_done_changed=self._save_close_text_when_done,
+                toggle_pause=service.toggle_pause,
             )
             settings.set_close_text_when_done = self.reading_window.set_close_when_done
             self._bridge.reading_progress.connect(self.reading_window.update_progress)

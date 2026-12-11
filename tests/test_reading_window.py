@@ -59,7 +59,8 @@ def test_only_one_button_and_closing_stops_reading(app) -> None:
 
     stops = []
     w = ReadingWindow(stop=lambda: stops.append(1))
-    assert [b.text() for b in w.findChildren(QPushButton)] == ["■  Stop og luk"]
+    shown = [b.text() for b in w.findChildren(QPushButton) if not b.isHidden()]
+    assert shown == ["■  Stop og luk"]  # uden pause (fx i tests): kun stop
     w.update_progress(ReadingProgress(TEXT))
     w.close()  # som krydset i hjørnet
     assert stops == [1]
@@ -124,3 +125,38 @@ def test_highlighted_text_is_dark_so_it_can_be_read_in_a_dark_theme(app) -> None
         assert text == HIGHLIGHT_TEXT_COLOR
         assert _contrast(text, background) >= 7  # WCAG AAA for almindelig tekst
     w.close()
+
+
+def test_pause_button_and_space_pause_and_resume(app) -> None:
+    from PySide6.QtCore import Qt
+    from PySide6.QtTest import QTest
+
+    from laesmed.ui.reading_window import PAUSE_LABEL, RESUME_LABEL
+
+    state = {"paused": False}
+
+    def toggle() -> bool:
+        state["paused"] = not state["paused"]
+        return state["paused"]
+
+    w = ReadingWindow(stop=lambda: None, toggle_pause=toggle)
+    w.update_progress(ReadingProgress(TEXT))
+    assert not w.pause_button.isHidden() and w.pause_button.text() == PAUSE_LABEL
+    w.pause_button.click()
+    assert state["paused"] and w.pause_button.text() == RESUME_LABEL
+    w.activateWindow()  # eleven har klikket i vinduet
+    assert QTest.qWaitForWindowActive(w, 1000)
+    w.view.setFocus()
+    QTest.keyClick(w.view, Qt.Key.Key_Space)  # mellemrum: fortsæt
+    assert not state["paused"] and w.pause_button.text() == PAUSE_LABEL
+    w.pause_button.click()
+    w.update_progress(ReadingProgress(None))  # oplæsningen er slut: knappen nulstilles
+    assert w.pause_button.text() == PAUSE_LABEL
+    w.close()
+
+
+def test_pause_label_has_no_rare_symbols() -> None:
+    """Tegn som ⏸ findes ikke i Windows' standardskrift og gør vinduet langsomt."""
+    from laesmed.ui.reading_window import PAUSE_LABEL, RESUME_LABEL
+
+    assert all(ch.isalpha() for ch in PAUSE_LABEL + RESUME_LABEL)
