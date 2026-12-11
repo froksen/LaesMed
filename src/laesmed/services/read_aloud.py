@@ -128,6 +128,7 @@ class ReadAloudService:
             self._stop_locked()
             self._stop = threading.Event()
             stop = self._stop
+            self._set_paused(False)  # en ny oplæsning holder aldrig pause
             self._worker = threading.Thread(
                 target=self._run,
                 args=(text, stop, on_done, show_text),
@@ -183,7 +184,32 @@ class ReadAloudService:
         if worker:
             worker.join(timeout)
 
+    @property
+    def paused(self) -> bool:
+        event = getattr(self._player, "paused", None)
+        return event is not None and event.is_set()
+
+    def toggle_pause(self) -> bool:
+        """Hold pause i oplæsningen, eller fortsæt, hvor den var. Giver: holder pause nu.
+
+        Gør ingenting, når der ikke læses op (eller afspilleren ikke kan holde pause).
+        """
+        if getattr(self._player, "paused", None) is None or not self.speaking:
+            return False
+        self._set_paused(not self.paused)
+        return self.paused
+
+    def _set_paused(self, paused: bool) -> None:
+        event = getattr(self._player, "paused", None)
+        if event is None:
+            return
+        if paused:
+            event.set()
+        else:
+            event.clear()
+
     def _stop_locked(self) -> None:
+        self._set_paused(False)  # ellers venter afspilningen på at fortsætte
         self._stop.set()
         if self._worker and self._worker is not threading.current_thread():
             self._worker.join(timeout=2)

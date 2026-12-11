@@ -108,6 +108,21 @@ def read_ahead(chunks: Iterable[SpeechChunk], stop: threading.Event) -> Iterator
 
 
 class Player:
+    """Afspiller lyd. `paused` holder pause i afspilningen, så længe den er sat."""
+
+    def __init__(self) -> None:
+        self.paused = threading.Event()
+
+    def _wait_while_paused(self, stream, stop: threading.Event) -> None:  # noqa: ANN001
+        """Pause: lad lydkortet spille bufferen færdig og vent, til der fortsættes."""
+        if not self.paused.is_set():
+            return
+        stream.stop()
+        while self.paused.is_set() and not stop.is_set():
+            stop.wait(0.05)
+        if not stop.is_set():
+            stream.start()
+
     def play(
         self,
         chunks: Iterable[SpeechChunk],
@@ -142,6 +157,7 @@ class Player:
                     clock.begin(chunk)
                 audio = np.ascontiguousarray(chunk.audio, dtype=np.int16).reshape(-1, 1)
                 for start in range(0, len(audio), _BLOCK):
+                    self._wait_while_paused(stream, stop)
                     if stop.is_set():
                         stream.abort()
                         return
