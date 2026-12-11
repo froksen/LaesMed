@@ -1,22 +1,22 @@
 # Butikstekst til Microsoft Store (dansk)
 
-Passer til **version 0.5.0.0** (MSIX-version 0.5.0.0).
+Passer til **version 0.5.1.0** (MSIX-version 0.5.1.0).
 
 ## Sådan opdaterer du Store-udgaven
 
 Det hele ligger på GitHub, så det kan gøres fra en hvilken som helst pc:
 
-1. **Hent pakken:** `LaesMed-0.5.0.0.msix` er artefaktet *LaesMed-MSIX* på kørslen af
-   workflowen *Windows-installer* for tagget `v0.5.0.0` (under *Actions*). Den ligger
+1. **Hent pakken:** `LaesMed-0.5.1.0.msix` er artefaktet *LaesMed-MSIX* på kørslen af
+   workflowen *Windows-installer* for tagget `v0.5.1.0` (under *Actions*). Den ligger
    ikke på den offentlige udgivelse.
 2. **Partner Center:** åbn LæsMed, og klik på **Opdater** (en ny indsendelse).
 3. **Packages:** upload `.msix`-filen. Fjern den gamle pakke fra listen, hvis Partner
    Center ikke selv gør det.
 4. **Store listings → Dansk (Danmark):** kopiér felterne nedenfor ind. Grænserne for
    længde står i parentes. Det vigtigste at skifte er *Nyheder i denne version*.
-5. **Skærmbilleder:** erstat dem med de otte billeder i
-   [`skaermbilleder/`](skaermbilleder) (1720x960) i samme rækkefølge. Billede 7 og 8
-   er nye og viser Ret teksten.
+5. **Skærmbilleder:** de otte billeder i [`skaermbilleder/`](skaermbilleder) (1720x960)
+   er de samme som i 0.5.0.0 (billede 6 med indstillingerne er lavet om til de nye
+   faner). Erstat billede 6, hvis Partner Center stadig har det gamle.
 6. **Send til certificering.** Noterne til kontrollanterne står i [README](README.md).
 
 LæsMed skal kunne findes ved søgning i Store, ikke kun via et link. Det vælges under
@@ -70,10 +70,14 @@ Gratis dansk læse- og skrivehjælp. LæsMed læser tekst op, skriver det, du si
 
 ## Nyheder i denne version (højst 1.500 tegn)
 
-- Ret teksten: markér tekst, og klik på den røde pen. LæsMed finder fejl som nutids-r, komma, stort bogstav og ord, der står to gange, forklarer dem og retter dem én ad gangen eller alle på én gang. Du kan vælge med eller uden startkomma.
-- Engelsk: klik på flaget i knaplinjen for at få læst op, diktere og få ordforslag på engelsk.
-- Grå hjælpetekst er mørkere og lettere at læse, også i mørkt tema.
-- Rettelser: sproget huskes, når du gemmer indstillingerne, og markeret tekst findes mere pålideligt.
+- Hurtigere: LæsMed starter hurtigere, og beskeder som "Markér noget tekst først" siges med det samme.
+- Diktering er meget hurtigere, når du gentager dig selv eller tøver.
+- Mikrofonknappen viser lydniveauet, mens du taler. Så kan du se, at mikrofonen hører dig.
+- Ny indstilling: diktering kan stoppe af sig selv, når du holder op med at tale. Så skal du kun klikke én gang.
+- Med "Genkend talen undervejs" bliver teksten skrevet ind, mens du taler.
+- Pause i oplæsningen: klik på Pause i vinduet med teksten, og fortsæt, hvor du var. Nyt tempo virker med det samme.
+- Indstillingerne har fået en fane til diktering, så de er lettere at overskue.
+- Der kan kun køre én LæsMed ad gangen. Er LæsMed installeret to gange, får du at vide, hvordan du fjerner den ene.
 
 ## Produktfunktioner (højst 20, hver højst 200 tegn)
 
