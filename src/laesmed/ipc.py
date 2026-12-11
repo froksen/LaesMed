@@ -7,6 +7,7 @@ og en named pipe på Windows – uden ekstra afhængigheder.
 from __future__ import annotations
 
 import contextlib
+import errno
 import getpass
 import logging
 import os
@@ -35,6 +36,15 @@ CONNECT_ERRORS = (OSError, EOFError, TimeoutError, AuthenticationError)
 # pipen forsvinder først, når processen er helt væk.
 PIPE_WAIT_SECONDS = 10.0
 
+# Svar fra running_state()
+RUNNING = "kører"  # LæsMed svarer
+OTHER = "anden udgave"  # en LæsMed svarer, men med en anden nøgle (se running_state)
+NOT_RUNNING = "kører ikke"
+
+
+class AlreadyRunning(RuntimeError):
+    """En anden LæsMed har allerede adressen. Der må kun køre én ad gangen."""
+
 
 def address() -> str:
     if sys.platform == "win32":
@@ -59,8 +69,8 @@ class Server:
         self._handler = handler
         addr = address()
         if sys.platform != "win32" and os.path.exists(addr):
-            if is_running():
-                raise RuntimeError("LæsMed kører allerede")
+            if running_state() != NOT_RUNNING:
+                raise AlreadyRunning("LæsMed kører allerede")
             os.unlink(addr)  # efterladt fra et nedbrud
         self._listener = _listen(addr)
         self._closed = False
@@ -110,11 +120,17 @@ def _listen(addr: str) -> Listener:
         except PermissionError:
             if sys.platform != "win32":
                 raise
-            if is_running():
-                raise RuntimeError("LæsMed kører allerede") from None
+            if running_state() != NOT_RUNNING:
+                raise AlreadyRunning("LæsMed kører allerede") from None
             if time.monotonic() >= deadline:
-                raise RuntimeError("LæsMed kører allerede eller lukker stadig ned") from None
+                raise AlreadyRunning("LæsMed kører allerede eller lukker stadig ned") from None
             time.sleep(0.1)
+        except OSError as exc:
+            # Linux: to starter på samme tid. Den anden når at se, at soklen ikke
+            # findes, men den første opretter den, før den anden gør.
+            if exc.errno == errno.EADDRINUSE:
+                raise AlreadyRunning("LæsMed kører allerede") from None
+            raise
 
 
 def send(request: Request, timeout: float = 5.0) -> Response:
@@ -126,7 +142,22 @@ def send(request: Request, timeout: float = 5.0) -> Response:
 
 
 def is_running() -> bool:
+    """Svarer LæsMed (med den samme nøgle, så den kan styres herfra)?"""
+    return running_state() == RUNNING
+
+
+def running_state() -> str:
+    """RUNNING, OTHER eller NOT_RUNNING.
+
+    OTHER: en LæsMed lytter på adressen, men har en anden nøgle. Det sker, når to
+    udgaver er installeret, fx fra Microsoft Store og med PowerShell. Store-udgaven
+    gemmer sine filer (også nøglen) i sin egen mappe. Den kan ikke styres herfra, men
+    den kører, og så må der ikke startes en til.
+    """
     try:
-        return send({"cmd": "ping"}, timeout=1).get("ok", False)
+        reply = send({"cmd": "ping"}, timeout=1)
+    except AuthenticationError:
+        return OTHER
     except CONNECT_ERRORS:
-        return False
+        return NOT_RUNNING
+    return RUNNING if reply.get("ok", False) else NOT_RUNNING

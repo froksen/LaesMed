@@ -40,6 +40,7 @@ log = logging.getLogger(__name__)
 
 # Kommandoer og genveje til læs under musen -> hvad der skal læses
 POINTER_COMMANDS = {f"laes_{unit}": unit for unit in UNITS}
+ALREADY_RUNNING_MESSAGE = "LæsMed kører allerede. Der kan kun køre én ad gangen."
 # Så længe venter talegenkendelse, ordliste m.m., efter at knaplinjen er vist. Så får
 # brugerfladen computeren for sig selv, mens den tegnes første gang.
 LATER_DELAY = 0.5
@@ -197,6 +198,11 @@ def run(cfg: Config, hotkeys: bool = True, tray: bool = True) -> None:
             if dictation is None:
                 return {"ok": False, "fejl": "Diktering er slået fra i indstillingerne"}
             return {"ok": True, "tilstand": dictation.toggle().value}
+        if cmd == "vis":  # LæsMed er startet igen (fx fra startmenuen): vis at den kører
+            show = ui_actions.get("besked")
+            if show is not None:
+                show(ALREADY_RUNNING_MESSAGE)
+            return {"ok": True}
         if cmd == "afslut":
             # Samme vej som Ctrl+C, så både ikon- og baggrundstilstand lukker pænt
             threading.Timer(0.1, _request_shutdown).start()
@@ -382,7 +388,8 @@ def _grammar_hooks(
 
 
 def _handle_while_starting(req: ipc.Request) -> ipc.Response:
-    if req.get("cmd") == "ping":
+    # "vis": startet igen under første opsætning. Opsætningens vindue er allerede fremme.
+    if req.get("cmd") in ("ping", "vis"):
         return {"ok": True}
     return {"ok": False, "fejl": "LæsMed gør sig klar – prøv igen om lidt"}
 

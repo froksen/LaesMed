@@ -13,6 +13,46 @@ STORE_INSTALL_HELP = (
     "LæsMed er installeret fra Microsoft Store. Start ved login slås til i LæsMeds\n"
     "indstillinger, og LæsMed afinstalleres under Indstillinger → Apps i Windows."
 )
+ALREADY_RUNNING = "LæsMed kører allerede."
+OTHER_RUNNING = (
+    "En anden udgave af LæsMed kører allerede.\n"
+    "Der kan kun køre én ad gangen.\n\n"
+    'Luk den først: åbn LæsMeds menu, og vælg "Luk LæsMed".\n'
+    "Start så LæsMed igen."
+)
+
+
+def _already_running(state: str) -> int:
+    """LæsMed er startet igen, fx fra startmenuen. Der må kun køre én.
+
+    Den, der kører, viser en kort besked, så man kan se, at den er der. Er det en
+    anden udgave (som ikke kan styres herfra), forklares det i et vindue.
+    """
+    log = logging.getLogger(__name__)
+    if state == ipc.RUNNING:
+        try:
+            shown = ipc.send({"cmd": "vis"}).get("ok", False)
+        except ipc.CONNECT_ERRORS:
+            shown = False
+        if shown:
+            log.info("LæsMed kører allerede: viser den, der kører")
+            print(ALREADY_RUNNING)
+            return 0
+    log.warning("En anden LæsMed kører allerede (%s)", state)
+    print(OTHER_RUNNING, file=sys.stderr)
+    if sys.stderr is None or not sys.stderr.isatty():  # startet uden konsol, fx fra menuen
+        _show_error(OTHER_RUNNING)
+    return 1
+
+
+def _show_error(text: str) -> None:
+    """Et lille vindue med teksten (når der ingen konsol er at skrive i)."""
+    try:
+        from PySide6.QtWidgets import QApplication, QMessageBox
+    except ImportError:
+        return
+    app = QApplication.instance() or QApplication([])  # noqa: F841 - skal leve
+    QMessageBox.warning(None, "LæsMed", text)
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -65,13 +105,16 @@ def main(argv: list[str] | None = None) -> int:
     cfg = load_config()
 
     if args.cmd == "start":
-        if ipc.is_running():
-            print("LæsMed kører allerede")
-            return 0
+        state = ipc.running_state()
+        if state != ipc.NOT_RUNNING:
+            return _already_running(state)
         from laesmed import daemon
 
         navneskift.move_old_autostart()
-        daemon.run(cfg, hotkeys=not args.uden_genveje, tray=not args.uden_ikon)
+        try:
+            daemon.run(cfg, hotkeys=not args.uden_genveje, tray=not args.uden_ikon)
+        except ipc.AlreadyRunning:  # to starter på samme tid: den anden kom ikke først
+            return _already_running(ipc.running_state())
         return 0
 
     if args.cmd == "hent-stemme":
@@ -126,9 +169,10 @@ def main(argv: list[str] | None = None) -> int:
         return 0
 
     if args.cmd == "status":
-        running = ipc.is_running()
-        print("Kører" if running else "Kører ikke", f"(indstillinger: {config_path()})")
-        return 0 if running else 1
+        state = ipc.running_state()
+        text = {ipc.RUNNING: "Kører", ipc.OTHER: "En anden udgave af LæsMed kører"}
+        print(text.get(state, "Kører ikke"), f"(indstillinger: {config_path()})")
+        return 0 if state == ipc.RUNNING else 1
 
     request: ipc.Request = {"cmd": args.cmd.replace("-", "_")}
     if args.cmd == "sig":
