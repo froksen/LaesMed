@@ -59,6 +59,14 @@ cp -a %{stage}/. %{buildroot}/
 /usr/bin/gtk-update-icon-cache -q %{_datadir}/icons/hicolor &>/dev/null || :
 
 %changelog
+* Fri Dec 11 2026 Ole Frandsen - 0.5.1.0-1
+- Hurtigere: knaplinjen vises hurtigere, beskeder siges med det samme, og diktering
+  med gentagelser er op til 5 gange hurtigere
+- Diktering: lydniveau på mikrofonknappen, stop ved stilhed (indstilling) og teksten
+  skrives undervejs med "Genkend talen undervejs"
+- Oplæsning: pause og fortsæt i vinduet med teksten, og nyt tempo virker med det samme
+- Kun én LæsMed ad gangen
+
 * Sun Dec 06 2026 Ole Frandsen - 0.5.0.0-1
 - Ret teksten: den røde pen finder nutids-r, komma, stort bogstav, ord to gange og mellemrum
 - Engelsk: læs op, diktering og ordforslag på engelsk (vælges med flaget i knaplinjen)
