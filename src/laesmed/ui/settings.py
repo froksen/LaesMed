@@ -89,7 +89,7 @@ VOICE_COMMANDS_NOTE = "Sig kommandoen, når du dikterer.\nDen bliver udført og 
 READ_BACK_LABEL = "Læs teksten op, når den er skrevet"
 LIVE_LABEL = "Genkend talen undervejs"
 LIVE_NOTE = (
-    "Når du holder en pause, skrives\ndet, du har sagt, i baggrunden.\nSå kommer teksten hurtigere."
+    "Ved hver pause skrives det, du har\nsagt, mens du taler videre.\nSå kommer teksten hurtigere."
 )
 SILENCE_LABEL = "Stop, når jeg holder op med at tale"
 SILENCE_NOTE = "Efter 2 sekunders stilhed skrives teksten.\nSå skal du kun klikke én gang."
