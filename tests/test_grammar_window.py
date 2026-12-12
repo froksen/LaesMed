@@ -6,6 +6,7 @@ import pytest
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 from PySide6.QtCore import Qt  # noqa: E402
+from PySide6.QtGui import QTextCursor  # noqa: E402
 from PySide6.QtTest import QTest  # noqa: E402
 from PySide6.QtWidgets import QApplication  # noqa: E402
 
@@ -21,6 +22,8 @@ from laesmed.ordmotor.grammatik import check  # noqa: E402
 from laesmed.ui.grammar_window import (  # noqa: E402
     ALL_DONE,
     EDITED,
+    LIVE_ERRORS,
+    LIVE_OK,
     NO_ERRORS,
     ONLY_DANISH,
     GrammarHooks,
@@ -288,6 +291,41 @@ def test_check_boxes_choose_what_to_look_for(app) -> None:
     assert [c.rule for c in w.pending] == ["nutids-r"]  # tjekket igen uden komma
     w.kind_boxes["komma"].setChecked(True)
     assert len(w.pending) == 3
+
+
+def type_text(w: GrammarWindow, text: str) -> None:
+    w.editor.setFocus()
+    w.editor.moveCursor(QTextCursor.MoveOperation.End)
+    QTest.keyClicks(w.editor, text)
+
+
+def test_sentence_is_checked_at_full_stop(app) -> None:
+    said: list[str] = []
+    w, cfg, _ = make_window(say=said.append)
+    cfg.grammar_live = True
+    w.open_text("", from_selection=False)
+    type_text(w, "Jeg vil gerne lærer at spille")
+    assert said == [] and w.status.text() == ""  # ingen punktum endnu
+    type_text(w, ".")
+    assert said == [LIVE_ERRORS] and w.status.text() == LIVE_ERRORS
+    assert w.pending == []  # den siger ikke hvilken fejl
+    type_text(w, " Jeg kan godt lide fisk.")
+    assert said == [LIVE_ERRORS] and w.status.text() == LIVE_OK  # kun den nye sætning
+    type_text(w, " Hvad hedder du??")
+    assert w.status.text() == LIVE_OK and said == [LIVE_ERRORS]  # "??" tjekkes én gang
+    type_text(w, " jeg spise nu!")
+    assert said == [LIVE_ERRORS, LIVE_ERRORS]
+    w.check()  # Tjek teksten viser fejlene som før
+    assert w.pending and w.status.text() != LIVE_ERRORS
+
+
+def test_sentence_check_is_off_by_default(app) -> None:
+    said: list[str] = []
+    w, cfg, _ = make_window(say=said.append)
+    assert not cfg.grammar_live
+    w.open_text("", from_selection=False)
+    type_text(w, "Jeg vil gerne lærer at spille.")
+    assert said == [] and w.status.text() == ""
 
 
 def test_mix_ups_are_off_until_chosen(app) -> None:
