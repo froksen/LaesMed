@@ -817,6 +817,52 @@ def at_after_verb(doc: Text) -> Iterator[Correction]:
         )
 
 
+def nutid_after_og(doc: Text) -> Iterator[Correction]:
+    """ "Jeg er ude og gå en tur" -> "går". Udsagnsordet efter "og" står i nutid, når det
+    hører sammen med udsagnsordet foran ("er ude og går", "sidder og læser")."""
+    verbs = _verbs()
+    tokens = doc.tokens
+    for j, tok in enumerate(tokens):
+        if tok.lower != "og" or j == 0 or j + 1 >= len(tokens):
+            continue
+        # Udsagnsordet foran "og", med små stedsord imellem ("er ude og", "sidder der og")
+        k = j - 1
+        while k > 0 and tokens[k].is_word and wc.classes(tokens[k].lower, "da") == {wc.ADVERB}:
+            k -= 1
+        prev = tokens[k]
+        if (
+            not prev.is_word
+            or prev.text != prev.lower
+            or prev.lower in MODALS  # "skal ude og gå en tur": navneform er rigtigt
+            or prev.lower in AT_VERBS  # "prøver og hjælpe": det er "at", se at_after_verb
+            or prev.lower not in verbs.present
+        ):
+            continue
+        nxt = tokens[j + 1]
+        # Ordet efter skal kun kunne være en navneform ("gå"), ikke nutid ("går")
+        if (
+            not nxt.is_word
+            or nxt.text != nxt.lower
+            or nxt.lower not in verbs.infinitive
+            or nxt.lower in verbs.present
+            or nxt.lower in verbs.past
+        ):
+            continue
+        present = verbs.infinitive[nxt.lower]
+        if present == nxt.lower:
+            continue
+        yield doc.correction(
+            nxt.start,
+            nxt.end,
+            present,
+            "nutid-efter-og",
+            "Nutids-r",
+            'Udsagnsordet efter "og" hører sammen med udsagnsordet foran '
+            "og skal stå i nutid (med r).",
+            False,
+        )
+
+
 def de_og_dem(doc: Text) -> Iterator[Correction]:
     """ "Jeg taler med de" -> dem, og "Dem kommer" -> "De kommer"."""
     verbs = _verbs()
@@ -970,6 +1016,7 @@ RULES: list[Rule] = [
     present_after_at,
     missing_present_r,
     at_after_verb,
+    nutid_after_og,
     de_og_dem,
     indbyrdes_hinanden,
     ikke_stilling,
@@ -990,7 +1037,7 @@ RULES: list[Rule] = [
 
 # De slags fejl, eleven kan slå til og fra i vinduet: {nøgle: (navn, regler)}
 CATEGORIES: dict[str, tuple[str, tuple[str, ...]]] = {
-    "nutids-r": ("Nutids-r", ("nutids-r", "manglende-nutids-r")),
+    "nutids-r": ("Nutids-r", ("nutids-r", "manglende-nutids-r", "nutid-efter-og")),
     "småord": ("Små ord", ("at-og", "de-dem", "indbyrdes-hinanden")),
     "ordstilling": ("Ordstilling", ("ikke-stilling", "verb-anden")),
     "komma": (
