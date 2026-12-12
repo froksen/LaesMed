@@ -407,7 +407,7 @@ Slå det til eller fra i Windows under Indstillinger → Apps → Start.</source
         </message>
         <message>
             <location filename="../ui/about.py" />
-            <source>den engelske (britiske) stemme til Piper</source>
+            <source>den britiske stemme til Piper, efter optagelser fra University of Edinburgh</source>
             <translation type="unfinished" />
         </message>
         <message>
@@ -432,7 +432,17 @@ Slå det til eller fra i Windows under Indstillinger → Apps → Start.</source
         </message>
         <message>
             <location filename="../ui/about.py" />
-            <source>lucasw89, q-henric og CoRal (røst) har gjort Whisper bedre til dansk</source>
+            <source>thorhojhus og CoRal (røst) har gjort Whisper bedre til dansk</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
+            <location filename="../ui/about.py" />
+            <source>Modellerne gjort klar til faster-whisper</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
+            <location filename="../ui/about.py" />
+            <source>lucasw89, q-henric og pluttodk har omdannet de danske modeller</source>
             <translation type="unfinished" />
         </message>
         <message>
@@ -487,6 +497,11 @@ Slå det til eller fra i Windows under Indstillinger → Apps → Start.</source
         </message>
         <message>
             <location filename="../ui/about.py" />
+            <source>danske tekster, der viser, hvilke ord der ofte følger efter hinanden</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
+            <location filename="../ui/about.py" />
             <source>finder ord, der ligner det skrevne</source>
             <translation type="unfinished" />
         </message>
@@ -537,7 +552,22 @@ Slå det til eller fra i Windows under Indstillinger → Apps → Start.</source
         </message>
         <message>
             <location filename="../ui/about.py" />
-            <source>ordforslag, markeret tekst og genveje på Linux</source>
+            <source>ordforslag, mens du skriver</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
+            <location filename="../ui/about.py" />
+            <source>finder teksten under musen</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
+            <location filename="../ui/about.py" />
+            <source>genveje og skærmbilleder</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
+            <location filename="../ui/about.py" />
+            <source>markeret tekst og udklipsholderen</source>
             <translation type="unfinished" />
         </message>
         <message>

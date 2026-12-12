@@ -66,9 +66,10 @@ PROJECTS: list[tuple[str, list[Project]]] = [
             ),
             Project(
                 "Stemmen en_GB-alba",
-                tr("den engelske (britiske) stemme til Piper"),
+                tr("den britiske stemme til Piper, efter optagelser fra University of Edinburgh"),
                 "CC BY 4.0, træningsdata",
-                "https://huggingface.co/rhasspy/piper-voices",
+                # Licensen kræver, at ophavet nævnes: Alba speech corpus, University of Edinburgh
+                "https://datashare.ed.ac.uk/handle/10283/3270",
             ),
             Project(
                 "eSpeak NG",
@@ -95,7 +96,13 @@ PROJECTS: list[tuple[str, list[Project]]] = [
             ),
             Project(
                 tr("Danske Whisper-modeller"),
-                tr("lucasw89, q-henric og CoRal (røst) har gjort Whisper bedre til dansk"),
+                tr("thorhojhus og CoRal (røst) har gjort Whisper bedre til dansk"),
+                "MIT / OpenRAIL",
+                "https://huggingface.co/thorhojhus/whisper-small-danish",
+            ),
+            Project(
+                tr("Modellerne gjort klar til faster-whisper"),
+                tr("lucasw89, q-henric og pluttodk har omdannet de danske modeller"),
                 "MIT / OpenRAIL",
                 "https://huggingface.co/lucasw89/whisper-small-danish-ct2-int8",
             ),
@@ -114,7 +121,8 @@ PROJECTS: list[tuple[str, list[Project]]] = [
             Project(
                 "PyAV og FFmpeg",
                 tr("læser lyd"),
-                "BSD-3-Clause / LGPL-2.1",
+                # FFmpeg i PyAV's pakke er bygget som LGPL-3.0+ og har x264 og x265 (GPL-2.0+) med
+                "BSD-3-Clause / LGPL-3.0+ / GPL-2.0+",
                 "https://github.com/PyAV-Org/PyAV",
             ),
             Project(
@@ -151,6 +159,12 @@ PROJECTS: list[tuple[str, list[Project]]] = [
                 tr("hvor ofte ordene bruges"),
                 "Apache-2.0, data CC-BY-SA-4.0",
                 "https://github.com/rspeer/wordfreq",
+            ),
+            Project(
+                "Danish Dynaword",
+                tr("danske tekster, der viser, hvilke ord der ofte følger efter hinanden"),
+                "CC0",
+                "https://huggingface.co/datasets/danish-foundation-models/danish-dynaword",
             ),
             Project(
                 "RapidFuzz",
@@ -228,10 +242,28 @@ PROJECTS: list[tuple[str, list[Project]]] = [
                 "https://github.com/Bluetooth-Devices/dbus-fast",
             ),
             Project(
-                "IBus, AT-SPI og xdg-desktop-portal",
-                tr("ordforslag, markeret tekst og genveje på Linux"),
+                "IBus",
+                tr("ordforslag, mens du skriver"),
                 "LGPL-2.1+",
                 "https://github.com/ibus/ibus",
+            ),
+            Project(
+                "AT-SPI",
+                tr("finder teksten under musen"),
+                "LGPL-2.1+",
+                "https://gitlab.gnome.org/GNOME/at-spi2-core",
+            ),
+            Project(
+                "xdg-desktop-portal",
+                tr("genveje og skærmbilleder"),
+                "LGPL-2.1+",
+                "https://github.com/flatpak/xdg-desktop-portal",
+            ),
+            Project(
+                "wl-clipboard",
+                tr("markeret tekst og udklipsholderen"),
+                "GPL-3.0+",
+                "https://github.com/bugaevc/wl-clipboard",
             ),
         ],
     ),

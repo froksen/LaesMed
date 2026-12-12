@@ -136,7 +136,7 @@ Ordmotoren ser også på **ordet før**: efter *jeg* er *har* og *skal* gode bud
 bygger på en lille model over ord, der ofte kommer efter hinanden
 ([`naeste_ord.json.gz`](src/laesmed/ordmotor/data/naeste_ord.json.gz)). Den er lavet med
 [`scripts/byg_naeste_ord.py`](scripts/byg_naeste_ord.py) ud fra danske tekster med
-licensen CC-0 (Danish Dynaword: bl.a. Folketinget, Nordjyske og danske taler). Modellen
+licensen CC-0 (Danish Dynaword: bl.a. Folketinget, TV2 Nord og danske taler). Modellen
 følger med programmet, så intet sendes over nettet. Med ét skrevet bogstav rammer det
 første forslag rigtigt i 31 % af tilfældene mod 18 % uden modellen
 ([`scripts/proev_naeste_ord.py`](scripts/proev_naeste_ord.py)).
@@ -353,14 +353,15 @@ trænes eller konverteres ikke egne modeller. Vedligeholdet ligger på selve pro
 | Til | Kilde | Licens |
 |---|---|---|
 | Oplæsning | [Piper](https://github.com/OHF-Voice/piper1-gpl) med stemmen `da_DK-talesyntese-medium` | GPL-3.0 (Piper) / CC0 (stemmens træningsdata) |
-| Oplæsning på engelsk | Piper med den britiske stemme `en_GB-alba-medium` | CC BY 4.0 (stemmens træningsdata) |
-| Diktering (standard) | [faster-whisper](https://github.com/SYSTRAN/faster-whisper) (MIT) med [`lucasw89/whisper-small-danish-ct2-int8`](https://huggingface.co/lucasw89/whisper-small-danish-ct2-int8) (dansk udgave af Whisper small) | MIT |
-| Diktering (valgfrit) | [`q-henric/whisper-large-v3-turbo-danish-ct2`](https://huggingface.co/q-henric/whisper-large-v3-turbo-danish-ct2), CoRal [røst-v3](https://huggingface.co/pluttodk/roest-v3-whisper-1.5b-ct2), OpenAI Whisper small/turbo | MIT / OpenRAIL |
+| Oplæsning på engelsk | Piper med den britiske stemme `en_GB-alba-medium` | CC BY 4.0 (stemmens træningsdata: [Alba speech corpus](https://datashare.ed.ac.uk/handle/10283/3270), University of Edinburgh) |
+| Diktering (standard) | [faster-whisper](https://github.com/SYSTRAN/faster-whisper) (MIT) med [`lucasw89/whisper-small-danish-ct2-int8`](https://huggingface.co/lucasw89/whisper-small-danish-ct2-int8) (dansk udgave af Whisper small, trænet af [thorhojhus](https://huggingface.co/thorhojhus/whisper-small-danish)) | MIT |
+| Diktering (valgfrit) | [`q-henric/whisper-large-v3-turbo-danish-ct2`](https://huggingface.co/q-henric/whisper-large-v3-turbo-danish-ct2) (også trænet af thorhojhus), CoRal [røst-v3](https://huggingface.co/pluttodk/roest-v3-whisper-1.5b-ct2), OpenAI Whisper small/turbo | MIT / OpenRAIL |
 | Diktering på engelsk | OpenAI Whisper small (flersproget), eller den flersprogede model, der allerede er valgt | MIT |
 | Tekst fra skærmen og søgbare PDF'er | [Tesseract](https://github.com/tesseract-ocr/tesseract) med den danske sprogpakke | Apache-2.0 |
 | Læse og samle PDF'er | [pypdfium2](https://github.com/pypdfium2-team/pypdfium2) med PDFium | Apache-2.0 / BSD-3-Clause |
 | Ordforslag – hyppighed | [wordfreq](https://github.com/rspeer/wordfreq) (dansk) | Apache-2.0 (kode) / CC-BY-SA-4.0 (data) |
 | Ordforslag – ordbog | Den danske Hunspell-ordbog fra [Stavekontrolden.dk](https://stavekontrolden.dk) | GPL-2.0+ / LGPL-2.1+ / MPL-1.1 |
+| Ordforslag – ordet før | [Danish Dynaword](https://huggingface.co/datasets/danish-foundation-models/danish-dynaword) | CC0 |
 | Ret teksten – ordklasser | [Wiktionary](https://da.wiktionary.org) via [kaikki.org](https://kaikki.org) | CC-BY-SA-4.0 |
 | Ordforslag på engelsk | wordfreq (engelsk) og den britiske Hunspell-ordbog fra [LibreOffice](https://github.com/LibreOffice/dictionaries) | Apache-2.0 / CC-BY-SA-4.0 / LGPL |
 

@@ -28,6 +28,13 @@ def test_the_big_projects_are_credited() -> None:
     names = " ".join(p.name for _, projects in about.PROJECTS for p in projects)
     for name in ("Piper", "Whisper", "Tesseract", "Hunspell", "Stavekontrolden", "Qt", "Python"):
         assert name in names
+    assert "Danish Dynaword" in names  # modellen over næste ord følger med programmet
+
+
+def test_those_who_trained_the_danish_models_are_credited() -> None:
+    """Ikke kun dem, der har omdannet modellerne til faster-whisper."""
+    text = " ".join(p.what for _, projects in about.PROJECTS for p in projects)
+    assert "thorhojhus" in text and "CoRal" in text
 
 
 def test_dialog_shows_authors_projects_and_license(app) -> None:
