@@ -102,7 +102,7 @@ ikke tænkes ind. En Mac-version kan komme senere. Alt styresystemspecifikt ligg
   GitHubs Ubuntu bruger). Kør med en fontconfig, der kun kender DejaVu:
   `FONTCONFIG_FILE=<fil med <dir>…/DejaVuSans.ttf</dir>> QT_QPA_PLATFORM=offscreen ...`
 - **Små skærme:** skole-pc'er har ofte 1366x768 med 125 %, altså cirka 614 punkter i
-  højden. Indstillingerne ligger derfor i et rulleområde. Afprøv med
+  højden. Hver fane i indstillingerne kan derfor rulles. Afprøv med
   `QT_QPA_PLATFORM="offscreen:configfile=skaerm.json"` med en skærm på 1093x614.
 - **Tag skærmbilleder** af vinduer, der ændres, og se på dem. Rendér med
   `widget.render(QImage)` med `setDevicePixelRatio(2)`. Brug ikke `QT_SCALE_FACTOR=2`, for
