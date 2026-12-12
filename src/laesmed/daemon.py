@@ -13,6 +13,7 @@ from laesmed import ipc
 from laesmed.audio import start_in_background as start_sound_in_background
 from laesmed.audio.player import Player
 from laesmed.config import Config, data_dir, save_config, voices_dir, whisper_dir
+from laesmed.i18n import tr
 from laesmed.languages import Language, get_language, speech_model_for, voice_for
 from laesmed.platform import (
     PlatformNotSupported,
@@ -41,8 +42,8 @@ log = logging.getLogger(__name__)
 
 # Kommandoer og genveje til læs under musen -> hvad der skal læses
 POINTER_COMMANDS = {f"laes_{unit}": unit for unit in UNITS}
-ALREADY_RUNNING_MESSAGE = "LæsMed kører allerede. Der kan kun køre én ad gangen."
-TWO_INSTALLS_MESSAGE = (
+ALREADY_RUNNING_MESSAGE = tr("LæsMed kører allerede. Der kan kun køre én ad gangen.")
+TWO_INSTALLS_MESSAGE = tr(
     "LæsMed er installeret to gange på denne computer:\n"
     "fra Microsoft Store og med PowerShell.\n\n"
     "De to kan ikke køre på samme tid, og de har hver deres indstillinger.\n"

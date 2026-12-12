@@ -30,6 +30,8 @@ from PySide6.QtGui import (
 )
 from PySide6.QtWidgets import QWidget
 
+from laesmed.i18n import tr
+
 FRAME_MS = 40  # 25 billeder i sekundet er rigeligt
 
 
@@ -532,7 +534,7 @@ class PointerScene(Scene):
 
     SIZE = (380, 140)
     PERIOD = 5000
-    WORDS = "Peg på et ord, og hør det."
+    WORDS = tr("Peg på et ord, og hør det.")
     TARGET = 3  # "ord,"
     KEYS = ("Ctrl", "Alt", "1")
 
@@ -559,7 +561,7 @@ class ClipboardScene(Scene):
 
     SIZE = (380, 140)
     PERIOD = 5500
-    WORDS = "Kopiér teksten, og hør den."
+    WORDS = tr("Kopiér teksten, og hør den.")
     KEYS = ("Ctrl", "C")
 
     def draw(self, p: QPainter, f: float) -> None:
@@ -699,7 +701,7 @@ class MessageScreenScene(Scene):
         p.drawRoundedRect(box, 8, 8)
         p.setPen(self.ink)
         p.setFont(self.text_font(0.9))
-        p.drawText(box, Qt.AlignmentFlag.AlignCenter, "Jeg hørte\nikke noget")
+        p.drawText(box, Qt.AlignmentFlag.AlignCenter, tr("Jeg hørte\nikke noget"))
 
 
 class MessageSpeakScene(Scene):
@@ -732,7 +734,7 @@ class SettingsMenuScene(Scene):
 
     SIZE = (380, 150)
     PERIOD = 6000
-    ITEMS = ("Genveje …", "Indstillinger …", "Om LæsMed …")
+    ITEMS = (tr("Genveje …"), tr("Indstillinger …"), tr("Om LæsMed …"))
 
     def __init__(
         self, parent: QWidget | None = None, scale: float = 1.0, tray: bool = False

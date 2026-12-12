@@ -16,6 +16,7 @@ from PySide6.QtCore import QObject, Signal
 from PySide6.QtGui import QAction, QActionGroup, QIcon
 from PySide6.QtWidgets import QMenu, QMessageBox, QProgressDialog, QWidget
 
+from laesmed.i18n import tr
 from laesmed.languages import Language
 from laesmed.models.catalog import Kind, ModelInfo, size_text
 from laesmed.services.language import LanguageService
@@ -26,19 +27,21 @@ log = logging.getLogger(__name__)
 
 
 def tooltip(lang: Language) -> str:
-    return f"Sprog: {lang.name} – klik for at skifte"
+    return tr("Sprog: {name} – klik for at skifte").format(name=lang.name)
 
 
 def download_question(lang: Language, missing: list[ModelInfo]) -> str:
     """Spørgsmålet, før et sprog hentes: hvad der hentes, og hvor meget det fylder."""
-    what = " og ".join("stemmen" if m.kind is Kind.VOICE else "talegenkendelsen" for m in missing)
-    size = size_text(sum(m.size_mb for m in missing))
-    return (
-        f"{lang.name} er ikke hentet endnu.\n\n"
-        f"LæsMed skal hente {what} ({size}).\n"
-        "Det sker én gang, og bagefter virker det uden internet.\n\n"
-        f"Vil du hente {lang.name.lower()} nu?"
+    what = tr(" og ").join(
+        tr("stemmen") if m.kind is Kind.VOICE else tr("talegenkendelsen") for m in missing
     )
+    size = size_text(sum(m.size_mb for m in missing))
+    return tr(
+        "{name} er ikke hentet endnu.\n\n"
+        "LæsMed skal hente {what} ({size}).\n"
+        "Det sker én gang, og bagefter virker det uden internet.\n\n"
+        "Vil du hente {lower_name} nu?"
+    ).format(name=lang.name, what=what, size=size, lower_name=lang.name.lower())
 
 
 class _Bridge(QObject):
@@ -67,7 +70,7 @@ class LanguageMenu(QObject):
         self._busy = False
         self._icons = {lang.code: flag_icon(lang.code) for lang in languages.languages()}
         self._listeners: list[Callable[[Language], None]] = []
-        self.menu = QMenu("Sprog")
+        self.menu = QMenu(tr("Sprog"))
         self.menu.setToolTipsVisible(True)
         self._group = QActionGroup(self.menu)
         self._group.setExclusive(True)
@@ -106,7 +109,7 @@ class LanguageMenu(QObject):
         for lang in self._languages.languages():
             action = self._actions[lang.code]
             missing = self._languages.missing(lang)
-            action.setText(lang.name + ("  (ikke hentet)" if missing else ""))
+            action.setText(lang.name + (tr("  (ikke hentet)") if missing else ""))
             action.setChecked(lang.code == current.code)
             action.setEnabled(not self._busy)
 
@@ -122,7 +125,7 @@ class LanguageMenu(QObject):
             return
         answer = QMessageBox.question(
             self._parent,
-            f"Hent {lang.name.lower()}?",
+            tr("Hent {name}?").format(name=lang.name.lower()),
             download_question(lang, missing),
             QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
             QMessageBox.StandardButton.Yes,
@@ -134,7 +137,9 @@ class LanguageMenu(QObject):
 
     def _download(self, lang: Language, missing: list[ModelInfo]) -> None:
         self._busy = True
-        dialog = QProgressDialog(f"Henter {lang.name.lower()} …", "", 0, 100, self._parent)
+        dialog = QProgressDialog(
+            tr("Henter {name} …").format(name=lang.name.lower()), "", 0, 100, self._parent
+        )
         dialog.setWindowTitle("LæsMed")
         dialog.setCancelButton(None)  # hentningen kan ikke afbrydes halvvejs
         dialog.setMinimumDuration(0)
@@ -158,8 +163,8 @@ class LanguageMenu(QObject):
                 self.refresh()
                 QMessageBox.warning(
                     self._parent,
-                    "Kunne ikke hente",
-                    f"{lang.name} kunne ikke hentes.\n\n{NETWORK_HELP}",
+                    tr("Kunne ikke hente"),
+                    tr("{name} kunne ikke hentes.").format(name=lang.name) + f"\n\n{NETWORK_HELP}",
                 )
                 return
             done_mb["done"] += next(m.size_mb for m in missing if m.id == model_id)
@@ -175,7 +180,7 @@ class LanguageMenu(QObject):
     def _switch(self, lang: Language) -> None:
         self._busy = True
         self.refresh()
-        self._show_message(f"Skifter til {lang.name.lower()} …")
+        self._show_message(tr("Skifter til {name} …").format(name=lang.name.lower()))
 
         def work() -> None:
             try:
@@ -192,11 +197,13 @@ class LanguageMenu(QObject):
         self._busy = False
         self.menu.setIcon(self.icon)
         self.refresh()
-        self._show_message(f"Sproget er nu {lang.name.lower()}.")
+        self._show_message(tr("Sproget er nu {name}.").format(name=lang.name.lower()))
         for callback in self._listeners:
             callback(lang)
 
     def _on_failed(self, lang: Language) -> None:
         self._busy = False
         self.refresh()
-        self._show_message(f"Kunne ikke skifte til {lang.name.lower()}. Prøv igen.")
+        self._show_message(
+            tr("Kunne ikke skifte til {name}. Prøv igen.").format(name=lang.name.lower())
+        )

@@ -21,6 +21,7 @@ from PySide6.QtWidgets import (
 )
 
 from laesmed.config import data_dir
+from laesmed.i18n import tr
 from laesmed.ui.colors import hint_style
 
 # Findes filen, er beskeden ved første start allerede vist
@@ -28,20 +29,22 @@ SHOWN_MARKER = "ikoner-ved-uret-vist"
 # Findes filen, åbnes vejledningen, så snart ikonerne er vist (valgt i velkomstvinduet)
 REQUEST_MARKER = "ikoner-ved-uret-vejledning"
 
-TIP_TITLE = "LæsMed kører"
-TIP_TEXT = (
+TIP_TITLE = tr("LæsMed kører")
+TIP_TEXT = tr(
     "LæsMeds ikoner ligger måske under ^ ved uret.\nKlik her for at se, hvordan de altid vises."
 )
 
 DRAG_STEPS = [
-    "Klik på <b>^</b> ved uret.",
-    "Træk LæsMeds ikoner ned på proceslinjen ved siden af uret.",
+    tr("Klik på <b>^</b> ved uret."),
+    tr("Træk LæsMeds ikoner ned på proceslinjen ved siden af uret."),
 ]
 SETTINGS_STEPS = [
-    "Klik på <b>Åbn Windows' indstillinger</b> herunder.",
-    "Åbn <b>Andre ikoner på proceslinjen</b>.",
-    "Slå LæsMed til. Kører LæsMed fra kildekoden, hedder den "
-    "<b>pythonw.exe</b> eller <b>Python</b> på listen.",
+    tr("Klik på <b>Åbn Windows' indstillinger</b> herunder."),
+    tr("Åbn <b>Andre ikoner på proceslinjen</b>."),
+    tr(
+        "Slå LæsMed til. Kører LæsMed fra kildekoden, hedder den "
+        "<b>pythonw.exe</b> eller <b>Python</b> på listen."
+    ),
 ]
 
 
@@ -90,29 +93,33 @@ class TrayIconsHelpDialog(QDialog):
         """:param open_settings: åbner Windows' indstillinger; False, hvis det ikke lykkedes."""
         super().__init__(parent)
         self._open_settings = open_settings
-        self.setWindowTitle("LæsMed – ikonerne ved uret")
+        self.setWindowTitle(tr("LæsMed – ikonerne ved uret"))
         layout = QVBoxLayout(self)
         layout.addWidget(
             QLabel(
-                "Windows gemmer nye ikoner under <b>^</b> ved uret.<br>"
-                "Sådan bliver LæsMeds ikoner altid synlige:"
+                tr(
+                    "Windows gemmer nye ikoner under <b>^</b> ved uret.<br>"
+                    "Sådan bliver LæsMeds ikoner altid synlige:"
+                )
             )
         )
 
-        box = QGroupBox("Den hurtige måde")
+        box = QGroupBox(tr("Den hurtige måde"))
         col = QVBoxLayout(box)
         col.addWidget(_steps(DRAG_STEPS))
         layout.addWidget(box)
 
-        box = QGroupBox("Eller i Windows' indstillinger")
+        box = QGroupBox(tr("Eller i Windows' indstillinger"))
         col = QVBoxLayout(box)
         col.addWidget(_steps(SETTINGS_STEPS))
-        button = QPushButton("Åbn Windows' indstillinger")
+        button = QPushButton(tr("Åbn Windows' indstillinger"))
         button.clicked.connect(self._open)
         col.addWidget(button, 0, Qt.AlignmentFlag.AlignLeft)
         self.open_failed = QLabel(
-            "Kunne ikke åbne indstillingerne. Højreklik på proceslinjen,\n"
-            "og vælg Indstillinger for proceslinjen."
+            tr(
+                "Kunne ikke åbne indstillingerne. Højreklik på proceslinjen,\n"
+                "og vælg Indstillinger for proceslinjen."
+            )
         )
         self.open_failed.setStyleSheet(hint_style())
         self.open_failed.hide()
@@ -120,7 +127,7 @@ class TrayIconsHelpDialog(QDialog):
         layout.addWidget(box)
 
         buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Close)
-        buttons.button(QDialogButtonBox.StandardButton.Close).setText("Luk")
+        buttons.button(QDialogButtonBox.StandardButton.Close).setText(tr("Luk"))
         buttons.rejected.connect(self.reject)
         layout.addWidget(buttons)
 

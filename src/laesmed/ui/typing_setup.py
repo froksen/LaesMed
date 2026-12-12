@@ -13,6 +13,7 @@ from PySide6.QtWidgets import (
     QVBoxLayout,
 )
 
+from laesmed.i18n import tr
 from laesmed.platform.base import SetupCheck, TypingSetup
 from laesmed.ui.colors import hint_color, hint_style
 
@@ -27,8 +28,8 @@ def all_ok(checks: list[SetupCheck]) -> bool:
 def summary(checks: list[SetupCheck]) -> tuple[str, str]:
     """Kort status til indstillingsvinduet: (tekst, farve)."""
     if all_ok(checks):
-        return "✔ Klar – alt er sat op", OK_COLOR
-    return "✘ Mangler opsætning", PROBLEM_COLOR
+        return tr("✔ Klar – alt er sat op"), OK_COLOR
+    return tr("✘ Mangler opsætning"), PROBLEM_COLOR
 
 
 def checks_html(checks: list[SetupCheck]) -> str:
@@ -52,7 +53,7 @@ class TypingSetupDialog(QDialog):
     def __init__(self, setup: TypingSetup, parent=None) -> None:  # noqa: ANN001
         super().__init__(parent)
         self._setup = setup
-        self.setWindowTitle("LæsMed – opsætning af ordforslag")
+        self.setWindowTitle(tr("LæsMed – opsætning af ordforslag"))
         self.setMinimumWidth(460)
         layout = QVBoxLayout(self)
 
@@ -60,7 +61,7 @@ class TypingSetupDialog(QDialog):
         intro.setWordWrap(True)
         layout.addWidget(intro)
 
-        box = QGroupBox("Sådan gør du")
+        box = QGroupBox(tr("Sådan gør du"))
         col = QVBoxLayout(box)
         steps = "".join(f"<li>{step}</li>" for step in setup.guide())
         guide = QLabel(f"<ol style='margin-left:-20px'>{steps}</ol>")
@@ -68,7 +69,7 @@ class TypingSetupDialog(QDialog):
         guide.setTextFormat(Qt.TextFormat.RichText)
         col.addWidget(guide)
         self._open_failed = QLabel(
-            "Kunne ikke åbne indstillingerne. Find dem i Systemindstillinger."
+            tr("Kunne ikke åbne indstillingerne. Find dem i Systemindstillinger.")
         )
         self._open_failed.setStyleSheet(hint_style())
         self._open_failed.setWordWrap(True)
@@ -80,13 +81,13 @@ class TypingSetupDialog(QDialog):
         col.addWidget(self._open_failed)
         layout.addWidget(box)
 
-        box = QGroupBox("Status")
+        box = QGroupBox(tr("Status"))
         col = QVBoxLayout(box)
         self.status = QLabel()
         self.status.setTextFormat(Qt.TextFormat.RichText)
         self.status.setWordWrap(True)
         col.addWidget(self.status)
-        recheck = QPushButton("Tjek igen")
+        recheck = QPushButton(tr("Tjek igen"))
         recheck.clicked.connect(self.refresh)
         row = QHBoxLayout()
         row.addWidget(recheck)
@@ -96,7 +97,7 @@ class TypingSetupDialog(QDialog):
 
         layout.addStretch()
         buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Close)
-        buttons.button(QDialogButtonBox.StandardButton.Close).setText("Luk")
+        buttons.button(QDialogButtonBox.StandardButton.Close).setText(tr("Luk"))
         buttons.rejected.connect(self.reject)
         layout.addWidget(buttons)
         self.refresh()

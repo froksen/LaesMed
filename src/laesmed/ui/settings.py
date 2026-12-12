@@ -44,6 +44,7 @@ from laesmed.config import (
     Config,
     save_config,
 )
+from laesmed.i18n import tr
 from laesmed.models.catalog import Kind, of_kind, size_text
 from laesmed.models.store import ModelStore
 from laesmed.platform.base import Autostart, TypingSetup
@@ -82,21 +83,21 @@ from laesmed.ui.welcome import USAGE_CHOICES
 
 log = logging.getLogger(__name__)
 
-PREVIEW_TEXT = "Hej! Sådan lyder jeg, når jeg læser op for dig."
-KEYS_HELP_LINUX = "Tastaturgenveje ændres i Systemindstillinger →\nTastaturgenveje → LæsMed."
-VOICE_COMMANDS_LABEL = 'Talte kommandoer: "ny linje", "nyt afsnit"\nog "slet det sidste"'
-VOICE_COMMANDS_NOTE = "Sig kommandoen, når du dikterer.\nDen bliver udført og ikke skrevet."
-READ_BACK_LABEL = "Læs teksten op, når den er skrevet"
-LIVE_LABEL = "Genkend talen undervejs"
-LIVE_NOTE = (
+PREVIEW_TEXT = tr("Hej! Sådan lyder jeg, når jeg læser op for dig.")
+KEYS_HELP_LINUX = tr("Tastaturgenveje ændres i Systemindstillinger →\nTastaturgenveje → LæsMed.")
+VOICE_COMMANDS_LABEL = tr('Talte kommandoer: "ny linje", "nyt afsnit"\nog "slet det sidste"')
+VOICE_COMMANDS_NOTE = tr("Sig kommandoen, når du dikterer.\nDen bliver udført og ikke skrevet.")
+READ_BACK_LABEL = tr("Læs teksten op, når den er skrevet")
+LIVE_LABEL = tr("Genkend talen undervejs")
+LIVE_NOTE = tr(
     "Ved hver pause skrives det, du har\nsagt, mens du taler videre.\nSå kommer teksten hurtigere."
 )
-SILENCE_LABEL = "Stop, når jeg holder op med at tale"
-SILENCE_NOTE = "Efter 2 sekunders stilhed skrives teksten.\nSå skal du kun klikke én gang."
-READ_BACK_NEEDS_VOICE = (
+SILENCE_LABEL = tr("Stop, når jeg holder op med at tale")
+SILENCE_NOTE = tr("Efter 2 sekunders stilhed skrives teksten.\nSå skal du kun klikke én gang.")
+READ_BACK_NEEDS_VOICE = tr(
     'Oplæsning kræver stemmen. Vælg "Læs op" under\n"Beskeder fra diktering" på fanen Brug.'
 )
-KEYS_HELP_WINDOWS = "Tastaturgenveje ændres under [genveje]\ni indstillingsfilen (config.toml)."
+KEYS_HELP_WINDOWS = tr("Tastaturgenveje ændres under [genveje]\ni indstillingsfilen (config.toml).")
 SMALL = 0.56  # animationerne i rækkerne: mindre end i velkomstguiden
 ROW_SPACING = 10
 TAB_READ = 1  # fanen Læs op
@@ -156,7 +157,7 @@ class SettingsDialog(QDialog):
         self._hooks = hooks
         self._original = copy.deepcopy(hooks.config)
         cfg = hooks.config
-        self.setWindowTitle("LæsMed – indstillinger")
+        self.setWindowTitle(tr("LæsMed – indstillinger"))
         font = self.font()  # lidt større tekst, så det er let at læse
         font.setPointSizeF(font.pointSizeF() * 1.1)
         self.setFont(font)
@@ -170,8 +171,8 @@ class SettingsDialog(QDialog):
         self._pages: list[tuple[QScrollArea, QWidget]] = []
 
         # == Fane: Brug ====================================================
-        layout = self._add_page("Brug")
-        layout.addWidget(big_label("Hvad skal LæsMed hjælpe med?", 1.3, bold=True))
+        layout = self._add_page(tr("Brug"))
+        layout.addWidget(big_label(tr("Hvad skal LæsMed hjælpe med?"), 1.3, bold=True))
         self.usage_buttons: dict[str, Card] = {}
         for usage, title, text, scene_class in USAGE_CHOICES:
             self.usage_buttons[usage] = Card(title, text, top=scene_class())
@@ -180,34 +181,36 @@ class SettingsDialog(QDialog):
         self.usage_buttons.get(cfg.usage, self.usage_buttons[USAGE_ALL]).setChecked(True)
         layout.addWidget(
             big_label(
-                "Det fravalgte bliver gemt og kommer igen, hvis du vælger det igen.\n"
-                "Mangler der en sprogmodel, spørger LæsMed, når den starter igen.",
+                tr(
+                    "Det fravalgte bliver gemt og kommer igen, hvis du vælger det igen.\n"
+                    "Mangler der en sprogmodel, spørger LæsMed, når den starter igen."
+                ),
                 0.9,
                 gray=True,
             )
         )
 
         # == Fane: Læs op ==================================================
-        layout = self._add_page("Læs op")
+        layout = self._add_page(tr("Læs op"))
         self.speed = QSlider(Qt.Orientation.Horizontal)
         self.speed.setRange(60, 150)  # 0,60 – 1,50
         self.speed.setSingleStep(5)
         self.speed.setPageStep(10)
         self.speed.setValue(round(cfg.speed * 100))
         self.speed.setMinimumWidth(220)
-        self.speed.setAccessibleName("Tempo")
+        self.speed.setAccessibleName(tr("Tempo"))
         self.speed_label = QLabel()
         self.speed_scene = SpeedScene(scale=SMALL)
         self.speed.valueChanged.connect(self._speed_changed)
-        preview = QPushButton("▶  Prøv stemmen")
+        preview = QPushButton(tr("▶  Prøv stemmen"))
         preview.clicked.connect(lambda: hooks.say(PREVIEW_TEXT))
         speed_box = QWidget()
         scol = QVBoxLayout(speed_box)
         scol.setContentsMargins(0, 4, 0, 0)
         row = QHBoxLayout()
-        row.addWidget(QLabel("Langsomt"))
+        row.addWidget(QLabel(tr("Langsomt")))
         row.addWidget(self.speed, 1)
-        row.addWidget(QLabel("Hurtigt"))
+        row.addWidget(QLabel(tr("Hurtigt")))
         scol.addLayout(row)
         row = QHBoxLayout()
         row.addWidget(self.speed_label)
@@ -216,77 +219,89 @@ class SettingsDialog(QDialog):
         scol.addLayout(row)
         layout.addWidget(
             SettingRow(
-                "Tempo",
-                "Hvor hurtigt LæsMed læser op.",
+                tr("Tempo"),
+                tr("Hvor hurtigt LæsMed læser op."),
                 self.speed_scene,
                 extras=(speed_box,),
             )
         )
 
-        self.show_text = YesNo(cfg.show_text_while_reading, "vis teksten", compact=True)
+        self.show_text = YesNo(cfg.show_text_while_reading, tr("vis teksten"), compact=True)
         self.close_text = QCheckBox(CLOSE_TEXT_LABEL)
         self.close_text.setChecked(cfg.close_text_when_done)
         self.close_text.setEnabled(cfg.show_text_while_reading)
         self.show_text.toggled.connect(self.close_text.setEnabled)
         layout.addWidget(
             SettingRow(
-                "Vis teksten",
-                "Teksten står i et vindue,\nog ordet, der læses, lyser gult.",
+                tr("Vis teksten"),
+                tr("Teksten står i et vindue,\nog ordet, der læses, lyser gult."),
                 ShowTextScene(scale=SMALL),
                 self.show_text,
-                extras=(self.close_text, _note("LæsMed starter forfra, når det slås til.")),
+                extras=(self.close_text, _note(tr("LæsMed starter forfra, når det slås til."))),
             )
         )
 
-        self.read_on_select = YesNo(cfg.read_on_select, "læs, når der markeres", compact=True)
+        self.read_on_select = YesNo(cfg.read_on_select, tr("læs, når der markeres"), compact=True)
         layout.addWidget(
             SettingRow(
-                "Læs, når du markerer",
-                "Markér tekst med musen,\nså læses den op.\n"
-                "Dobbeltklik: ét ord.\nTrippelklik: hele linjen.",
+                tr("Læs, når du markerer"),
+                tr(
+                    "Markér tekst med musen,\nså læses den op.\n"
+                    "Dobbeltklik: ét ord.\nTrippelklik: hele linjen."
+                ),
                 SelectScene(scale=SMALL),
                 self.read_on_select,
             )
         )
 
-        self.read_at_pointer = YesNo(cfg.read_at_pointer, "læs under musen", compact=True)
+        self.read_at_pointer = YesNo(cfg.read_at_pointer, tr("læs under musen"), compact=True)
         keys = {a: shortcut_for(cfg.hotkeys, a) for a in POINTER_ACTIONS}
-        where = "Word, Edge og Notesblok" if sys.platform == "win32" else "Firefox og LibreOffice"
+        where = (
+            tr("Word, Edge og Notesblok")
+            if sys.platform == "win32"
+            else tr("Firefox og LibreOffice")
+        )
         layout.addWidget(
             SettingRow(
-                "Læs under musen",
-                f"Peg på teksten, og tryk:\n{keys['laes_ord']} ordet, "
-                f"{keys['laes_saetning']} sætningen,\n{keys['laes_herfra']} herfra og videre.\n"
-                f"Virker fx i {where}.",
+                tr("Læs under musen"),
+                tr(
+                    "Peg på teksten, og tryk:\n{word} ordet, {sentence} sætningen,\n"
+                    "{onwards} herfra og videre.\nVirker fx i {where}."
+                ).format(
+                    word=keys["laes_ord"],
+                    sentence=keys["laes_saetning"],
+                    onwards=keys["laes_herfra"],
+                    where=where,
+                ),
                 PointerScene(scale=SMALL),
                 self.read_at_pointer,
             )
         )
 
-        self.clipboard = YesNo(cfg.use_clipboard_fallback, "læs det kopierede", compact=True)
+        self.clipboard = YesNo(cfg.use_clipboard_fallback, tr("læs det kopierede"), compact=True)
         layout.addWidget(
             SettingRow(
-                "Læs det kopierede",
-                "Er intet markeret, læses det,\ndu har kopieret (Ctrl+C).",
+                tr("Læs det kopierede"),
+                tr("Er intet markeret, læses det,\ndu har kopieret (Ctrl+C)."),
                 ClipboardScene(scale=SMALL),
                 self.clipboard,
             )
         )
 
         # == Fane: Diktering ===============================================
-        layout = self._add_page("Diktering")
+        layout = self._add_page(tr("Diktering"))
         self.dictation = YesNo(cfg.dictation_enabled, "diktering", compact=True)
         self.model = QComboBox()
         self._fill_models(cfg.dictation_model)
         self.dictation.toggled.connect(self._update_model_enabled)
-        manage = QPushButton("Sprogmodeller …")
-        manage.setToolTip("Hent flere stemmer og talemodeller, eller slet dem")
+        manage = QPushButton(tr("Sprogmodeller …"))
+        manage.setToolTip(tr("Hent flere stemmer og talemodeller, eller slet dem"))
         manage.clicked.connect(self._open_model_manager)
         manage.setEnabled(hooks.models is not None)
         model_box = QWidget()
         mcol = QVBoxLayout(model_box)
         mcol.setContentsMargins(0, 4, 0, 0)
-        mcol.addWidget(QLabel("Talegenkendelse:"))
+        mcol.addWidget(QLabel(tr("Talegenkendelse:")))
         mcol.addWidget(self.model)
         mcol.addWidget(manage, 0, Qt.AlignmentFlag.AlignLeft)  # under: vinduet bliver smallere
         self.voice_commands = QCheckBox(VOICE_COMMANDS_LABEL)
@@ -300,8 +315,8 @@ class SettingsDialog(QDialog):
         self.stop_on_silence = QCheckBox(SILENCE_LABEL)
         self.stop_on_silence.setChecked(cfg.stop_on_silence)
         self.dictation_box = SettingRow(
-            "Diktering",
-            "Tal, og LæsMed skriver det, du siger.",
+            tr("Diktering"),
+            tr("Tal, og LæsMed skriver det, du siger."),
             DictateScene(),
             self.dictation,
             extras=(model_box,),
@@ -309,8 +324,8 @@ class SettingsDialog(QDialog):
         layout.addWidget(self.dictation_box)
         # Valgene står i deres eget kort, så der ikke er syv ting i ét kort
         self.dictation_options = SettingRow(
-            "Mens du dikterer",
-            "Slå det til, du har brug for.",
+            tr("Mens du dikterer"),
+            tr("Slå det til, du har brug for."),
             Picture("laesmed-mic"),
             extras=(
                 self.stop_on_silence,
@@ -324,12 +339,14 @@ class SettingsDialog(QDialog):
             ),
         )
         layout.addWidget(self.dictation_options)
-        self.messages_screen = Card("På skærmen", top=MessageScreenScene(scale=0.6), compact=True)
-        self.messages_speak = Card("Læs op", top=MessageSpeakScene(scale=0.6), compact=True)
+        self.messages_screen = Card(
+            tr("På skærmen"), top=MessageScreenScene(scale=0.6), compact=True
+        )
+        self.messages_speak = Card(tr("Læs op"), top=MessageSpeakScene(scale=0.6), compact=True)
         (self.messages_speak if cfg.speaks_messages else self.messages_screen).setChecked(True)
         self.messages_box = SettingRow(
-            "Beskeder fra diktering",
-            'Fx "Jeg hørte ikke noget".\nLæs op kræver stemmen.',
+            tr("Beskeder fra diktering"),
+            tr('Fx "Jeg hørte ikke noget".\nLæs op kræver stemmen.'),
             control=CardRow([self.messages_screen, self.messages_speak]),
         )
         layout.addWidget(self.messages_box)
@@ -344,7 +361,7 @@ class SettingsDialog(QDialog):
         self.messages_speak.toggled.connect(self._update_read_back)
 
         # == Fane: Skriv (med tastaturet) ===================================
-        layout = self._add_page("Skriv")
+        layout = self._add_page(tr("Skriv"))
         self.typing_box = QWidget()
         col = QVBoxLayout(self.typing_box)
         col.setContentsMargins(0, 0, 0, 0)
@@ -352,28 +369,28 @@ class SettingsDialog(QDialog):
         self.prediction = YesNo(cfg.prediction_enabled, "ordforslag", compact=True)
         col.addWidget(
             SettingRow(
-                "Ordforslag",
-                "Mens du skriver,\nforeslår LæsMed ord.\nKlik på ordet, så er det skrevet.",
+                tr("Ordforslag"),
+                tr("Mens du skriver,\nforeslår LæsMed ord.\nKlik på ordet, så er det skrevet."),
                 PredictionScene(scale=0.7),
                 self.prediction,
             )
         )
-        self.read_word = YesNo(cfg.read_word_on_space, "læs ordet ved mellemrum", compact=True)
+        self.read_word = YesNo(cfg.read_word_on_space, tr("læs ordet ved mellemrum"), compact=True)
         col.addWidget(
             SettingRow(
-                "Læs ordet",
-                "Skriv et ord, og tryk på mellemrum.\nSå hører du ordet.",
+                tr("Læs ordet"),
+                tr("Skriv et ord, og tryk på mellemrum.\nSå hører du ordet."),
                 WordScene(scale=SMALL),
                 self.read_word,
             )
         )
         self.read_sentence = YesNo(
-            cfg.read_sentence_on_period, "læs sætningen ved punktum", compact=True
+            cfg.read_sentence_on_period, tr("læs sætningen ved punktum"), compact=True
         )
         col.addWidget(
             SettingRow(
-                "Læs sætningen",
-                "Skriv en sætning, og sæt\npunktum, ! eller ?\nSå hører du hele sætningen.",
+                tr("Læs sætningen"),
+                tr("Skriv en sætning, og sæt\npunktum, ! eller ?\nSå hører du hele sætningen."),
                 SentenceScene(scale=SMALL),
                 self.read_sentence,
             )
@@ -382,48 +399,53 @@ class SettingsDialog(QDialog):
         self._add_typing_status(col)
         layout.addWidget(self.typing_box)
 
-        self.grammar = YesNo(cfg.grammar_enabled, "ret teksten", compact=True)
+        self.grammar = YesNo(cfg.grammar_enabled, tr("ret teksten"), compact=True)
         self.grammar_comma = QComboBox()
         for value, text in (
-            (COMMA_UNSET, "Ikke valgt – spørg første gang"),
-            (COMMA_WITHOUT, "Uden startkomma"),
-            (COMMA_WITH, "Med startkomma"),
+            (COMMA_UNSET, tr("Ikke valgt – spørg første gang")),
+            (COMMA_WITHOUT, tr("Uden startkomma")),
+            (COMMA_WITH, tr("Med startkomma")),
         ):
             self.grammar_comma.addItem(text, value)
         self.grammar_comma.setCurrentIndex(max(0, self.grammar_comma.findData(cfg.grammar_comma)))
         self.grammar_options = QWidget()
         gcol = QVBoxLayout(self.grammar_options)
         gcol.setContentsMargins(0, 4, 0, 0)
-        gcol.addWidget(QLabel("Komma:"))
+        gcol.addWidget(QLabel(tr("Komma:")))
         gcol.addWidget(self.grammar_comma)
-        self.grammar_live = QCheckBox("Sig, om der er fejl,\nnår du sætter punktum")
+        self.grammar_live = QCheckBox(tr("Sig, om der er fejl,\nnår du sætter punktum"))
         self.grammar_live.setChecked(cfg.grammar_live)
         self.grammar_live.setToolTip(
-            "Mens du skriver i vinduet Ret teksten: hver sætning tjekkes, når den får\n"
-            "punktum, og LæsMed siger, om der måske er en fejl i den (men ikke hvilken)."
+            tr(
+                "Mens du skriver i vinduet Ret teksten: hver sætning tjekkes, når den får\n"
+                "punktum, og LæsMed siger, om der måske er en fejl i den (men ikke hvilken)."
+            )
         )
         gcol.addWidget(self.grammar_live)
         self.grammar_options.setEnabled(cfg.grammar_enabled)
         self.grammar.toggled.connect(self.grammar_options.setEnabled)
         # Selve knappen slås til og fra på fanen Knaplinjen sammen med de andre knapper
         self.grammar_row = SettingRow(
-            "Ret teksten",
-            "Hvilket komma du skriver med, og om LæsMed\nskal tjekke hver sætning, du skriver.\n"
-            "Det andet vælger du i vinduet Ret teksten.\n"
-            "Ret teksten slås til og fra på fanen Knaplinjen.",
+            tr("Ret teksten"),
+            tr(
+                "Hvilket komma du skriver med, og om LæsMed\n"
+                "skal tjekke hver sætning, du skriver.\n"
+                "Det andet vælger du i vinduet Ret teksten.\n"
+                "Ret teksten slås til og fra på fanen Knaplinjen."
+            ),
             Picture("laesmed-ret"),
             extras=(self.grammar_options,),
         )
         layout.addWidget(self.grammar_row)
 
         # == Fane: Knaplinjen ==============================================
-        layout = self._add_page("Knaplinjen")
-        self.view_toolbar = Card("Knaplinje", top=ToolbarScene(scale=0.7), compact=True)
-        self.view_tray = Card("Ved uret", top=TrayScene(scale=0.7), compact=True)
+        layout = self._add_page(tr("Knaplinjen"))
+        self.view_toolbar = Card(tr("Knaplinje"), top=ToolbarScene(scale=0.7), compact=True)
+        self.view_tray = Card(tr("Ved uret"), top=TrayScene(scale=0.7), compact=True)
         (self.view_tray if cfg.view == VIEW_TRAY else self.view_toolbar).setChecked(True)
         # Windows 11 gemmer nye ikoner under ^. Kun brugeren kan vælge at vise dem.
-        self.tray_help = QPushButton("Vis ikonerne ved uret …")
-        self.tray_help.setToolTip("Sådan bliver ikonerne synlige i stedet for gemt under ^")
+        self.tray_help = QPushButton(tr("Vis ikonerne ved uret …"))
+        self.tray_help.setToolTip(tr("Sådan bliver ikonerne synlige i stedet for gemt under ^"))
         self.tray_help.clicked.connect(self._open_tray_help)
         self.view_tray.toggled.connect(
             lambda on: self.tray_help.setVisible(on and sys.platform == "win32")
@@ -431,38 +453,46 @@ class SettingsDialog(QDialog):
         self.tray_help.setVisible(self.view_tray.isChecked() and sys.platform == "win32")
         layout.addWidget(
             SettingRow(
-                "Hvor skal knapperne være?",
-                "En lille knaplinje på skærmen,\neller et ikon for hver knap ved uret.\n"
-                "Knaplinjen kan flyttes og foldes ind med ‹.",
+                tr("Hvor skal knapperne være?"),
+                tr(
+                    "En lille knaplinje på skærmen,\neller et ikon for hver knap ved uret.\n"
+                    "Knaplinjen kan flyttes og foldes ind med ‹."
+                ),
                 control=CardRow([self.view_toolbar, self.view_tray]),
                 extras=(self.tray_help,),
             )
         )
-        layout.addWidget(big_label("Vis disse knapper ud over læs op:", 1.1, bold=True))
+        layout.addWidget(big_label(tr("Vis disse knapper ud over læs op:"), 1.1, bold=True))
         self.icon_mic = YesNo(cfg.show_icons.get("dikter", True), "mikrofonen", compact=True)
         self.icon_screen = YesNo(
-            cfg.show_icons.get("skaerm", True), "læs fra skærmen", compact=True
+            cfg.show_icons.get("skaerm", True), tr("læs fra skærmen"), compact=True
         )
-        self.icon_pdf = YesNo(cfg.show_icons.get("pdf", True), "gør en PDF søgbar", compact=True)
+        self.icon_pdf = YesNo(
+            cfg.show_icons.get("pdf", True), tr("gør en PDF søgbar"), compact=True
+        )
         for title, text, name, control in (
-            ("Mikrofon", "Knappen til diktering.", "laesmed-mic", self.icon_mic),
+            (tr("Mikrofon"), tr("Knappen til diktering."), "laesmed-mic", self.icon_mic),
             (
-                "Læs fra skærmen",
-                "Læser tekst, der står i et billede\npå skærmen.",
+                tr("Læs fra skærmen"),
+                tr("Læser tekst, der står i et billede\npå skærmen."),
                 "laesmed-screen",
                 self.icon_screen,
             ),
             (
-                "Gør en PDF søgbar",
-                "Laver en kopi af en scannet PDF,\nså teksten kan markeres og læses op.\n"
-                "Den gamle PDF bliver ikke ændret.\nFindes også i menuen.",
+                tr("Gør en PDF søgbar"),
+                tr(
+                    "Laver en kopi af en scannet PDF,\nså teksten kan markeres og læses op.\n"
+                    "Den gamle PDF bliver ikke ændret.\nFindes også i menuen."
+                ),
                 "laesmed-pdf",
                 self.icon_pdf,
             ),
             (
-                "Ret teksten",
-                "Finder fejl som nutids-r og komma.\nMarkér tekst, og klik på den røde pen.\n"
-                "Findes også i menuen.",
+                tr("Ret teksten"),
+                tr(
+                    "Finder fejl som nutids-r og komma.\nMarkér tekst, og klik på den røde pen.\n"
+                    "Findes også i menuen."
+                ),
                 "laesmed-ret",
                 self.grammar,
             ),
@@ -470,8 +500,8 @@ class SettingsDialog(QDialog):
             layout.addWidget(SettingRow(title, text, Picture(name), control))
 
         # == Fane: Start og genveje ========================================
-        layout = self._add_page("Start og genveje")
-        self.autostart = YesNo(False, "start ved login", compact=True)
+        layout = self._add_page(tr("Start og genveje"))
+        self.autostart = YesNo(False, tr("start ved login"), compact=True)
         self.autostart_note = QLabel()
         self.autostart_note.setVisible(False)
         if hooks.autostart is None:
@@ -486,19 +516,19 @@ class SettingsDialog(QDialog):
                 self.autostart_note.setVisible(True)
         layout.addWidget(
             SettingRow(
-                "Start af sig selv",
-                "Når du logger ind på computeren,\ner LæsMed klar med det samme.",
+                tr("Start af sig selv"),
+                tr("Når du logger ind på computeren,\ner LæsMed klar med det samme."),
                 AutostartScene(scale=SMALL),
                 self.autostart,
                 extras=(self.autostart_note,),
             )
         )
-        show_keys = QPushButton("Vis alle genveje …")
-        show_keys.setToolTip("Oversigt over alle genveje og tasterne til ordforslag")
+        show_keys = QPushButton(tr("Vis alle genveje …"))
+        show_keys.setToolTip(tr("Oversigt over alle genveje og tasterne til ordforslag"))
         show_keys.clicked.connect(self._open_shortcuts)
         layout.addWidget(
             SettingRow(
-                "Tastaturgenveje",
+                tr("Tastaturgenveje"),
                 KEYS_HELP_WINDOWS if sys.platform == "win32" else KEYS_HELP_LINUX,
                 ShortcutScene(scale=SMALL),
                 extras=(show_keys,),
@@ -515,8 +545,8 @@ class SettingsDialog(QDialog):
         buttons = QDialogButtonBox(
             QDialogButtonBox.StandardButton.Save | QDialogButtonBox.StandardButton.Cancel
         )
-        buttons.button(QDialogButtonBox.StandardButton.Save).setText("Gem")
-        buttons.button(QDialogButtonBox.StandardButton.Cancel).setText("Annullér")
+        buttons.button(QDialogButtonBox.StandardButton.Save).setText(tr("Gem"))
+        buttons.button(QDialogButtonBox.StandardButton.Cancel).setText(tr("Annullér"))
         for button in buttons.buttons():
             button.setMinimumSize(110, 36)
         buttons.accepted.connect(self.accept)
@@ -594,13 +624,13 @@ class SettingsDialog(QDialog):
         self._typing_boxes = (self.prediction, self.read_word, self.read_sentence)
         setup = self._hooks.typing_setup
         if setup is None:  # fx macOS: findes endnu ikke
-            note = QLabel("Ordforslag og læs mens du skriver findes endnu ikke her.")
+            note = QLabel(tr("Ordforslag og læs mens du skriver findes endnu ikke her."))
             note.setStyleSheet(hint_style())
             col.addWidget(note)
             return
         self.typing_status = QLabel()
-        help_button = QPushButton("Hjælp til opsætning …")
-        help_button.setToolTip("Vejledning og tjek af, om ordforslag er sat op")
+        help_button = QPushButton(tr("Hjælp til opsætning …"))
+        help_button.setToolTip(tr("Vejledning og tjek af, om ordforslag er sat op"))
         help_button.clicked.connect(self._open_typing_setup)
         self._typing_row = QWidget()
         row = QHBoxLayout(self._typing_row)
@@ -628,7 +658,7 @@ class SettingsDialog(QDialog):
         checks = setup.checks()
         if not all_ok(checks) and all_ok(checks[:-1]) and not self._original.typing_help_enabled:
             # Alt er sat op – LæsMed kobler sig først på (IBus/tastaturet), når der gemmes
-            text, color = "✔ Klar – virker, når du gemmer", OK_COLOR
+            text, color = tr("✔ Klar – virker, når du gemmer"), OK_COLOR
         else:
             text, color = summary(checks)
         self.typing_status.setText(text)
@@ -660,7 +690,7 @@ class SettingsDialog(QDialog):
         if selected and self.model.findData(selected) < 0 and store is None:
             self.model.addItem(selected, selected)  # selvvalgt model fra filen
         if self.model.count() == 0:
-            self.model.addItem("Ingen hentet – klik på Sprogmodeller …", "")
+            self.model.addItem(tr("Ingen hentet – klik på Sprogmodeller …"), "")
         self.model.setCurrentIndex(max(0, self.model.findData(selected)))
 
     def _update_model_enabled(self) -> None:
@@ -697,7 +727,7 @@ class SettingsDialog(QDialog):
 
     def _speed_changed(self, value: int) -> None:
         speed = value / 100
-        self.speed_label.setText(f"{speed:.2f}".replace(".", ",") + " × normal")
+        self.speed_label.setText(f"{speed:.2f}".replace(".", ",") + tr(" × normal"))
         self._hooks.set_speed(speed)  # så "Prøv stemmen" bruger det nye tempo
 
     def collect(self) -> Config:
@@ -751,7 +781,7 @@ class SettingsDialog(QDialog):
                 hooks.autostart.set_enabled(self.autostart.isChecked())
             except OSError as exc:
                 log.warning("Kunne ikke ændre autostart: %s", exc)
-                QMessageBox.warning(self, "Start ved login", str(exc))
+                QMessageBox.warning(self, tr("Start ved login"), str(exc))
         restart = needs_restart(self._original, new)
         hooks.config.__dict__.update(copy.deepcopy(new).__dict__)
         if hooks.set_grammar_enabled is not None:

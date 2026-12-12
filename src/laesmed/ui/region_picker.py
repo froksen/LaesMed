@@ -6,7 +6,9 @@ from PySide6.QtCore import QBuffer, QIODevice, QPoint, QRect, Qt, Signal
 from PySide6.QtGui import QColor, QFont, QGuiApplication, QImage, QPainter, QPen
 from PySide6.QtWidgets import QWidget
 
-HINT = "Træk en firkant om teksten  ·  Esc for at fortryde"
+from laesmed.i18n import tr
+
+HINT = tr("Træk en firkant om teksten  ·  Esc for at fortryde")
 MIN_SIZE = 12  # pixels – mindre end dette regnes for et fejlklik
 OCR_MIN_HEIGHT = 400  # små udsnit forstørres – det giver Tesseract bedre resultater
 

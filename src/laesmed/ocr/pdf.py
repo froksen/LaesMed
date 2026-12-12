@@ -17,6 +17,7 @@ from pathlib import Path
 
 import pypdfium2 as pdfium
 
+from laesmed.i18n import tr
 from laesmed.ocr.tesseract import _tessdata_args, find_tesseract
 from laesmed.services.screen_read import OcrUnavailable
 
@@ -82,12 +83,14 @@ def make_searchable(
         source = pdfium.PdfDocument(str(src))
     except pdfium.PdfiumError as exc:
         raise PdfOcrError(
-            "PDF'en kunne ikke åbnes. Den er måske låst med en adgangskode eller ødelagt."
+            tr("PDF'en kunne ikke åbnes. Den er måske låst med en adgangskode eller ødelagt.")
         ) from exc
     try:
         scanned = [i for i in range(len(source)) if not page_has_text(source[i])]
         if not scanned:
-            raise AlreadySearchable("Denne PDF har allerede tekst. Den kan læses op, som den er.")
+            raise AlreadySearchable(
+                tr("Denne PDF har allerede tekst. Den kan læses op, som den er.")
+            )
         # Først nu: en PDF med tekst skal kunne bruges, selv om Tesseract mangler
         if ocr_page is None:
             ocr_page = _tesseract_page(language)
@@ -161,7 +164,7 @@ def _render(page: pdfium.PdfPage, image: Path) -> int:
         qimage.setDotsPerMeterX(round(dpi / 0.0254))
         qimage.setDotsPerMeterY(round(dpi / 0.0254))
         if not qimage.save(str(image), "JPEG", JPEG_QUALITY):
-            raise PdfOcrError("Siden kunne ikke laves om til et billede.")
+            raise PdfOcrError(tr("Siden kunne ikke laves om til et billede."))
     finally:
         bitmap.close()
     return dpi
@@ -170,7 +173,7 @@ def _render(page: pdfium.PdfPage, image: Path) -> int:
 def _tesseract_page(language: str) -> PageOcr:
     exe = find_tesseract()
     if exe is None:
-        raise OcrUnavailable("Tesseract er ikke installeret")
+        raise OcrUnavailable(tr("Tesseract er ikke installeret"))
 
     def run(image: Path, out: Path, dpi: int) -> None:
         result = subprocess.run(
@@ -187,8 +190,10 @@ def _tesseract_page(language: str) -> PageOcr:
         if result.returncode != 0 or not out.with_suffix(".pdf").is_file():
             err = result.stderr.decode("utf-8", errors="replace").strip()
             if "Failed loading language" in err:
-                raise OcrUnavailable(f"Sprogpakken '{language}' til Tesseract mangler")
-            raise PdfOcrError(f"Tekstgenkendelsen fejlede: {err[-300:]}")
+                raise OcrUnavailable(
+                    tr("Sprogpakken '{name}' til Tesseract mangler").format(name=language)
+                )
+            raise PdfOcrError(tr("Tekstgenkendelsen fejlede: {error}").format(error=err[-300:]))
 
     return run
 
@@ -201,4 +206,6 @@ def _save(doc: pdfium.PdfDocument, dst: Path) -> None:
         tmp.replace(dst)
     except OSError as exc:
         tmp.unlink(missing_ok=True)
-        raise PdfOcrError(f"Den nye PDF kunne ikke gemmes i {dst.parent}.") from exc
+        raise PdfOcrError(
+            tr("Den nye PDF kunne ikke gemmes i {folder}.").format(folder=dst.parent)
+        ) from exc

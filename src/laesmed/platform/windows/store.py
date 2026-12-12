@@ -27,6 +27,8 @@ import uuid
 from collections.abc import Callable
 from typing import Any, Protocol
 
+from laesmed.i18n import tr
+
 log = logging.getLogger(__name__)
 
 # Skal passe med TaskId i AppxManifest.xml.in
@@ -35,12 +37,12 @@ STARTUP_TASK_ID = "LaesMedStart"
 ERROR_INSUFFICIENT_BUFFER = 122
 APPMODEL_ERROR_NO_PACKAGE = 15700
 
-BLOCKED_BY_USER = (
+BLOCKED_BY_USER = tr(
     "Start ved login er slået fra i Windows' indstillinger. Slå det til under\n"
     "Indstillinger → Apps → Start."
 )
-BLOCKED_BY_POLICY = "Start ved login er slået fra af skolens eller computerens administrator."
-UNAVAILABLE = (
+BLOCKED_BY_POLICY = tr("Start ved login er slået fra af skolens eller computerens administrator.")
+UNAVAILABLE = tr(
     "LæsMed kan ikke ændre start ved login lige nu.\n"
     "Slå det til eller fra i Windows under Indstillinger → Apps → Start."
 )

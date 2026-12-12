@@ -14,6 +14,7 @@ from PySide6.QtCore import QObject, QPoint, QRect, Qt, Signal
 from PySide6.QtGui import QGuiApplication, QMouseEvent
 from PySide6.QtWidgets import QFrame, QLabel, QVBoxLayout, QWidget
 
+from laesmed.i18n import tr
 from laesmed.ui.colors import hint_color
 
 CaretPosition = Callable[[], tuple[int, int, int] | None]  # (x, y, højde) i skærmpixels
@@ -92,7 +93,7 @@ class SuggestionPopup(QFrame):
         layout.setSpacing(0)
         self.rows: list[_Row] = []
         # Tasterne og musen står nederst, så de ikke er skjulte
-        self.hint = QLabel("↓↑ vælg · Tab tag · Esc luk\nHøjreklik på et ord for at høre det")
+        self.hint = QLabel(tr("↓↑ vælg · Tab tag · Esc luk\nHøjreklik på et ord for at høre det"))
         self.hint.setStyleSheet(f"color: {hint_color()}; font-size: 9pt; padding: 1px 8px 3px 8px;")
         layout.addWidget(self.hint)
         self._signals = _Signals()

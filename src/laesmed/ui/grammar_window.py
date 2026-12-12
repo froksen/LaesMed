@@ -45,6 +45,7 @@ from laesmed.config import (
     GRAMMAR_ONE,
     Config,
 )
+from laesmed.i18n import tr
 from laesmed.ordmotor import grammatik
 from laesmed.ordmotor.grammatik import Correction, Options
 from laesmed.tts.word_timing import utf16_offset as _utf16
@@ -55,13 +56,13 @@ from laesmed.ui.reading_window import HIGHLIGHT_TEXT_COLOR, SENTENCE_COLOR
 ERROR_COLOR = QColor("#dc2626")  # rød: fejl, der er sikre
 SUGGESTION_COLOR = QColor("#d97706")  # orange: forslag
 TEXT_POINT_SIZE = 16
-ONLY_DANISH = "Ret teksten virker kun på dansk indtil videre."
-EDITED = "Du har ændret teksten.\nKlik på Tjek igen."
-NO_ERRORS = "Jeg fandt ingen fejl."
-ALL_DONE = "Færdig! Der er ikke flere fejl."
-PLACEHOLDER = "Skriv eller indsæt teksten her, og klik på Tjek teksten."
-LIVE_ERRORS = "Der er måske en fejl i sætningen."
-LIVE_OK = "Jeg fandt ingen fejl i sætningen."
+ONLY_DANISH = tr("Ret teksten virker kun på dansk indtil videre.")
+EDITED = tr("Du har ændret teksten.\nKlik på Tjek igen.")
+NO_ERRORS = tr("Jeg fandt ingen fejl.")
+ALL_DONE = tr("Færdig! Der er ikke flere fejl.")
+PLACEHOLDER = tr("Skriv eller indsæt teksten her, og klik på Tjek teksten.")
+LIVE_ERRORS = tr("Der er måske en fejl i sætningen.")
+LIVE_OK = tr("Jeg fandt ingen fejl i sætningen.")
 SENTENCE_ENDS = ".!?"
 INSERT_DELAY_MS = 400
 NOT_CHECKED = -2  # teksten er ikke tjekket endnu
@@ -103,8 +104,11 @@ def spoken(text: str, c: Correction) -> str:
     """Det, der læses op om en rettelse."""
     before, after = preview(text, c)
     if c.rule.startswith("komma") or c.rule == "startkomma":
-        return f"{c.explanation} Efter {re.sub(r'[,.]', '', before)}."
-    return f"{c.explanation} {before} bliver til {after}."
+        word = re.sub(r"[,.]", "", before)
+        return tr("{explanation} Efter {word}.").format(explanation=c.explanation, word=word)
+    return tr("{explanation} {before} bliver til {after}.").format(
+        explanation=c.explanation, before=before, after=after
+    )
 
 
 class GrammarWindow(QWidget):
@@ -117,7 +121,7 @@ class GrammarWindow(QWidget):
         self._updating = False  # teksten ændres af vinduet selv (ikke af eleven)
         self._from_selection = False
         self._live_message = ""  # svaret på den sidste sætning, der fik punktum
-        self.setWindowTitle("LæsMed – ret teksten")
+        self.setWindowTitle(tr("LæsMed – ret teksten"))
         font = self.font()
         font.setPointSizeF(font.pointSizeF() * 1.1)
         self.setFont(font)
@@ -134,13 +138,13 @@ class GrammarWindow(QWidget):
         page = QWidget()
         col = QVBoxLayout(page)
         col.addStretch(1)
-        col.addWidget(big_label("Hvilket komma skriver du med?", 1.5, bold=True))
+        col.addWidget(big_label(tr("Hvilket komma skriver du med?"), 1.5, bold=True))
         col.addWidget(
-            big_label("Begge dele er rigtigt dansk.\nSpørg din lærer, hvis du er i tvivl.")
+            big_label(tr("Begge dele er rigtigt dansk.\nSpørg din lærer, hvis du er i tvivl."))
         )
         col.addSpacing(8)
-        self.comma_without = Card("Uden startkomma", "Jeg tror at du har ret.")
-        self.comma_with = Card("Med startkomma", "Jeg tror, at du har ret.")
+        self.comma_without = Card(tr("Uden startkomma"), tr("Jeg tror at du har ret."))
+        self.comma_with = Card(tr("Med startkomma"), tr("Jeg tror, at du har ret."))
         row = CardRow([self.comma_without, self.comma_with])
         col.addWidget(row, 0, Qt.AlignmentFlag.AlignHCenter)
         self.comma_without.clicked.connect(lambda: self.choose_comma(COMMA_WITHOUT))
@@ -148,7 +152,7 @@ class GrammarWindow(QWidget):
         col.addSpacing(4)
         col.addWidget(
             big_label(
-                "LæsMed husker dit valg.\nDu kan ændre det i indstillingerne.", 0.9, gray=True
+                tr("LæsMed husker dit valg.\nDu kan ændre det i indstillingerne."), 0.9, gray=True
             )
         )
         col.addStretch(2)
@@ -160,8 +164,8 @@ class GrammarWindow(QWidget):
 
         # Én ad gangen eller alle på én gang
         top = QHBoxLayout()
-        self.mode_one = Card("Én ad gangen", title_scale=1.0)
-        self.mode_all = Card("Alle på én gang", title_scale=1.0)
+        self.mode_one = Card(tr("Én ad gangen"), title_scale=1.0)
+        self.mode_all = Card(tr("Alle på én gang"), title_scale=1.0)
         top.addWidget(CardRow([self.mode_one, self.mode_all], spacing=8))
         (
             self.mode_all if self._hooks.config.grammar_mode == GRAMMAR_ALL else self.mode_one
@@ -176,7 +180,7 @@ class GrammarWindow(QWidget):
         checks = QWidget()
         grid = QGridLayout(checks)
         grid.setContentsMargins(0, 0, 0, 0)
-        grid.addWidget(QLabel("Kig efter:"), 0, 0)
+        grid.addWidget(QLabel(tr("Kig efter:")), 0, 0)
         self.kind_boxes: dict[str, QCheckBox] = {}
         skip = self._skipped()
         for i, (key, name) in enumerate(grammatik.categories("da")):
@@ -186,11 +190,11 @@ class GrammarWindow(QWidget):
             self.kind_boxes[key] = box
             grid.addWidget(box, i // 3, 1 + i % 3)
         rows = (len(self.kind_boxes) + 2) // 3
-        grid.addWidget(QLabel("Komma:"), rows, 0)
+        grid.addWidget(QLabel(tr("Komma:")), rows, 0)
         self.comma_choice = QComboBox()
-        self.comma_choice.addItem("Uden startkomma  (Jeg tror at du har ret.)", COMMA_WITHOUT)
-        self.comma_choice.addItem("Med startkomma  (Jeg tror, at du har ret.)", COMMA_WITH)
-        self.comma_choice.setAccessibleName("Komma")
+        self.comma_choice.addItem(tr("Uden startkomma  (Jeg tror at du har ret.)"), COMMA_WITHOUT)
+        self.comma_choice.addItem(tr("Med startkomma  (Jeg tror, at du har ret.)"), COMMA_WITH)
+        self.comma_choice.setAccessibleName(tr("Komma"))
         self._show_comma(self._hooks.config.grammar_comma)
         self.comma_choice.currentIndexChanged.connect(self._comma_changed)
         grid.addWidget(self.comma_choice, rows, 1, 1, 3, Qt.AlignmentFlag.AlignLeft)
@@ -213,7 +217,7 @@ class GrammarWindow(QWidget):
         head = QHBoxLayout()
         self.rule_title = big_label("", 1.2, bold=True, center=False)
         head.addWidget(self.rule_title, 1)
-        self.speak_button = QPushButton("▶  Læs op")
+        self.speak_button = QPushButton(tr("▶  Læs op"))
         self.speak_button.clicked.connect(self.speak_current)
         self.speak_button.setVisible(self._hooks.say is not None)
         head.addWidget(self.speak_button)
@@ -223,10 +227,10 @@ class GrammarWindow(QWidget):
         self.explanation = QLabel()
         pcol.addWidget(self.explanation)
         actions = QHBoxLayout()
-        self.fix_button = QPushButton("Ret")
+        self.fix_button = QPushButton(tr("Ret"))
         self.fix_button.setDefault(True)
         self.fix_button.clicked.connect(self.fix_current)
-        self.skip_button = QPushButton("Lad være")
+        self.skip_button = QPushButton(tr("Lad være"))
         self.skip_button.clicked.connect(self.skip_current)
         self.fix_all_button = QPushButton()
         self.fix_all_button.clicked.connect(self.fix_all)
@@ -255,24 +259,24 @@ class GrammarWindow(QWidget):
         # Beskeder: ingen fejl, færdig, ændret tekst, kun dansk
         self.status = big_label("", 1.2, center=False)
         col.addWidget(self.status)
-        self.suggestion_note = QLabel("Rød: fejl.  Orange: forslag – du bestemmer selv.")
+        self.suggestion_note = QLabel(tr("Rød: fejl.  Orange: forslag – du bestemmer selv."))
         self.suggestion_note.setStyleSheet(hint_style())
         col.addWidget(self.suggestion_note)
 
         bottom = QHBoxLayout()
-        self.check_button = QPushButton("Tjek teksten")
+        self.check_button = QPushButton(tr("Tjek teksten"))
         self.check_button.clicked.connect(self.check)
         bottom.addWidget(self.check_button)
         bottom.addStretch(1)
-        self.copy_button = QPushButton("Kopiér")
-        self.copy_button.setToolTip("Kopiér teksten, så du kan sætte den ind (Ctrl+V)")
+        self.copy_button = QPushButton(tr("Kopiér"))
+        self.copy_button.setToolTip(tr("Kopiér teksten, så du kan sætte den ind (Ctrl+V)"))
         self.copy_button.clicked.connect(self.copy)
         bottom.addWidget(self.copy_button)
-        self.insert_button = QPushButton("Sæt ind i stedet for det markerede")
-        self.insert_button.setToolTip("Den markerede tekst i dit program bliver erstattet")
+        self.insert_button = QPushButton(tr("Sæt ind i stedet for det markerede"))
+        self.insert_button.setToolTip(tr("Den markerede tekst i dit program bliver erstattet"))
         self.insert_button.clicked.connect(self.insert_back)
         bottom.addWidget(self.insert_button)
-        close = QPushButton("Luk")
+        close = QPushButton(tr("Luk"))
         close.clicked.connect(self.close)
         bottom.addWidget(close)
         for button in (self.check_button, self.copy_button, self.insert_button, close):
@@ -364,7 +368,7 @@ class GrammarWindow(QWidget):
 
     def copy(self) -> None:
         QGuiApplication.clipboard().setText(self.text)
-        self.status.setText("Teksten er kopieret. Sæt den ind med Ctrl+V.")
+        self.status.setText(tr("Teksten er kopieret. Sæt den ind med Ctrl+V."))
         self.status.setVisible(True)
 
     def insert_back(self) -> None:
@@ -478,7 +482,7 @@ class GrammarWindow(QWidget):
         self.suggestion_note.setVisible(supported and pending)
         self.check_button.setEnabled(supported)
         checked = self._found not in (0, NOT_CHECKED)
-        self.check_button.setText("Tjek igen" if checked else "Tjek teksten")
+        self.check_button.setText(tr("Tjek igen") if checked else tr("Tjek teksten"))
         message = ""
         if not supported:
             message = ONLY_DANISH
@@ -493,7 +497,9 @@ class GrammarWindow(QWidget):
         self.status.setText(message)
         self.status.setVisible(bool(message))
         self.counter.setText(
-            f"{self._index + 1} af {len(self._pending)}" if pending and one else ""
+            tr("{number} af {count}").format(number=self._index + 1, count=len(self._pending))
+            if pending and one
+            else ""
         )
         if pending and one:
             self._show_current()
@@ -504,11 +510,13 @@ class GrammarWindow(QWidget):
     def _show_current(self) -> None:
         c = self._pending[self._index]
         before, after = preview(self.text, c)
-        self.rule_title.setText(c.title if c.safe else f"{c.title} (forslag)")
-        self.change.setText(f"{before}  →  {after}" if after else f"{before}  →  (fjern)")
+        self.rule_title.setText(
+            c.title if c.safe else tr("{title} (forslag)").format(title=c.title)
+        )
+        self.change.setText(f"{before}  →  {after}" if after else f"{before}  →  {tr('(fjern)')}")
         self.explanation.setText(c.explanation)
         n = len(self._pending)
-        self.fix_all_button.setText(f"Ret alle {n}" if n > 1 else "Ret alle")
+        self.fix_all_button.setText(tr("Ret alle {n}").format(n=n) if n > 1 else tr("Ret alle"))
         self.fix_all_button.setVisible(n > 1)
         cursor = QTextCursor(self.editor.document())
         cursor.setPosition(_utf16(self.text, c.start))
@@ -520,8 +528,10 @@ class GrammarWindow(QWidget):
         self.list.clear()
         for c in self._pending:
             before, after = preview(self.text, c)
-            kind = "" if c.safe else "  (forslag)"
-            item = QListWidgetItem(f"{before}  →  {after or '(fjern)'}     {c.explanation}{kind}")
+            kind = "" if c.safe else tr("  (forslag)")
+            item = QListWidgetItem(
+                f"{before}  →  {after or tr('(fjern)')}     {c.explanation}{kind}"
+            )
             item.setFlags(item.flags() | Qt.ItemFlag.ItemIsUserCheckable)
             item.setCheckState(Qt.CheckState.Checked)
             item.setToolTip(c.explanation)
@@ -534,7 +544,7 @@ class GrammarWindow(QWidget):
             self.list.item(i).checkState() == Qt.CheckState.Checked
             for i in range(self.list.count())
         )
-        self.fix_selected_button.setText(f"Ret de valgte ({n})")
+        self.fix_selected_button.setText(tr("Ret de valgte ({n})").format(n=n))
         self.fix_selected_button.setEnabled(n > 0)
 
     def _underline(self) -> None:

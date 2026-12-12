@@ -12,6 +12,7 @@ from pathlib import Path
 
 from platformdirs import user_config_dir, user_data_dir
 
+from laesmed.i18n import tr
 from laesmed.languages import DEFAULT as DEFAULT_LANGUAGE
 from laesmed.languages import LANGUAGES
 
@@ -388,7 +389,7 @@ def config_path() -> Path:
 
 # Til fluebenene, der lytter til tastaturet. Ordforslag og læs mens du skriver ser
 # alle tastetryk i alle programmer (IBus på Linux, en tastaturovervågning på Windows).
-KEYBOARD_PRIVACY_NOTE = (
+KEYBOARD_PRIVACY_NOTE = tr(
     "Lytter til tastaturet i alle programmer for at se, hvad der skrives.\n"
     "Intet sendes nogen steder hen. Kun ord, du bruger, huskes på computeren."
 )

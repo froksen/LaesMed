@@ -21,6 +21,7 @@ import queue
 import threading
 from collections.abc import Callable
 
+from laesmed.i18n import tr
 from laesmed.platform.base import SetupCheck
 from laesmed.platform.windows.typing_tracker import TypingTracker, classify
 
@@ -343,7 +344,7 @@ def _make_popup():  # noqa: ANN202
 class WindowsTypingSetup:
     """På Windows skal intet sættes op. Tjekket viser, om LæsMed lytter efter tastetryk."""
 
-    intro = (
+    intro = tr(
         "Ordforslag og læs mens du skriver virker i alle almindelige programmer på "
         "Windows. Der skal ikke installeres eller slås noget til i Windows."
     )
@@ -353,19 +354,21 @@ class WindowsTypingSetup:
         listening = _active is not None and _active.listening
         return [
             SetupCheck(
-                "LæsMed lytter efter tastetryk",
+                tr("LæsMed lytter efter tastetryk"),
                 listening,
-                "Gem indstillingerne. LæsMed starter ordforslag af sig selv.",
+                tr("Gem indstillingerne. LæsMed starter ordforslag af sig selv."),
             )
         ]
 
     def guide(self) -> list[str]:
         return [
-            "Sæt flueben ved ordforslag eller læs mens du skriver, og klik på <b>Gem</b>.",
-            "Skriv i et program. Forslagene vises ved markøren, mens du skriver.",
-            "Vælg et forslag med <b>F1–F5</b>, med musen eller med <b>↓ ↑</b> og <b>Tab</b>.",
-            "Virker det ikke i et bestemt program? Kører programmet som administrator, "
-            "kan LæsMed ikke hjælpe der.",
+            tr("Sæt flueben ved ordforslag eller læs mens du skriver, og klik på <b>Gem</b>."),
+            tr("Skriv i et program. Forslagene vises ved markøren, mens du skriver."),
+            tr("Vælg et forslag med <b>F1–F5</b>, med musen eller med <b>↓ ↑</b> og <b>Tab</b>."),
+            tr(
+                "Virker det ikke i et bestemt program? Kører programmet som administrator, "
+                "kan LæsMed ikke hjælpe der."
+            ),
         ]
 
     def open_settings(self) -> bool:

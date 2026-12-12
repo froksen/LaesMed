@@ -22,6 +22,7 @@ from PySide6.QtWidgets import QApplication, QMenu, QMessageBox, QSystemTrayIcon
 
 from laesmed import config
 from laesmed.config import APP_ID, VIEW_TOOLBAR, VIEW_TRAY
+from laesmed.i18n import tr
 from laesmed.services.dictation import DictationService, DictationState
 from laesmed.services.read_aloud import ReadAloudService
 from laesmed.services.screen_read import ScreenReadService
@@ -30,14 +31,14 @@ from laesmed.ui.feedback import feedback_menu
 
 log = logging.getLogger(__name__)
 
-TOOLTIP_IDLE = "LæsMed – markér tekst og klik her for at få den læst op"
-TOOLTIP_MENU = "LæsMed – klik for indstillinger, genveje og luk"
-TOOLTIP_SPEAKING = "LæsMed – klik for at stoppe"
-TOOLTIP_PREPARING = "LæsMed gør klar til at læse op … klik for at stoppe"
+TOOLTIP_IDLE = tr("LæsMed – markér tekst og klik her for at få den læst op")
+TOOLTIP_MENU = tr("LæsMed – klik for indstillinger, genveje og luk")
+TOOLTIP_SPEAKING = tr("LæsMed – klik for at stoppe")
+TOOLTIP_PREPARING = tr("LæsMed gør klar til at læse op … klik for at stoppe")
 MIC_TOOLTIPS = {
-    DictationState.IDLE: "Diktér – klik og tal. Klik igen, når du er færdig",
-    DictationState.RECORDING: "Jeg lytter … klik, når du er færdig",
-    DictationState.TRANSCRIBING: "Jeg skriver det, du sagde …",
+    DictationState.IDLE: tr("Diktér – klik og tal. Klik igen, når du er færdig"),
+    DictationState.RECORDING: tr("Jeg lytter … klik, når du er færdig"),
+    DictationState.TRANSCRIBING: tr("Jeg skriver det, du sagde …"),
 }
 MIC_ICONS = {
     DictationState.IDLE: "laesmed-mic",
@@ -49,9 +50,9 @@ MIC_ICONS = {
 MESSAGE_MS = 6000  # så længe en besked vises
 LEVEL_MS = 80  # lydniveauet på mikrofonknappen opdateres ca. 12 gange i sekundet
 
-PDF_TOOLTIP = "Gør en scannet PDF søgbar, så teksten kan markeres og læses op"
-GRAMMAR_TOOLTIP = "Ret teksten – markér tekst, og klik her"
-GRAMMAR_ONLY_DANISH = "Ret teksten virker kun på dansk indtil videre"
+PDF_TOOLTIP = tr("Gør en scannet PDF søgbar, så teksten kan markeres og læses op")
+GRAMMAR_TOOLTIP = tr("Ret teksten – markér tekst, og klik her")
+GRAMMAR_ONLY_DANISH = tr("Ret teksten virker kun på dansk indtil videre")
 
 
 def _load_icon(name: str) -> QIcon:
@@ -111,19 +112,21 @@ class TrayApp:
 
         self.tray = QSystemTrayIcon(self._icon_idle)
         read_key = shortcut_for(hotkeys, "laes")
-        self._tooltip_idle = TOOLTIP_IDLE + (f" (eller tryk {read_key})" if read_key else "")
+        self._tooltip_idle = TOOLTIP_IDLE + (
+            tr(" (eller tryk {key})").format(key=read_key) if read_key else ""
+        )
         if not self._reading:
             self._tooltip_idle = TOOLTIP_MENU
         self.tray.setToolTip(self._tooltip_idle)
         self.tray.activated.connect(self._on_activated)
 
         menu = QMenu()
-        self._act_read = QAction(with_shortcut("Læs markeret tekst op", hotkeys, "laes"), menu)
+        self._act_read = QAction(with_shortcut(tr("Læs markeret tekst op"), hotkeys, "laes"), menu)
         self._act_read.triggered.connect(service.read_selection)
-        self._act_stop = QAction(with_shortcut("Stop", hotkeys, "stop"), menu)
+        self._act_stop = QAction(with_shortcut(tr("Stop"), hotkeys, "stop"), menu)
         self._act_stop.triggered.connect(service.stop)
         self._act_stop.setEnabled(False)
-        act_quit = QAction("Luk LæsMed", menu)
+        act_quit = QAction(tr("Luk LæsMed"), menu)
         act_quit.triggered.connect(self.app.quit)
         menu.addAction(self._act_read)
         menu.addAction(self._act_stop)
@@ -140,7 +143,7 @@ class TrayApp:
             menu.addMenu(self.language_menu.menu)
         menu.addSeparator()
         # Følger PDF-knappen: vises begge eller ingen af dem
-        self._act_pdf = QAction("Gør en PDF søgbar …", menu)
+        self._act_pdf = QAction(tr("Gør en PDF søgbar …"), menu)
         self._act_pdf.triggered.connect(self.open_pdf_ocr)
         self._act_pdf.setVisible(
             (settings is None or settings.config.show_icons.get("pdf", True)) and self._reading
@@ -149,16 +152,16 @@ class TrayApp:
         # Ret teksten: vises, når det er slået til i indstillingerne
         self._grammar = grammar
         self._grammar_window = None
-        self._act_grammar = QAction("Ret en tekst …", menu)
+        self._act_grammar = QAction(tr("Ret en tekst …"), menu)
         self._act_grammar.triggered.connect(lambda: self.open_grammar(""))
         menu.addAction(self._act_grammar)
         self._pdf_jobs: list = []  # behold referencer, mens de kører
-        act_keys = QAction("Genveje …", menu)
+        act_keys = QAction(tr("Genveje …"), menu)
         act_keys.triggered.connect(self.open_shortcuts)
         menu.addAction(act_keys)
         self._tray_help_dialog = None
         if sys.platform == "win32":  # Windows 11 gemmer nye ikoner under ^
-            act_tray_help = QAction("Vis ikonerne ved uret …", menu)
+            act_tray_help = QAction(tr("Vis ikonerne ved uret …"), menu)
             act_tray_help.triggered.connect(self.open_tray_help)
             menu.addAction(act_tray_help)
         self._settings = settings
@@ -169,13 +172,13 @@ class TrayApp:
             settings.set_icon_visible = self.set_icon_visible
             settings.set_view = self.set_view
             settings.set_grammar_enabled = self.set_grammar_enabled
-            act_settings = QAction("Indstillinger …", menu)
+            act_settings = QAction(tr("Indstillinger …"), menu)
             act_settings.triggered.connect(self.open_settings)
             menu.addAction(act_settings)
         self._feedback_menu = feedback_menu(None, self._current_config)
         menu.addMenu(self._feedback_menu)
         self._about_dialog = None
-        self._act_about = QAction("Om LæsMed …", menu)
+        self._act_about = QAction(tr("Om LæsMed …"), menu)
         self._act_about.triggered.connect(self.open_about)
         menu.addAction(self._act_about)
         menu.addAction(act_quit)
@@ -231,7 +234,7 @@ class TrayApp:
             self.mic.activated.connect(self._on_mic_activated)
             mic_menu = QMenu()
             act_dictate = QAction(
-                with_shortcut("Start/stop diktering", hotkeys, "dikter"), mic_menu
+                with_shortcut(tr("Start/stop diktering"), hotkeys, "dikter"), mic_menu
             )
             act_dictate.triggered.connect(dictation.toggle)
             mic_menu.addAction(act_dictate)
@@ -261,14 +264,16 @@ class TrayApp:
             }
             self._screen_busy_icon = BusyIcon(
                 WAIT_COLOR,
-                lambda icon: self.toolbar.set_button("skaerm", icon, "Læser teksten på skærmen …"),
+                lambda icon: self.toolbar.set_button(
+                    "skaerm", icon, tr("Læser teksten på skærmen …")
+                ),
             )
             self.screen_icon = QSystemTrayIcon(self._screen_icons[False])
-            self.screen_icon.setToolTip("Læs fra skærmen – klik og træk en firkant om teksten")
+            self.screen_icon.setToolTip(tr("Læs fra skærmen – klik og træk en firkant om teksten"))
             self.screen_icon.activated.connect(self._on_screen_activated)
             screen_menu = QMenu()
             act_screen = QAction(
-                with_shortcut("Læs tekst fra skærmen", hotkeys, "skaerm"), screen_menu
+                with_shortcut(tr("Læs tekst fra skærmen"), hotkeys, "skaerm"), screen_menu
             )
             act_screen.triggered.connect(self.start_screen_read)
             screen_menu.addAction(act_screen)
@@ -307,9 +312,9 @@ class TrayApp:
             config.config_dir() / "knaplinje.json",
             wayland_placer=pin_window_in_corner,
         )
-        self._read_tip = tooltip_with_key("Læs markeret tekst op", hotkeys, "laes")
-        self._stop_tip = tooltip_with_key("Stop oplæsningen", hotkeys, "stop")
-        self._preparing_tip = f"Gør klar til at læse op …\n{self._stop_tip}"
+        self._read_tip = tooltip_with_key(tr("Læs markeret tekst op"), hotkeys, "laes")
+        self._stop_tip = tooltip_with_key(tr("Stop oplæsningen"), hotkeys, "stop")
+        self._preparing_tip = tr("Gør klar til at læse op …") + f"\n{self._stop_tip}"
         if self.language_menu is not None:  # flaget står forrest
             bar.add_menu_button(
                 "sprog",
@@ -331,7 +336,7 @@ class TrayApp:
             )
         if self.screen_icon is not None:
             self._screen_tip = tooltip_with_key(
-                "Læs fra skærmen – træk en firkant om teksten", hotkeys, "skaerm"
+                tr("Læs fra skærmen – træk en firkant om teksten"), hotkeys, "skaerm"
             )
             bar.add_button(
                 "skaerm", self._screen_icons[False], self._screen_tip, self.start_screen_read
@@ -562,7 +567,7 @@ class TrayApp:
         self._screen_busy = busy
         if self.screen_icon:
             self.screen_icon.setIcon(self._screen_icons[busy])
-            tip = "Læser teksten på skærmen …" if busy else self._screen_tip
+            tip = tr("Læser teksten på skærmen …") if busy else self._screen_tip
             self.toolbar.set_button("skaerm", self._screen_icons[busy], tip)
             if busy:
                 self._screen_busy_icon.start()
@@ -662,7 +667,7 @@ class TrayApp:
 
     def _on_grammar_text(self, text: str | None) -> None:
         if not text:  # intet markeret: skriv eller indsæt teksten i vinduet
-            self.show_message("Ingen tekst markeret. Skriv eller indsæt teksten i vinduet.")
+            self.show_message(tr("Ingen tekst markeret. Skriv eller indsæt teksten i vinduet."))
         self.open_grammar(text or "", from_selection=bool(text))
 
     def open_grammar(self, text: str, from_selection: bool = False) -> None:

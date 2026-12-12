@@ -21,16 +21,17 @@ from PySide6.QtGui import QAction, QDesktopServices, QGuiApplication
 from PySide6.QtWidgets import QMenu, QWidget
 
 from laesmed.config import Config
+from laesmed.i18n import tr
 
 ISSUES_URL = "https://github.com/froksen/LaesMed/issues/new"
-MENU_TITLE = "Send en fejl eller et ønske"
+MENU_TITLE = tr("Send en fejl eller et ønske")
 
 # Skabelonerne ligger i .github/ISSUE_TEMPLATE/. Feltet "teknisk" udfyldes fra linket.
 BUG = "fejl"
 WISH = "oenske"
 KINDS: dict[str, tuple[str, str]] = {
-    BUG: ("Noget virker ikke …", "fejl.yml"),
-    WISH: ("Jeg har en idé …", "oenske.yml"),
+    BUG: (tr("Noget virker ikke …"), "fejl.yml"),
+    WISH: (tr("Jeg har en idé …"), "oenske.yml"),
 }
 
 # Windows klipper links over cirka 2000 tegn, når de gives videre til browseren

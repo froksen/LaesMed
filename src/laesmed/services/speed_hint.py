@@ -15,6 +15,8 @@ from typing import TypeVar
 
 import numpy as np
 
+from laesmed.i18n import tr
+
 log = logging.getLogger(__name__)
 T = TypeVar("T")
 
@@ -24,7 +26,7 @@ SLOW_RATIO = 1.0  # genkendelsen tager længere tid end selve talen
 SLOW_OF_LAST = (2, 3)  # langsom 2 af de sidste 3 gange
 # Langsom model -> den hurtige på samme sprog
 FASTER = {"dansk-turbo": "dansk-hurtig", "dansk-stor": "dansk-hurtig", "turbo": "hurtig"}
-HINT = (
+HINT = tr(
     "Diktering er langsom på denne computer. Vælg talegenkendelsen "
     "»{title}« i indstillingerne, så kommer teksten hurtigere."
 )
