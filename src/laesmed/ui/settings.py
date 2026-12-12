@@ -170,7 +170,43 @@ class SettingsDialog(QDialog):
         style_tabs(self._tabs)
         self._pages: list[tuple[QScrollArea, QWidget]] = []
 
-        # == Fane: Brug ====================================================
+        self._usage_page(cfg)
+        self._read_page(cfg)
+        self._dictation_page(cfg)
+        self._typing_page(cfg)
+        self._toolbar_page(cfg)
+        self._start_page(cfg)
+
+        for _, content in self._pages:
+            content.layout().addStretch(1)  # rækkerne øverst, ikke spredt ud
+        widest = max(content.sizeHint().width() for _, content in self._pages)
+        for scroll, _ in self._pages:
+            scrollbar = scroll.verticalScrollBar().sizeHint().width()
+            scroll.setMinimumWidth(max(760, widest) + scrollbar)
+
+        buttons = QDialogButtonBox(
+            QDialogButtonBox.StandardButton.Save | QDialogButtonBox.StandardButton.Cancel
+        )
+        buttons.button(QDialogButtonBox.StandardButton.Save).setText(tr("Gem"))
+        buttons.button(QDialogButtonBox.StandardButton.Cancel).setText(tr("Annullér"))
+        for button in buttons.buttons():
+            button.setMinimumSize(110, 36)
+        buttons.accepted.connect(self.accept)
+        buttons.rejected.connect(self.reject)
+        outer = QVBoxLayout(self)
+        outer.addWidget(self._tabs, 1)
+        outer.addWidget(buttons)
+        self._outer = outer
+        self._buttons = buttons
+        self._fit_to_screen()
+        self._speed_changed(self.speed.value())
+        for button in self.usage_buttons.values():
+            button.toggled.connect(self._update_usage)
+        self._update_usage()
+
+    # -- fanerne --------------------------------------------------------------
+    def _usage_page(self, cfg: Config) -> None:
+        """Fanen Brug."""
         layout = self._add_page(tr("Brug"))
         layout.addWidget(big_label(tr("Hvad skal LæsMed hjælpe med?"), 1.3, bold=True))
         self.usage_buttons: dict[str, Card] = {}
@@ -190,7 +226,8 @@ class SettingsDialog(QDialog):
             )
         )
 
-        # == Fane: Læs op ==================================================
+    def _read_page(self, cfg: Config) -> None:
+        """Fanen Læs op."""
         layout = self._add_page(tr("Læs op"))
         self.speed = QSlider(Qt.Orientation.Horizontal)
         self.speed.setRange(60, 150)  # 0,60 – 1,50
@@ -203,7 +240,7 @@ class SettingsDialog(QDialog):
         self.speed_scene = SpeedScene(scale=SMALL)
         self.speed.valueChanged.connect(self._speed_changed)
         preview = QPushButton(tr("▶  Prøv stemmen"))
-        preview.clicked.connect(lambda: hooks.say(PREVIEW_TEXT))
+        preview.clicked.connect(lambda: self._hooks.say(PREVIEW_TEXT))
         speed_box = QWidget()
         scol = QVBoxLayout(speed_box)
         scol.setContentsMargins(0, 4, 0, 0)
@@ -288,7 +325,8 @@ class SettingsDialog(QDialog):
             )
         )
 
-        # == Fane: Diktering ===============================================
+    def _dictation_page(self, cfg: Config) -> None:
+        """Fanen Diktering."""
         layout = self._add_page(tr("Diktering"))
         self.dictation = YesNo(cfg.dictation_enabled, "diktering", compact=True)
         self.model = QComboBox()
@@ -297,7 +335,7 @@ class SettingsDialog(QDialog):
         manage = QPushButton(tr("Sprogmodeller …"))
         manage.setToolTip(tr("Hent flere stemmer og talemodeller, eller slet dem"))
         manage.clicked.connect(self._open_model_manager)
-        manage.setEnabled(hooks.models is not None)
+        manage.setEnabled(self._hooks.models is not None)
         model_box = QWidget()
         mcol = QVBoxLayout(model_box)
         mcol.setContentsMargins(0, 4, 0, 0)
@@ -360,7 +398,8 @@ class SettingsDialog(QDialog):
         self.dictation.toggled.connect(self._update_read_back)
         self.messages_speak.toggled.connect(self._update_read_back)
 
-        # == Fane: Skriv (med tastaturet) ===================================
+    def _typing_page(self, cfg: Config) -> None:
+        """Fanen Skriv (med tastaturet)."""
         layout = self._add_page(tr("Skriv"))
         self.typing_box = QWidget()
         col = QVBoxLayout(self.typing_box)
@@ -438,7 +477,8 @@ class SettingsDialog(QDialog):
         )
         layout.addWidget(self.grammar_row)
 
-        # == Fane: Knaplinjen ==============================================
+    def _toolbar_page(self, cfg: Config) -> None:
+        """Fanen Knaplinjen."""
         layout = self._add_page(tr("Knaplinjen"))
         self.view_toolbar = Card(tr("Knaplinje"), top=ToolbarScene(scale=0.7), compact=True)
         self.view_tray = Card(tr("Ved uret"), top=TrayScene(scale=0.7), compact=True)
@@ -499,16 +539,17 @@ class SettingsDialog(QDialog):
         ):
             layout.addWidget(SettingRow(title, text, Picture(name), control))
 
-        # == Fane: Start og genveje ========================================
+    def _start_page(self, cfg: Config) -> None:
+        """Fanen Start og genveje."""
         layout = self._add_page(tr("Start og genveje"))
         self.autostart = YesNo(False, tr("start ved login"), compact=True)
         self.autostart_note = QLabel()
         self.autostart_note.setVisible(False)
-        if hooks.autostart is None:
+        if self._hooks.autostart is None:
             self.autostart.setEnabled(False)
         else:
             try:
-                self.autostart.setChecked(hooks.autostart.is_enabled())
+                self.autostart.setChecked(self._hooks.autostart.is_enabled())
             except OSError as exc:  # fx når Windows ikke kan spørges (forklaringen står i exc)
                 log.warning("Kunne ikke læse autostart: %s", exc)
                 self.autostart.setEnabled(False)
@@ -534,33 +575,6 @@ class SettingsDialog(QDialog):
                 extras=(show_keys,),
             )
         )
-
-        for _, content in self._pages:
-            content.layout().addStretch(1)  # rækkerne øverst, ikke spredt ud
-        widest = max(content.sizeHint().width() for _, content in self._pages)
-        for scroll, _ in self._pages:
-            scrollbar = scroll.verticalScrollBar().sizeHint().width()
-            scroll.setMinimumWidth(max(760, widest) + scrollbar)
-
-        buttons = QDialogButtonBox(
-            QDialogButtonBox.StandardButton.Save | QDialogButtonBox.StandardButton.Cancel
-        )
-        buttons.button(QDialogButtonBox.StandardButton.Save).setText(tr("Gem"))
-        buttons.button(QDialogButtonBox.StandardButton.Cancel).setText(tr("Annullér"))
-        for button in buttons.buttons():
-            button.setMinimumSize(110, 36)
-        buttons.accepted.connect(self.accept)
-        buttons.rejected.connect(self.reject)
-        outer = QVBoxLayout(self)
-        outer.addWidget(self._tabs, 1)
-        outer.addWidget(buttons)
-        self._outer = outer
-        self._buttons = buttons
-        self._fit_to_screen()
-        self._speed_changed(self.speed.value())
-        for button in self.usage_buttons.values():
-            button.toggled.connect(self._update_usage)
-        self._update_usage()
 
     # -- brug: kun læs op, kun diktering eller alle funktioner -------------------
     @property

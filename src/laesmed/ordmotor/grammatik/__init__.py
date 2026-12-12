@@ -1,7 +1,7 @@
 """Ret teksten: find typiske grammatiske fejl (nutids-r, komma, stort bogstav …).
 
 Alt sker på computeren med LæsMeds egne regler (ingen AI og intet internet). Hvert sprog
-har sine egne regler. Indtil videre findes kun dansk (`dansk.py`). Et nyt sprog får sit
+har sine egne regler. Indtil videre findes kun dansk (mappen `dansk`). Et nyt sprog får sit
 eget modul med en liste over regler og en linje i `_RULES` herunder.
 
     for c in check("Jeg vil gerne lærer at spille.", "da"):

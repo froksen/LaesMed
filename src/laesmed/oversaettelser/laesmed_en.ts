@@ -144,44 +144,44 @@ Begge hedder LæsMed. Udgaven fra PowerShell har udgiveren
             <translation type="unfinished" />
         </message>
         <message>
-            <location filename="../ordmotor/grammatik/dansk.py" />
+            <location filename="../ordmotor/grammatik/dansk/__init__.py" />
             <source>Nutids-r</source>
             <translation type="unfinished" />
         </message>
         <message>
-            <location filename="../ordmotor/grammatik/dansk.py" />
+            <location filename="../ordmotor/grammatik/dansk/__init__.py" />
             <source>Små ord</source>
             <translation type="unfinished" />
         </message>
         <message>
-            <location filename="../ordmotor/grammatik/dansk.py" />
+            <location filename="../ordmotor/grammatik/dansk/__init__.py" />
             <source>Ordstilling</source>
             <translation type="unfinished" />
         </message>
         <message>
-            <location filename="../ordmotor/grammatik/dansk.py" />
+            <location filename="../ordmotor/grammatik/dansk/__init__.py" />
             <location filename="../ui/grammar_window.py" />
             <source>Komma</source>
             <translation type="unfinished" />
         </message>
         <message>
-            <location filename="../ordmotor/grammatik/dansk.py" />
+            <location filename="../ordmotor/grammatik/dansk/__init__.py" />
             <source>Stort bogstav</source>
             <translation type="unfinished" />
         </message>
         <message>
-            <location filename="../ordmotor/grammatik/dansk.py" />
+            <location filename="../ordmotor/grammatik/dansk/__init__.py" />
             <source>Ord to gange</source>
             <translation type="unfinished" />
         </message>
         <message>
-            <location filename="../ordmotor/grammatik/dansk.py" />
+            <location filename="../ordmotor/grammatik/dansk/__init__.py" />
             <location filename="../ui/shortcuts.py" />
             <source>Mellemrum</source>
             <translation type="unfinished" />
         </message>
         <message>
-            <location filename="../ordmotor/grammatik/dansk.py" />
+            <location filename="../ordmotor/grammatik/dansk/__init__.py" />
             <source>Forvekslinger</source>
             <translation type="unfinished" />
         </message>
@@ -1232,6 +1232,16 @@ i indstillingsfilen (config.toml).</source>
         </message>
         <message>
             <location filename="../ui/settings.py" />
+            <source>Gem</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
+            <location filename="../ui/settings.py" />
+            <source>Annullér</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
+            <location filename="../ui/settings.py" />
             <source>Brug</source>
             <translation type="unfinished" />
         </message>
@@ -1418,16 +1428,6 @@ Ret teksten slås til og fra på fanen Knaplinjen.</source>
         <message>
             <location filename="../ui/settings.py" />
             <source>Oversigt over alle genveje og tasterne til ordforslag</source>
-            <translation type="unfinished" />
-        </message>
-        <message>
-            <location filename="../ui/settings.py" />
-            <source>Gem</source>
-            <translation type="unfinished" />
-        </message>
-        <message>
-            <location filename="../ui/settings.py" />
-            <source>Annullér</source>
             <translation type="unfinished" />
         </message>
         <message>
