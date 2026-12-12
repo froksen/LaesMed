@@ -130,7 +130,7 @@ Første udgave er kun på dansk. Er engelsk valgt med flaget, er knappen grå me
 forklaringen "Ret teksten virker kun på dansk indtil videre".
 
 Andre sprog skal kunne komme til senere. Derfor har hvert sprog sine egne regler og sin
-egen liste over ordformer (`dansk.py`, `verbumsformer_da.tsv`). Et nyt sprog får sit
+egen liste over ordformer (mappen `dansk/`, `verbumsformer_da.tsv`). Et nyt sprog får sit
 eget modul og sin egen samling af testsætninger, uden at resten ændres.
 
 ## Sådan testes det
@@ -146,7 +146,7 @@ eget modul og sin egen samling af testsætninger, uden at resten ændres.
 
 - `ordmotor/grammatik/`: `check(tekst, sprog, Options(startkomma=…))` giver rettelserne:
   (start, slut, ny tekst, forklaring, sikker/forslag). Reglerne for dansk ligger i
-  `dansk.py`. `is_supported(sprog)` siger, om sproget kan rettes.
+  mappen `dansk/`. `is_supported(sprog)` siger, om sproget kan rettes.
 - Ordformer (nutid, datid og navneform) bygges på forhånd af
   `scripts/byg_verbumsformer.py` med Hunspells ordanalyse (`hunspell -m`) og ligger i
   `ordmotor/data/verbumsformer_da.tsv`.

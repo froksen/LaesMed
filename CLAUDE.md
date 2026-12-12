@@ -68,6 +68,15 @@ ikke tænkes ind. En Mac-version kan komme senere. Alt styresystemspecifikt ligg
   ordbogsfilerne. Linux: `hunspell hunspell-da`. Windows CI: MSYS2
   (`mingw-w64-x86_64-hunspell`) og `da_DK.aff/.dic` fra LibreOffice med `DICPATH`.
 
+### Grammatikregler (ret teksten)
+- Reglerne ligger i `ordmotor/grammatik/dansk/` med et modul for hver slags fejl.
+  `dansk/__init__.py` beskriver, hvordan en ny regel tilføjes.
+- **Prøv altid en regel på mange rigtige sætninger**, også projektets egne tekster (README).
+  Det er falske alarmer, der gør skade: "Hvis jeg ikke kommer" blev engang "rettet" til
+  "Hvis jeg kommer ikke". Læg sætningerne i `tests/ordmotor/grammatik/korpus_da.tsv`.
+- Udsagnsordslisten har sjældne former, der ligner navneord ("bussen", "klokken"). Brug
+  `is_finite()` fra `helpers.py`, som også spørger ordklasselisten.
+
 ### D-Bus og AT-SPI (læs under musen)
 - Moduler med `dbus_fast.service.ServiceInterface` må **ikke** have
   `from __future__ import annotations`. dbus-fast læser D-Bus-typerne (`"s"`) fra
