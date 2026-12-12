@@ -27,6 +27,7 @@ from PySide6.QtWidgets import (
 )
 
 from laesmed.config import Config
+from laesmed.i18n import tr
 from laesmed.models.catalog import Kind, ModelInfo, of_kind, size_text
 from laesmed.models.store import ModelStore
 from laesmed.ui.colors import hint_color, hint_style
@@ -34,13 +35,13 @@ from laesmed.ui.colors import hint_color, hint_style
 log = logging.getLogger(__name__)
 
 SECTION_TITLES = {
-    Kind.VOICE: ("Stemme", "Bruges til at læse tekst op."),
+    Kind.VOICE: (tr("Stemme"), tr("Bruges til at læse tekst op.")),
     Kind.SPEECH: (
-        "Talegenkendelse",
-        "Bruges til diktering. Vælg én – eller flere at skifte mellem.",
+        tr("Talegenkendelse"),
+        tr("Bruges til diktering. Vælg én – eller flere at skifte mellem."),
     ),
 }
-NETWORK_HELP = "Tjek at computeren har forbindelse til internettet, og prøv igen."
+NETWORK_HELP = tr("Tjek at computeren har forbindelse til internettet, og prøv igen.")
 
 
 class _Downloader(QObject):
@@ -81,7 +82,7 @@ class _ModelRow(QFrame):
         title = QLabel(
             f"<b>{model.title}</b>  <span style='color: {hint_color()}'>"
             f"{size_text(model.size_mb)}</span>"
-            + ("  <i>(anbefalet)</i>" if model.recommended else "")
+            + (tr("  <i>(anbefalet)</i>") if model.recommended else "")
         )
         desc = QLabel(model.description)
         desc.setWordWrap(True)
@@ -159,16 +160,16 @@ class ModelManagerDialog(QDialog):
         self._cfg = cfg
         self._on_changed = on_changed or (lambda: None)
         self._pending: list[ModelInfo] = []
-        self.setWindowTitle("LæsMed – sprogmodeller")
+        self.setWindowTitle(tr("LæsMed – sprogmodeller"))
         layout = QVBoxLayout(self)
         intro = QLabel(
-            "Hent flere sprogmodeller, eller slet dem, der ikke bruges, for at spare plads."
+            tr("Hent flere sprogmodeller, eller slet dem, der ikke bruges, for at spare plads.")
         )
         intro.setWordWrap(True)
         layout.addWidget(intro)
         self.list = _ModelList(choose=False)
         layout.addWidget(self.list, 1)
-        close = QPushButton("Luk")
+        close = QPushButton(tr("Luk"))
         close.clicked.connect(self.accept)
         row = QHBoxLayout()
         row.addStretch()
@@ -197,16 +198,20 @@ class ModelManagerDialog(QDialog):
         assert row.button is not None
         model = row.model
         if model in self._pending:
-            row.status.setText("Venter …")
+            row.status.setText(tr("Venter …"))
             row.button.setEnabled(False)
         elif self._store.is_installed(model):
-            row.status.setText("✓ Hentet" + ("  (bruges nu)" if self._in_use(model) else ""))
-            row.button.setText("Slet")
+            row.status.setText(
+                tr("✓ Hentet") + (tr("  (bruges nu)") if self._in_use(model) else "")
+            )
+            row.button.setText(tr("Slet"))
             row.button.setEnabled(not self._in_use(model))
-            row.button.setToolTip("Bruges nu – vælg en anden først" if self._in_use(model) else "")
+            row.button.setToolTip(
+                tr("Bruges nu – vælg en anden først") if self._in_use(model) else ""
+            )
         else:
             row.status.setText("")
-            row.button.setText("Hent")
+            row.button.setText(tr("Hent"))
             row.button.setEnabled(True)
             row.button.setToolTip("")
 
@@ -214,7 +219,11 @@ class ModelManagerDialog(QDialog):
         model = row.model
         if self._store.is_installed(model):
             answer = QMessageBox.question(
-                self, "Slet?", f"Vil du slette {model.title} ({size_text(model.size_mb)})?"
+                self,
+                tr("Slet?"),
+                tr("Vil du slette {name} ({size})?").format(
+                    name=model.title, size=size_text(model.size_mb)
+                ),
             )
             if answer == QMessageBox.StandardButton.Yes:
                 try:
@@ -237,7 +246,7 @@ class ModelManagerDialog(QDialog):
         row = self.list.rows[model_id]
         row.bar.setVisible(True)
         row.bar.setValue(int(fraction * 100))
-        row.status.setText("Henter …")
+        row.status.setText(tr("Henter …"))
 
     def _on_finished(self, model_id: str, error: str) -> None:
         row = self.list.rows[model_id]
@@ -245,7 +254,10 @@ class ModelManagerDialog(QDialog):
         self._pending = [m for m in self._pending if m.id != model_id]
         if error:
             QMessageBox.warning(
-                self, "Kunne ikke hente", f"{row.model.title} kunne ikke hentes.\n\n{NETWORK_HELP}"
+                self,
+                tr("Kunne ikke hente"),
+                tr("{name} kunne ikke hentes.").format(name=row.model.title)
+                + f"\n\n{NETWORK_HELP}",
             )
         self._refresh(row)
         self._on_changed()
@@ -257,7 +269,7 @@ class ModelManagerDialog(QDialog):
     def accept(self) -> None:  # noqa: D102
         if self._downloader.busy:
             QMessageBox.information(
-                self, "Henter stadig", "Vent til hentningen er færdig, før du lukker."
+                self, tr("Henter stadig"), tr("Vent til hentningen er færdig, før du lukker.")
             )
             return
         super().accept()

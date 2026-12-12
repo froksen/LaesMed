@@ -9,6 +9,7 @@ from __future__ import annotations
 
 from collections.abc import Iterator
 
+from laesmed.i18n import tr
 from laesmed.ordmotor.grammatik import Correction, Rule, Text
 from laesmed.ordmotor.grammatik import wordclasses as wc
 from laesmed.ordmotor.grammatik.tokens import Token
@@ -1306,11 +1307,11 @@ RULES: list[Rule] = [
 
 # De slags fejl, eleven kan slå til og fra i vinduet: {nøgle: (navn, regler)}
 CATEGORIES: dict[str, tuple[str, tuple[str, ...]]] = {
-    "nutids-r": ("Nutids-r", ("nutids-r", "manglende-nutids-r", "nutid-efter-og")),
-    "småord": ("Små ord", ("at-og", "de-dem", "indbyrdes-hinanden")),
-    "ordstilling": ("Ordstilling", ("ikke-stilling", "verb-anden")),
+    "nutids-r": (tr("Nutids-r"), ("nutids-r", "manglende-nutids-r", "nutid-efter-og")),
+    "småord": (tr("Små ord"), ("at-og", "de-dem", "indbyrdes-hinanden")),
+    "ordstilling": (tr("Ordstilling"), ("ikke-stilling", "verb-anden")),
     "komma": (
-        "Komma",
+        tr("Komma"),
         (
             "komma-men",
             "komma-ledsætning",
@@ -1323,10 +1324,10 @@ CATEGORIES: dict[str, tuple[str, tuple[str, ...]]] = {
             "startkomma",
         ),
     ),
-    "stort-bogstav": ("Stort bogstav", ("stort-bogstav",)),
-    "dobbelt-ord": ("Ord to gange", ("dobbelt-ord",)),
-    "mellemrum": ("Mellemrum", ("mellemrum",)),
-    "forvekslinger": ("Forvekslinger", ("ligge-lægge", "hjem-hjemme", "ene-ende")),
+    "stort-bogstav": (tr("Stort bogstav"), ("stort-bogstav",)),
+    "dobbelt-ord": (tr("Ord to gange"), ("dobbelt-ord",)),
+    "mellemrum": (tr("Mellemrum"), ("mellemrum",)),
+    "forvekslinger": (tr("Forvekslinger"), ("ligge-lægge", "hjem-hjemme", "ene-ende")),
 }
 # Nye slags fejl er slået fra, til eleven vælger dem i vinduet
 OFF_BY_DEFAULT = frozenset(["forvekslinger"])

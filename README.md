@@ -461,6 +461,19 @@ powershell -File packaging\windows\build-installer.ps1 -NoTools   # uden Tessera
 powershell -File packaging\windows\build-msix.ps1                 # MSIX til Microsoft Store
 ```
 
+**Oversæt brugerfladen:** LæsMed er på dansk, men kan oversættes til andre sprog. Al tekst
+i brugerfladen står i koden som `tr("…")`. Brugerfladen følger computerens sprog, og tekster,
+der ikke er oversat, vises på dansk.
+
+```bash
+uv run python scripts/oversaettelser.py opdater en   # find teksterne (en = engelsk, de = tysk …)
+uv run pyside6-linguist src/laesmed/oversaettelser/laesmed_en.ts   # oversæt dem
+uv run python scripts/oversaettelser.py byg          # lav filen, som LæsMed læser (.qm)
+LAESMED_UI_SPROG=en uv run laesmed start             # prøv den
+```
+
+Beskeder, der læses op, er ikke med. De siges af stemmen for det sprog, der er valgt med flaget.
+
 **Skærmbillederne og demoen** i README laves med LæsMeds rigtige vinduer, uden at de
 vises på skærmen. Kør scriptet igen, når brugerfladen ændres:
 

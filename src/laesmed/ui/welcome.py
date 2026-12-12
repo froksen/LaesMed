@@ -45,6 +45,7 @@ from laesmed.config import (
     Config,
     save_config,
 )
+from laesmed.i18n import tr
 from laesmed.models.catalog import CATALOG, Kind, ModelInfo, of_kind, size_text
 from laesmed.models.store import ModelStore
 from laesmed.platform.base import Autostart
@@ -81,9 +82,9 @@ log = logging.getLogger(__name__)
 
 # Valgene på siden om brug: (brug, overskrift, kort tekst, animation)
 USAGE_CHOICES = (
-    (USAGE_READ, "Læse op", "LæsMed læser\ntekst op for dig.", ReadAloudScene),
-    (USAGE_DICTATION, "Diktere", "Du taler.\nLæsMed skriver.", DictateScene),
-    (USAGE_ALL, "Begge dele", "Det hele.\nOgså ordforslag.", BothScene),
+    (USAGE_READ, tr("Læse op"), tr("LæsMed læser\ntekst op for dig."), ReadAloudScene),
+    (USAGE_DICTATION, tr("Diktere"), tr("Du taler.\nLæsMed skriver."), DictateScene),
+    (USAGE_ALL, tr("Begge dele"), tr("Det hele.\nOgså ordforslag."), BothScene),
 )
 (
     PAGE_WELCOME,
@@ -119,7 +120,7 @@ class FirstRunDialog(QDialog):
         self._done_mb = 0
         self._installed: set[str] = set()
         self.list: _ModelList | None = None
-        self.setWindowTitle("Velkommen til LæsMed")
+        self.setWindowTitle(tr("Velkommen til LæsMed"))
         use_surface(self)  # én baggrund bag kort og animationer
         font = self.font()  # lidt større tekst i hele guiden
         font.setPointSizeF(font.pointSizeF() * 1.15)
@@ -139,13 +140,13 @@ class FirstRunDialog(QDialog):
         ):
             self.pages.addWidget(build())
 
-        self.back_button = QPushButton("Tilbage")
+        self.back_button = QPushButton(tr("Tilbage"))
         self.back_button.clicked.connect(self._back)
-        self.next_button = QPushButton("Næste")
+        self.next_button = QPushButton(tr("Næste"))
         self.next_button.clicked.connect(self._next)
-        self.start_button = QPushButton("Hent og start")
+        self.start_button = QPushButton(tr("Hent og start"))
         self.start_button.clicked.connect(self._start)
-        self.quit_button = QPushButton("Afslut")
+        self.quit_button = QPushButton(tr("Afslut"))
         self.quit_button.clicked.connect(self.reject)
         for button in (self.back_button, self.next_button, self.start_button):
             button.setMinimumSize(110, 36)
@@ -171,11 +172,11 @@ class FirstRunDialog(QDialog):
     def _build_welcome_page(self) -> QWidget:
         self.welcome_scene = WelcomeScene()
         return choice_page(
-            "Velkommen til LæsMed",
-            "LæsMed kan læse op for dig\nog skrive det, du siger.",
+            tr("Velkommen til LæsMed"),
+            tr("LæsMed kan læse op for dig\nog skrive det, du siger."),
             self.welcome_scene,
-            big_label("Nu skal du vælge et par ting.\nDet tager kun et minut.", 1.1),
-            note="Du kan altid ændre det senere.",
+            big_label(tr("Nu skal du vælge et par ting.\nDet tager kun et minut."), 1.1),
+            note=tr("Du kan altid ændre det senere."),
         )
 
     def _build_usage_page(self) -> QWidget:
@@ -189,7 +190,9 @@ class FirstRunDialog(QDialog):
         current = self._cfg.usage if self._cfg.welcome_done else USAGE_ALL
         self.usage_buttons.get(current, self.usage_buttons[USAGE_ALL]).setChecked(True)
         self.usage_group.buttonToggled.connect(lambda *_: self._update_dots())
-        return choice_page("Hvad skal LæsMed hjælpe med?", "Klik på det, du vil have.", cards)
+        return choice_page(
+            tr("Hvad skal LæsMed hjælpe med?"), tr("Klik på det, du vil have."), cards
+        )
 
     @property
     def usage(self) -> str:
@@ -206,38 +209,38 @@ class FirstRunDialog(QDialog):
         self.speed.setPageStep(10)
         self.speed.setValue(round(self._cfg.speed * 100))
         self.speed.setMinimumWidth(240)
-        self.speed.setAccessibleName("Tempo")
+        self.speed.setAccessibleName(tr("Tempo"))
         self.speed.valueChanged.connect(lambda v: self.speed_scene.set_speed(v / 100))
         self.speed_scene.set_speed(self.speed.value() / 100)
         slider = QWidget()
         row = QHBoxLayout(slider)
         row.setContentsMargins(0, 0, 0, 0)
-        row.addWidget(big_label("Langsomt", 1.1, bold=True))
+        row.addWidget(big_label(tr("Langsomt"), 1.1, bold=True))
         row.addWidget(self.speed, 1)
-        row.addWidget(big_label("Hurtigt", 1.1, bold=True))
+        row.addWidget(big_label(tr("Hurtigt"), 1.1, bold=True))
         return choice_page(
-            "Hvor hurtigt skal LæsMed læse?",
-            "Træk i knappen, og se ordene.",
+            tr("Hvor hurtigt skal LæsMed læse?"),
+            tr("Træk i knappen, og se ordene."),
             self.speed_scene,
             slider,
         )
 
     def _build_select_page(self) -> QWidget:
         self.select_scene = SelectScene()
-        self.read_on_select = YesNo(self._cfg.read_on_select, "læs op, når der markeres")
+        self.read_on_select = YesNo(self._cfg.read_on_select, tr("læs op, når der markeres"))
         return choice_page(
-            "Læse op, når du markerer tekst?",
-            "Markér tekst med musen.\nSå læser LæsMed den op.",
+            tr("Læse op, når du markerer tekst?"),
+            tr("Markér tekst med musen.\nSå læser LæsMed den op."),
             self.select_scene,
             self.read_on_select,
         )
 
     def _build_word_page(self) -> QWidget:
         self.word_scene = WordScene()
-        self.read_word = YesNo(self._cfg.read_word_on_space, "læs ordet ved mellemrum")
+        self.read_word = YesNo(self._cfg.read_word_on_space, tr("læs ordet ved mellemrum"))
         return choice_page(
-            "Læse ordet op, når du skriver?",
-            "Skriv et ord, og tryk på mellemrum.\nSå hører du ordet.",
+            tr("Læse ordet op, når du skriver?"),
+            tr("Skriv et ord, og tryk på mellemrum.\nSå hører du ordet."),
             self.word_scene,
             self.read_word,
             note=KEYBOARD_PRIVACY_NOTE,
@@ -245,10 +248,12 @@ class FirstRunDialog(QDialog):
 
     def _build_sentence_page(self) -> QWidget:
         self.sentence_scene = SentenceScene()
-        self.read_sentence = YesNo(self._cfg.read_sentence_on_period, "læs sætningen ved punktum")
+        self.read_sentence = YesNo(
+            self._cfg.read_sentence_on_period, tr("læs sætningen ved punktum")
+        )
         return choice_page(
-            "Læse sætningen op, når du skriver?",
-            "Skriv en sætning, og sæt punktum.\nSå hører du hele sætningen.",
+            tr("Læse sætningen op, når du skriver?"),
+            tr("Skriv en sætning, og sæt punktum.\nSå hører du hele sætningen."),
             self.sentence_scene,
             self.read_sentence,
             note=KEYBOARD_PRIVACY_NOTE,
@@ -256,10 +261,10 @@ class FirstRunDialog(QDialog):
 
     def _build_autostart_page(self) -> QWidget:
         self.autostart_scene = AutostartScene()
-        self.autostart = YesNo(self._autostart is not None, "start LæsMed af sig selv")
+        self.autostart = YesNo(self._autostart is not None, tr("start LæsMed af sig selv"))
         return choice_page(
-            "Skal LæsMed starte af sig selv?",
-            "Når du logger ind på computeren,\ner LæsMed klar med det samme.",
+            tr("Skal LæsMed starte af sig selv?"),
+            tr("Når du logger ind på computeren,\ner LæsMed klar med det samme."),
             self.autostart_scene,
             self.autostart,
         )
@@ -269,16 +274,16 @@ class FirstRunDialog(QDialog):
         tray = self._cfg.view == VIEW_TRAY
         self.done_scene = SettingsMenuScene(tray=tray)
         where = (
-            "Højreklik på LæsMed-ikonet ved uret,\nog vælg Indstillinger."
+            tr("Højreklik på LæsMed-ikonet ved uret,\nog vælg Indstillinger.")
             if tray
-            else "Klik på ⋯ i knaplinjen,\nog vælg Indstillinger."
+            else tr("Klik på ⋯ i knaplinjen,\nog vælg Indstillinger.")
         )
         return choice_page(
-            "Nu er LæsMed klar",
-            "Der er flere indstillinger.\nFx vis teksten, læs under musen og ordforslag.",
+            tr("Nu er LæsMed klar"),
+            tr("Der er flere indstillinger.\nFx vis teksten, læs under musen og ordforslag."),
             self.done_scene,
             big_label(where, 1.15, bold=True),
-            note="Du kan altid ændre det, du har valgt her.",
+            note=tr("Du kan altid ændre det, du har valgt her."),
         )
 
     # -- hvilke sider, og i hvilken rækkefølge -------------------------------------
@@ -364,7 +369,7 @@ class FirstRunDialog(QDialog):
             row.check.setChecked(wanted)
             if installed:
                 row.check.setEnabled(False)
-                row.status.setText("✓ Hentet")
+                row.status.setText(tr("✓ Hentet"))
             row.check.toggled.connect(self._update_summary)
         # Er der kun én stemme og skal den bruges, kan den ikke fravælges
         voices = of_kind(Kind.VOICE, FIRST_RUN_LANGUAGES)
@@ -374,15 +379,15 @@ class FirstRunDialog(QDialog):
             only.check.setChecked(True)
             only.check.setEnabled(False)
             if not only.status.text():
-                only.status.setText("Påkrævet")
+                only.status.setText(tr("Påkrævet"))
         if self._models_only:
-            intro = (
+            intro = tr(
                 "<h2>Der mangler sprogmodeller</h2>"
                 "Det, du har valgt i indstillingerne, kræver sprogmodeller, som ikke er "
                 "hentet.<br>De hentes <b>én gang</b> og virker derefter uden internet."
             )
         else:
-            intro = (
+            intro = tr(
                 "<h2>Sprogmodeller</h2>"
                 "LæsMed henter kun det, du har valgt. Det hentes <b>én gang</b> og "
                 "virker derefter uden internet.<br>Flere kan altid hentes senere under "
@@ -409,20 +414,24 @@ class FirstRunDialog(QDialog):
         has_voice = any(m.kind is Kind.VOICE for m in chosen)
         has_speech = any(m.kind is Kind.SPEECH for m in chosen)
         if cfg.needs_voice and not has_voice:
-            problem = "Vælg mindst én stemme."
+            problem = tr("Vælg mindst én stemme.")
         elif cfg.usage == USAGE_DICTATION and not has_speech:
-            problem = "Vælg mindst én talegenkendelse."
+            problem = tr("Vælg mindst én talegenkendelse.")
         else:
             problem = ""
         self.start_button.setEnabled(not problem and not self._downloader.busy)
         if problem:
             self.summary.setText(problem)
         elif missing:
-            self.summary.setText(f"Der skal hentes {size_text(sum(m.size_mb for m in missing))}.")
-            self.start_button.setText("Hent og start" if self._models_only else "Hent")
+            self.summary.setText(
+                tr("Der skal hentes {size}.").format(
+                    size=size_text(sum(m.size_mb for m in missing))
+                )
+            )
+            self.start_button.setText(tr("Hent og start") if self._models_only else tr("Hent"))
         else:
-            self.summary.setText("Alt er hentet.")
-            self.start_button.setText("Start" if self._models_only else "Næste")
+            self.summary.setText(tr("Alt er hentet."))
+            self.start_button.setText(tr("Start") if self._models_only else tr("Næste"))
 
     # -- sider og knapper ---------------------------------------------------------
     def _show_page(self, index: int) -> None:
@@ -436,10 +445,10 @@ class FirstRunDialog(QDialog):
         self.back_button.setVisible(order.index(index) > 0 and not done)
         self.quit_button.setVisible(not done)
         self.next_button.setVisible(not last)
-        self.next_button.setText("Kom i gang" if index == PAGE_WELCOME else "Næste")
+        self.next_button.setText(tr("Kom i gang") if index == PAGE_WELCOME else tr("Næste"))
         self.start_button.setVisible(last)
         if done:
-            self.start_button.setText("Start LæsMed")
+            self.start_button.setText(tr("Start LæsMed"))
             self.start_button.setEnabled(True)
         (self.start_button if last else self.next_button).setDefault(True)
         self._update_dots()
@@ -481,24 +490,27 @@ class FirstRunDialog(QDialog):
         row = self.list.rows[model_id]
         row.bar.setVisible(True)
         row.bar.setValue(int(fraction * 100))
-        row.status.setText("Henter …")
+        row.status.setText(tr("Henter …"))
         done = self._done_mb + fraction * model.size_mb
         self.overall.setValue(int(100 * done / max(1, self._total_mb)))
-        self.summary.setText(f"Henter {model.title} …")
+        self.summary.setText(tr("Henter {name} …").format(name=model.title))
 
     def _on_finished(self, model_id: str, error: str) -> None:
         assert self.list is not None
         row = self.list.rows[model_id]
         if error:
-            row.status.setText("Fejl")
+            row.status.setText(tr("Fejl"))
             QMessageBox.warning(
-                self, "Kunne ikke hente", f"{row.model.title} kunne ikke hentes.\n\n{NETWORK_HELP}"
+                self,
+                tr("Kunne ikke hente"),
+                tr("{name} kunne ikke hentes.").format(name=row.model.title)
+                + f"\n\n{NETWORK_HELP}",
             )
             self.start_button.setEnabled(True)
-            self.start_button.setText("Prøv igen")
+            self.start_button.setText(tr("Prøv igen"))
             self.back_button.setEnabled(True)
             return
-        row.status.setText("✓ Hentet")
+        row.status.setText(tr("✓ Hentet"))
         row.bar.setVisible(False)
         self._installed.add(model_id)
         self._done_mb += row.model.size_mb
@@ -557,8 +569,8 @@ class FirstRunDialog(QDialog):
         if self._downloader.busy:
             answer = QMessageBox.question(
                 self,
-                "Afslut?",
-                "Der hentes stadig. Vil du afslutte? Hentningen fortsætter næste gang.",
+                tr("Afslut?"),
+                tr("Der hentes stadig. Vil du afslutte? Hentningen fortsætter næste gang."),
             )
             if answer != QMessageBox.StandardButton.Yes:
                 return

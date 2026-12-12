@@ -28,6 +28,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from laesmed.i18n import tr
 from laesmed.ui.colors import hint_style
 
 YES_COLOR = "#2f855a"  # grøn
@@ -228,11 +229,11 @@ class YesNo(CardRow):
     def __init__(self, checked: bool, name: str, compact: bool = False) -> None:
         mark = 30 if compact else 48
         scale = 1.1 if compact else 1.35
-        self.yes = Card("Ja", top=Mark(True, mark), title_scale=scale, compact=compact)
-        self.no = Card("Nej", top=Mark(False, mark), title_scale=scale, compact=compact)
+        self.yes = Card(tr("Ja"), top=Mark(True, mark), title_scale=scale, compact=compact)
+        self.no = Card(tr("Nej"), top=Mark(False, mark), title_scale=scale, compact=compact)
         super().__init__([self.yes, self.no], spacing=10 if compact else 16)
-        self.yes.setAccessibleName(f"Ja: {name}")
-        self.no.setAccessibleName(f"Nej: {name}")
+        self.yes.setAccessibleName(tr("Ja: {name}").format(name=name))
+        self.no.setAccessibleName(tr("Nej: {name}").format(name=name))
         for card in self.cards:
             card.setMinimumWidth(80 if compact else 150)
         self.toggled = self.yes.toggled  # som QCheckBox.toggled
@@ -309,7 +310,9 @@ class StepDots(QWidget):
 
     def set_step(self, current: int, count: int) -> None:
         self.current, self.count = current, count
-        self.setAccessibleName(f"Trin {current + 1} af {count}")
+        self.setAccessibleName(
+            tr("Trin {number} af {count}").format(number=current + 1, count=count)
+        )
         self.update()
 
     def paintEvent(self, _event) -> None:  # noqa: ANN001, D102

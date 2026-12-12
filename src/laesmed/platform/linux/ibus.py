@@ -14,6 +14,7 @@ import subprocess
 import threading
 from importlib.resources import as_file, files
 
+from laesmed.i18n import tr
 from laesmed.platform.base import SetupCheck
 from laesmed.platform.linux.selection import _die_with_parent, _session_type
 
@@ -135,40 +136,45 @@ def _current_engine() -> str:
 class IBusSetup:
     """Tjekker, om IBus er sat op, så ordforslag og læs mens du skriver virker."""
 
-    intro = (
+    intro = tr(
         "Ordforslag og læs mens du skriver bruger <b>IBus</b>, som er Linux' "
         "system til indtastning. Det skal slås til én gang."
     )
-    settings_button = "Åbn tastaturindstillingerne"
+    settings_button = tr("Åbn tastaturindstillingerne")
 
     def checks(self) -> list[SetupCheck]:
         installed = _ibus_installed()
         result = [
             SetupCheck(
-                "IBus er installeret",
+                tr("IBus er installeret"),
                 installed,
-                "Installér IBus: sudo dnf install ibus python3-gobject",
+                tr("Installér IBus: sudo dnf install ibus python3-gobject"),
             )
         ]
         if _is_kde_wayland():
             chosen = "ibus" in _kwin_input_method().lower()
             result.append(
                 SetupCheck(
-                    "IBus er valgt som virtuelt tastatur",
+                    tr("IBus er valgt som virtuelt tastatur"),
                     chosen,
-                    "Vælg »IBus Wayland« under Systemindstillinger → Tastatur → Virtuelt tastatur.",
+                    tr(
+                        "Vælg »IBus Wayland« under Systemindstillinger → "
+                        "Tastatur → Virtuelt tastatur."
+                    ),
                 )
             )
         running = installed and ibus_running()
         result.append(
-            SetupCheck("IBus kører", running, "IBus starter, når det er valgt som tastatur.")
+            SetupCheck(
+                tr("IBus kører"), running, tr("IBus starter, når det er valgt som tastatur.")
+            )
         )
         connected = running and _current_engine() == ENGINE_NAME
         result.append(
             SetupCheck(
-                "LæsMed er koblet på IBus",
+                tr("LæsMed er koblet på IBus"),
                 connected,
-                "Gem indstillingerne. LæsMed kobler sig på af sig selv efter nogle sekunder.",
+                tr("Gem indstillingerne. LæsMed kobler sig på af sig selv efter nogle sekunder."),
             )
         )
         return result
@@ -177,18 +183,21 @@ class IBusSetup:
         steps = []
         if not _ibus_installed():
             steps.append(
-                "Installér IBus. Skriv i en terminal: <b>sudo dnf install ibus python3-gobject</b>"
+                tr(
+                    "Installér IBus. Skriv i en terminal: "
+                    "<b>sudo dnf install ibus python3-gobject</b>"
+                )
             )
         if _is_kde_wayland():
             steps += [
-                "Klik på <b>Åbn tastaturindstillingerne</b> herunder.",
-                "Vælg <b>IBus Wayland</b> på listen, og klik på <b>Anvend</b>.",
+                tr("Klik på <b>Åbn tastaturindstillingerne</b> herunder."),
+                tr("Vælg <b>IBus Wayland</b> på listen, og klik på <b>Anvend</b>."),
             ]
         else:
-            steps.append("Vælg <b>IBus</b> som indtastningsmetode i systemets indstillinger.")
+            steps.append(tr("Vælg <b>IBus</b> som indtastningsmetode i systemets indstillinger."))
         steps += [
-            "Gem LæsMeds indstillinger, hvis du har ændret noget.",
-            "Klik på <b>Tjek igen</b>. Når alle punkter har et grønt flueben, er du klar.",
+            tr("Gem LæsMeds indstillinger, hvis du har ændret noget."),
+            tr("Klik på <b>Tjek igen</b>. Når alle punkter har et grønt flueben, er du klar."),
         ]
         return steps
 

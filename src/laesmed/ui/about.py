@@ -24,6 +24,7 @@ from PySide6.QtWidgets import (
 )
 
 from laesmed.config import Config
+from laesmed.i18n import tr
 from laesmed.ui.colors import hint_color
 from laesmed.ui.feedback import MENU_TITLE, feedback_menu
 
@@ -33,8 +34,8 @@ LICENSE_URL = "https://www.gnu.org/licenses/gpl-3.0.html"
 
 # (navn, rolle, GitHub-bruger)
 AUTHORS: list[tuple[str, str, str]] = [
-    ("Ole Frandsen", "hovedforfatter og vedligeholder", "froksen"),
-    ("qvisty", "bidragsyder: Windows-udgaven, læs ved markering og læs under musen", "qvisty"),
+    ("Ole Frandsen", tr("hovedforfatter og vedligeholder"), "froksen"),
+    ("qvisty", tr("bidragsyder: Windows-udgaven, læs ved markering og læs under musen"), "qvisty"),
 ]
 
 
@@ -49,169 +50,169 @@ class Project:
 # Grupperet efter hvad de gør. Licenserne er dem, projekterne selv oplyser.
 PROJECTS: list[tuple[str, list[Project]]] = [
     (
-        "Oplæsning",
+        tr("Oplæsning"),
         [
             Project(
                 "Piper",
-                "læser teksten op med en dansk eller engelsk stemme",
+                tr("læser teksten op med en dansk eller engelsk stemme"),
                 "GPL-3.0",
                 "https://github.com/OHF-Voice/piper1-gpl",
             ),
             Project(
                 "Stemmen da_DK-talesyntese",
-                "den danske stemme til Piper",
+                tr("den danske stemme til Piper"),
                 "CC0, træningsdata",
                 "https://huggingface.co/rhasspy/piper-voices",
             ),
             Project(
                 "Stemmen en_GB-alba",
-                "den engelske (britiske) stemme til Piper",
+                tr("den engelske (britiske) stemme til Piper"),
                 "CC BY 4.0, træningsdata",
                 "https://huggingface.co/rhasspy/piper-voices",
             ),
             Project(
                 "eSpeak NG",
-                "udtale af ordene til Piper",
+                tr("udtale af ordene til Piper"),
                 "GPL-3.0",
                 "https://github.com/espeak-ng/espeak-ng",
             ),
             Project(
                 "ONNX Runtime",
-                "kører stemmen på computeren",
+                tr("kører stemmen på computeren"),
                 "MIT",
                 "https://onnxruntime.ai",
             ),
         ],
     ),
     (
-        "Diktering",
+        tr("Diktering"),
         [
             Project(
                 "Whisper",
-                "talegenkendelse fra OpenAI",
+                tr("talegenkendelse fra OpenAI"),
                 "MIT",
                 "https://github.com/openai/whisper",
             ),
             Project(
-                "Danske Whisper-modeller",
-                "lucasw89, q-henric og CoRal (røst) har gjort Whisper bedre til dansk",
+                tr("Danske Whisper-modeller"),
+                tr("lucasw89, q-henric og CoRal (røst) har gjort Whisper bedre til dansk"),
                 "MIT / OpenRAIL",
                 "https://huggingface.co/lucasw89/whisper-small-danish-ct2-int8",
             ),
             Project(
                 "faster-whisper",
-                "kører Whisper hurtigt på computeren",
+                tr("kører Whisper hurtigt på computeren"),
                 "MIT",
                 "https://github.com/SYSTRAN/faster-whisper",
             ),
             Project(
                 "CTranslate2",
-                "regnemotoren bag faster-whisper",
+                tr("regnemotoren bag faster-whisper"),
                 "MIT",
                 "https://github.com/OpenNMT/CTranslate2",
             ),
             Project(
                 "PyAV og FFmpeg",
-                "læser lyd",
+                tr("læser lyd"),
                 "BSD-3-Clause / LGPL-2.1",
                 "https://github.com/PyAV-Org/PyAV",
             ),
             Project(
                 "Hugging Face Hub",
-                "henter sprogmodellerne",
+                tr("henter sprogmodellerne"),
                 "Apache-2.0",
                 "https://github.com/huggingface/huggingface_hub",
             ),
         ],
     ),
     (
-        "Ordforslag",
+        tr("Ordforslag"),
         [
             Project(
-                "Den danske ordbog fra Stavekontrolden.dk",
-                "de rigtige danske ord, og udsagnsordenes former til Ret teksten",
+                tr("Den danske ordbog fra Stavekontrolden.dk"),
+                tr("de rigtige danske ord, og udsagnsordenes former til Ret teksten"),
                 "GPL-2.0+ / LGPL-2.1+ / MPL-1.1",
                 "https://stavekontrolden.dk",
             ),
             Project(
-                "Den britiske engelske ordbog fra LibreOffice",
-                "de rigtige engelske ord (britisk stavning)",
+                tr("Den britiske engelske ordbog fra LibreOffice"),
+                tr("de rigtige engelske ord (britisk stavning)"),
                 "LGPL",
                 "https://github.com/LibreOffice/dictionaries",
             ),
             Project(
                 "Hunspell",
-                "fandt de rigtige ord til ordlisten, fx navne som København",
+                tr("fandt de rigtige ord til ordlisten, fx navne som København"),
                 "GPL-2.0+ / LGPL-2.1+ / MPL-1.1",
                 "https://hunspell.github.io",
             ),
             Project(
                 "wordfreq",
-                "hvor ofte ordene bruges",
+                tr("hvor ofte ordene bruges"),
                 "Apache-2.0, data CC-BY-SA-4.0",
                 "https://github.com/rspeer/wordfreq",
             ),
             Project(
                 "RapidFuzz",
-                "finder ord, der ligner det skrevne",
+                tr("finder ord, der ligner det skrevne"),
                 "MIT",
                 "https://github.com/rapidfuzz/RapidFuzz",
             ),
         ],
     ),
     (
-        "Ret teksten",
+        tr("Ret teksten"),
         [
             Project(
                 "Wiktionary (via kaikki.org)",
-                "ordklasser: hvilke ord der er navneord, udsagnsord og tillægsord",
+                tr("ordklasser: hvilke ord der er navneord, udsagnsord og tillægsord"),
                 "CC-BY-SA-4.0",
                 "https://kaikki.org",
             ),
         ],
     ),
     (
-        "Læs fra skærmen og søgbare PDF'er",
+        tr("Læs fra skærmen og søgbare PDF'er"),
         [
             Project(
                 "Tesseract",
-                "genkender tekst i billeder",
+                tr("genkender tekst i billeder"),
                 "Apache-2.0",
                 "https://github.com/tesseract-ocr/tesseract",
             ),
             Project(
                 "PDFium og pypdfium2",
-                "læser og samler PDF'er",
+                tr("læser og samler PDF'er"),
                 "Apache-2.0 / BSD-3-Clause",
                 "https://github.com/pypdfium2-team/pypdfium2",
             ),
         ],
     ),
     (
-        "Fundamentet",
+        tr("Fundamentet"),
         [
             Project(
                 "Python",
-                "programmeringssproget, LæsMed er skrevet i",
+                tr("programmeringssproget, LæsMed er skrevet i"),
                 "PSF-2.0",
                 "https://www.python.org",
             ),
             Project(
                 "Qt og Qt for Python (PySide6)",
-                "vinduer, knapper og menuer",
+                tr("vinduer, knapper og menuer"),
                 "LGPL-3.0",
                 "https://www.qt.io/qt-for-python",
             ),
-            Project("NumPy", "regner med lyd", "BSD-3-Clause", "https://numpy.org"),
+            Project("NumPy", tr("regner med lyd"), "BSD-3-Clause", "https://numpy.org"),
             Project(
                 "sounddevice og PortAudio",
-                "afspiller og optager lyd",
+                tr("afspiller og optager lyd"),
                 "MIT",
                 "https://github.com/spatialaudio/python-sounddevice",
             ),
             Project(
                 "platformdirs",
-                "finder mapperne til indstillinger og modeller",
+                tr("finder mapperne til indstillinger og modeller"),
                 "MIT",
                 "https://github.com/tox-dev/platformdirs",
             ),
@@ -222,30 +223,30 @@ PROJECTS: list[tuple[str, list[Project]]] = [
         [
             Project(
                 "dbus-fast",
-                "taler med skrivebordet (genveje, skærmbilleder, IBus)",
+                tr("taler med skrivebordet (genveje, skærmbilleder, IBus)"),
                 "MIT",
                 "https://github.com/Bluetooth-Devices/dbus-fast",
             ),
             Project(
                 "IBus, AT-SPI og xdg-desktop-portal",
-                "ordforslag, markeret tekst og genveje på Linux",
+                tr("ordforslag, markeret tekst og genveje på Linux"),
                 "LGPL-2.1+",
                 "https://github.com/ibus/ibus",
             ),
         ],
     ),
     (
-        "Windows-pakken",
+        tr("Windows-pakken"),
         [
             Project(
                 "PyInstaller",
-                "pakker LæsMed, så Python ikke skal installeres",
+                tr("pakker LæsMed, så Python ikke skal installeres"),
                 "GPL-2.0 med undtagelse",
                 "https://pyinstaller.org",
             ),
             Project(
                 "MSYS2",
-                "Tesseract til Windows",
+                tr("Tesseract til Windows"),
                 "BSD-3-Clause",
                 "https://www.msys2.org",
             ),
@@ -258,13 +259,13 @@ def app_version() -> str:
     try:
         return version("laesmed")
     except PackageNotFoundError:
-        return "ukendt"
+        return tr("ukendt")
 
 
 def credits_html() -> str:
     """Hele teksten i dialogen som HTML (links åbnes i browseren)."""
     e = html.escape
-    parts = ["<h3>Lavet af</h3><ul>"]
+    parts = [f"<h3>{tr('Lavet af')}</h3><ul>"]
     for name, role, user in AUTHORS:
         parts.append(
             f'<li><b>{e(name)}</b> (<a href="https://github.com/{e(user)}">@{e(user)}</a>):'
@@ -272,9 +273,11 @@ def credits_html() -> str:
         )
     parts.append("</ul>")
     parts.append(
-        "<h3>Tak til</h3>"
-        "<p>LæsMed bygger på disse frie og open source-projekter. Uden dem kunne LæsMed"
-        " ikke læse op, forstå tale eller foreslå ord. Æren er deres.</p>"
+        tr(
+            "<h3>Tak til</h3>"
+            "<p>LæsMed bygger på disse frie og open source-projekter. Uden dem kunne LæsMed"
+            " ikke læse op, forstå tale eller foreslå ord. Æren er deres.</p>"
+        )
     )
     for group, projects in PROJECTS:
         parts.append(f"<h4>{e(group)}</h4><ul>")
@@ -284,10 +287,13 @@ def credits_html() -> str:
                 f' <span style="color:{hint_color()}">({e(p.license)})</span></li>'
             )
         parts.append("</ul>")
+    license_link = f'<a href="{LICENSE_URL}">{LICENSE_NAME}</a>'
     parts.append(
-        "<h3>Licens</h3>"
-        f'<p>LæsMed er fri software under <a href="{LICENSE_URL}">{LICENSE_NAME}</a>.'
-        " Du må gerne bruge, dele og ændre det.</p>"
+        f"<h3>{tr('Licens')}</h3><p>"
+        + tr(
+            "LæsMed er fri software under {license}. Du må gerne bruge, dele og ændre det."
+        ).format(license=license_link)
+        + "</p>"
     )
     return "".join(parts)
 
@@ -300,7 +306,7 @@ class AboutDialog(QDialog):
         get_config: Callable[[], Config | None] = lambda: None,
     ) -> None:
         super().__init__(parent)
-        self.setWindowTitle("Om LæsMed")
+        self.setWindowTitle(tr("Om LæsMed"))
 
         layout = QVBoxLayout(self)
         head = QHBoxLayout()
@@ -310,7 +316,7 @@ class AboutDialog(QDialog):
             head.addWidget(picture, 0, Qt.AlignmentFlag.AlignTop)
         title = QLabel(
             f"<h2>LæsMed {html.escape(app_version())}</h2>"
-            "Dansk læse- og skrivehjælp<br>"
+            f"{tr('Dansk læse- og skrivehjælp')}<br>"
             f'<a href="{HOMEPAGE}">{HOMEPAGE.removeprefix("https://")}</a>'
         )
         title.setTextFormat(Qt.TextFormat.RichText)
@@ -325,7 +331,7 @@ class AboutDialog(QDialog):
         layout.addWidget(self.browser, 1)
 
         buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Close)
-        buttons.button(QDialogButtonBox.StandardButton.Close).setText("Luk")
+        buttons.button(QDialogButtonBox.StandardButton.Close).setText(tr("Luk"))
         self.feedback = QPushButton(f"{MENU_TITLE} …")
         self.feedback.setMenu(feedback_menu(self, get_config))
         buttons.addButton(self.feedback, QDialogButtonBox.ButtonRole.ActionRole)

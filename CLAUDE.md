@@ -101,6 +101,10 @@ ikke tænkes ind. En Mac-version kan komme senere. Alt styresystemspecifikt ligg
 - **Skærmbilleder på Windows:** med `QT_QPA_PLATFORM=offscreen` finder Qt ingen
   skrifttyper, og al tekst bliver til firkanter. Sæt `QT_QPA_FONTDIR=C:/Windows/Fonts`,
   eller lad være med at bruge offscreen (det gør `scripts/readme_billeder.py` ikke).
+- **Tekst i brugerfladen** skrives som `tr("fast tekst")` fra `laesmed.i18n`, aldrig som
+  f-streng: `tr("Side {done}").format(done=done)`. Kør
+  `uv run python scripts/oversaettelser.py opdater` bagefter (en test fejler ellers).
+  Brug ikke en oversat tekst som nøgle. Logbeskeder og tekst, der læses op, skal ikke i `tr()`.
 
 ### Hastighedsmålinger
 - **Mål med tekst, der ikke gentager sig.** Oplæst tale med den samme sætning flere gange

@@ -33,6 +33,7 @@ from PySide6.QtGui import (
 )
 from PySide6.QtWidgets import QFrame, QHBoxLayout, QLabel, QMenu, QToolButton, QWidget
 
+from laesmed.i18n import tr
 from laesmed.ui.shortcuts import shortcut_for
 
 log = logging.getLogger(__name__)
@@ -97,7 +98,7 @@ class _Grip(QWidget):
         super().__init__(parent)
         self.setFixedSize(16, ICON_SIZE + 8)
         self.setCursor(Qt.CursorShape.SizeAllCursor)
-        self.setToolTip("Træk her for at flytte knaplinjen")
+        self.setToolTip(tr("Træk her for at flytte knaplinjen"))
 
     def paintEvent(self, _event: QPaintEvent) -> None:  # noqa: N802
         p = QPainter(self)
@@ -193,14 +194,14 @@ class Toolbar(QWidget):
         # Sidst på linjen: menuen (indstillinger m.m.) og fold ind/ud
         self._tail: list[QToolButton] = []
         if menu is not None:
-            more = self._make_button("", "Mere: indstillinger, genveje og luk")
+            more = self._make_button("", tr("Mere: indstillinger, genveje og luk"))
             more.setIcon(_dots_icon(self.palette().buttonText().color()))
             more.setMenu(menu)
             more.setPopupMode(QToolButton.ToolButtonPopupMode.InstantPopup)
             more.setStyleSheet("QToolButton::menu-indicator { image: none; }")
             self._more = more
             self._tail.append(more)
-        self._fold = self._make_button("‹", "Fold knaplinjen ind")
+        self._fold = self._make_button("‹", tr("Fold knaplinjen ind"))
         self._fold.setFixedWidth(20)
         self._fold.clicked.connect(lambda: self.set_folded(not self._folded))
         self._tail.append(self._fold)
@@ -280,13 +281,13 @@ class Toolbar(QWidget):
             self._fold.setFixedWidth(ICON_SIZE + 30)
             self._fold.setText("›")
             self._fold.setIcon(self._app_icon)
-            self._fold.setToolTip("Vis LæsMeds knapper")
+            self._fold.setToolTip(tr("Vis LæsMeds knapper"))
         else:
             self._fold.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextOnly)
             self._fold.setFixedWidth(20)
             self._fold.setIcon(QIcon())
             self._fold.setText("‹")
-            self._fold.setToolTip("Fold knaplinjen ind")
+            self._fold.setToolTip(tr("Fold knaplinjen ind"))
         self._shrink()
         if self._placed:
             self._save_timer.start()

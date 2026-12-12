@@ -20,27 +20,28 @@ from PySide6.QtWidgets import (
 )
 
 from laesmed.config import USAGE_ALL, Config
+from laesmed.i18n import tr
 from laesmed.ui.colors import hint_color, hint_style
 
 # Rækkefølge og forklaring på genvejene (handling i config.toml → hvad den gør)
 GLOBAL_SHORTCUTS: list[tuple[str, str]] = [
-    ("laes", "Læs den markerede tekst op"),
-    ("stop", "Stop oplæsningen"),
-    ("dikter", "Diktér: start, og tryk igen, når du er færdig"),
-    ("skaerm", "Læs tekst fra skærmen"),
-    ("laes_ord", "Læs ordet under musen"),
-    ("laes_saetning", "Læs sætningen under musen"),
-    ("laes_herfra", "Læs fra musen og videre"),
+    ("laes", tr("Læs den markerede tekst op")),
+    ("stop", tr("Stop oplæsningen")),
+    ("dikter", tr("Diktér: start, og tryk igen, når du er færdig")),
+    ("skaerm", tr("Læs tekst fra skærmen")),
+    ("laes_ord", tr("Læs ordet under musen")),
+    ("laes_saetning", tr("Læs sætningen under musen")),
+    ("laes_herfra", tr("Læs fra musen og videre")),
 ]
 POINTER_ACTIONS = {"laes_ord", "laes_saetning", "laes_herfra"}
 
 # Mens der vises ordforslag (ens på Linux og Windows)
 SUGGESTION_KEYS: list[tuple[str, str]] = [
-    ("F1 – F5", "Tag forslag nr. 1–5"),
-    ("↓  ↑", "Gå mellem forslagene (ordet læses op)"),
-    ("Tab", "Tag det valgte forslag"),
-    ("Esc", "Skjul forslagene"),
-    ("Højreklik", "Hør et forslag uden at vælge det"),
+    ("F1 – F5", tr("Tag forslag nr. 1–5")),
+    ("↓  ↑", tr("Gå mellem forslagene (ordet læses op)")),
+    ("Tab", tr("Tag det valgte forslag")),
+    ("Esc", tr("Skjul forslagene")),
+    (tr("Højreklik"), tr("Hør et forslag uden at vælge det")),
 ]
 
 KEY_NAMES = {
@@ -51,7 +52,7 @@ KEY_NAMES = {
     "META": "Win" if sys.platform == "win32" else "Super",
     "SUPER": "Win" if sys.platform == "win32" else "Super",
     "WIN": "Win",
-    "SPACE": "Mellemrum",
+    "SPACE": tr("Mellemrum"),
     "ENTER": "Enter",
     "RETURN": "Enter",
     "ESC": "Esc",
@@ -84,8 +85,8 @@ def with_shortcut(text: str, hotkeys: dict[str, str] | None, action: str) -> str
 
 def change_help() -> str:
     if sys.platform == "win32":
-        return "Genvejene ændres under [genveje] i indstillingsfilen (config.toml)."
-    return "Genvejene ændres i Systemindstillinger → Tastaturgenveje → LæsMed."
+        return tr("Genvejene ændres under [genveje] i indstillingsfilen (config.toml).")
+    return tr("Genvejene ændres i Systemindstillinger → Tastaturgenveje → LæsMed.")
 
 
 def _key_label(text: str, active: bool = True) -> QLabel:
@@ -131,10 +132,10 @@ def _belongs_to_usage(cfg: Config, action: str) -> bool:
 class ShortcutsDialog(QDialog):
     def __init__(self, cfg: Config, parent=None) -> None:  # noqa: ANN001
         super().__init__(parent)
-        self.setWindowTitle("LæsMed – genveje")
+        self.setWindowTitle(tr("LæsMed – genveje"))
         layout = QVBoxLayout(self)
 
-        box = QGroupBox("Tastaturgenveje (virker i alle programmer)")
+        box = QGroupBox(tr("Tastaturgenveje (virker i alle programmer)"))
         col = QVBoxLayout(box)
         rows = []
         pointer_off = False
@@ -149,33 +150,33 @@ class ShortcutsDialog(QDialog):
             rows.append((key, text, active))
         col.addWidget(_grid(rows))
         if pointer_off:
-            note = QLabel("* Slå »Læs under musen med genveje« til i indstillingerne.")
+            note = QLabel(tr("* Slå »Læs under musen med genveje« til i indstillingerne."))
             note.setStyleSheet(hint_style())
             col.addWidget(note)
         layout.addWidget(box)
 
-        box = QGroupBox("Når der vises ordforslag")
+        box = QGroupBox(tr("Når der vises ordforslag"))
         col = QVBoxLayout(box)
         col.addWidget(_grid([(key, text, True) for key, text in SUGGESTION_KEYS]))
         box.setVisible(cfg.usage == USAGE_ALL)  # ordforslag hører kun til alle funktioner
         layout.addWidget(box)
 
-        box = QGroupBox("Med musen")
+        box = QGroupBox(tr("Med musen"))
         col = QVBoxLayout(box)
         mouse_rows = [
             (
-                "Klik på den blå knap",
-                "Læs den markerede tekst op (klik igen for at stoppe)",
+                tr("Klik på den blå knap"),
+                tr("Læs den markerede tekst op (klik igen for at stoppe)"),
                 True,
             ),
             (
-                "Dobbeltklik",
-                "Læs ordet op, når »Læs ved markering« er slået til",
+                tr("Dobbeltklik"),
+                tr("Læs ordet op, når »Læs ved markering« er slået til"),
                 cfg.read_on_select_active,
             ),
             (
-                "Trippelklik",
-                "Læs linjen op, når »Læs ved markering« er slået til",
+                tr("Trippelklik"),
+                tr("Læs linjen op, når »Læs ved markering« er slået til"),
                 cfg.read_on_select_active,
             ),
         ]
@@ -188,6 +189,6 @@ class ShortcutsDialog(QDialog):
         layout.addWidget(help_label)
 
         buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Close)
-        buttons.button(QDialogButtonBox.StandardButton.Close).setText("Luk")
+        buttons.button(QDialogButtonBox.StandardButton.Close).setText(tr("Luk"))
         buttons.rejected.connect(self.reject)
         layout.addWidget(buttons)

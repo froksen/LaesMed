@@ -9,6 +9,8 @@ from __future__ import annotations
 import enum
 from dataclasses import dataclass
 
+from laesmed.i18n import tr
+
 
 class Kind(enum.Enum):
     VOICE = "stemme"  # oplæsning (Piper)
@@ -32,8 +34,8 @@ CATALOG: list[ModelInfo] = [
     ModelInfo(
         "da_DK-talesyntese-medium",
         Kind.VOICE,
-        "Dansk stemme",
-        "Læser tekst op med en naturlig dansk stemme.",
+        tr("Dansk stemme"),
+        tr("Læser tekst op med en naturlig dansk stemme."),
         63,
         "da_DK-talesyntese-medium",
         recommended=True,
@@ -41,8 +43,8 @@ CATALOG: list[ModelInfo] = [
     ModelInfo(
         "en_GB-alba-medium",
         Kind.VOICE,
-        "Engelsk stemme",
-        "Læser engelsk tekst op med en britisk stemme.",
+        tr("Engelsk stemme"),
+        tr("Læser engelsk tekst op med en britisk stemme."),
         63,
         "en_GB-alba-medium",
         language="en",
@@ -50,8 +52,8 @@ CATALOG: list[ModelInfo] = [
     ModelInfo(
         "dansk-hurtig",
         Kind.SPEECH,
-        "Dansk – hurtig",
-        "Hurtig dansk talegenkendelse. Passer til de fleste computere.",
+        tr("Dansk – hurtig"),
+        tr("Hurtig dansk talegenkendelse. Passer til de fleste computere."),
         249,
         "lucasw89/whisper-small-danish-ct2-int8",
         recommended=True,
@@ -59,24 +61,24 @@ CATALOG: list[ModelInfo] = [
     ModelInfo(
         "dansk-turbo",
         Kind.SPEECH,
-        "Dansk – præcis",
-        "Mere præcis, men langsommere. Kræver en hurtig computer.",
+        tr("Dansk – præcis"),
+        tr("Mere præcis, men langsommere. Kræver en hurtig computer."),
         1621,
         "q-henric/whisper-large-v3-turbo-danish-ct2",
     ),
     ModelInfo(
         "dansk-stor",
         Kind.SPEECH,
-        "Dansk – CoRal røst",
-        "Trænet på mange danske dialekter, men langsom og uden tegnsætning.",
+        tr("Dansk – CoRal røst"),
+        tr("Trænet på mange danske dialekter, men langsom og uden tegnsætning."),
         3092,
         "pluttodk/roest-v3-whisper-1.5b-ct2",
     ),
     ModelInfo(
         "hurtig",
         Kind.SPEECH,
-        "Flersproget – hurtig",
-        "Generel model (også engelsk), svagere på dansk.",
+        tr("Flersproget – hurtig"),
+        tr("Generel model (også engelsk), svagere på dansk."),
         486,
         "small",
         language=None,
@@ -84,8 +86,8 @@ CATALOG: list[ModelInfo] = [
     ModelInfo(
         "turbo",
         Kind.SPEECH,
-        "Flersproget – præcis",
-        "Generel model (også engelsk), langsommere.",
+        tr("Flersproget – præcis"),
+        tr("Generel model (også engelsk), langsommere."),
         1621,
         "large-v3-turbo",
         language=None,

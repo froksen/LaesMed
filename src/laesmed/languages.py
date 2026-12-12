@@ -13,6 +13,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
+from laesmed.i18n import tr
 from laesmed.models.catalog import Kind, ModelInfo, get, of_kind
 
 if TYPE_CHECKING:
@@ -29,8 +30,8 @@ class Language:
     ocr: str
 
 
-DANISH = Language("da", "Dansk", "da_DK-talesyntese-medium", "dansk-hurtig", "dan")
-ENGLISH = Language("en", "Engelsk", "en_GB-alba-medium", "hurtig", "dan+eng")
+DANISH = Language("da", tr("Dansk"), "da_DK-talesyntese-medium", "dansk-hurtig", "dan")
+ENGLISH = Language("en", tr("Engelsk"), "en_GB-alba-medium", "hurtig", "dan+eng")
 
 LANGUAGES: dict[str, Language] = {lang.code: lang for lang in (DANISH, ENGLISH)}
 DEFAULT = DANISH.code

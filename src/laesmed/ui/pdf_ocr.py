@@ -10,6 +10,7 @@ from PySide6.QtCore import QObject, Qt, QUrl, Signal
 from PySide6.QtGui import QDesktopServices
 from PySide6.QtWidgets import QFileDialog, QMessageBox, QProgressDialog, QWidget
 
+from laesmed.i18n import tr
 from laesmed.ocr.pdf import (
     AlreadySearchable,
     Cancelled,
@@ -21,18 +22,18 @@ from laesmed.services.screen_read import OcrUnavailable
 
 log = logging.getLogger(__name__)
 
-TITLE = "Gør en PDF søgbar"
-MSG_DONE = (
+TITLE = tr("Gør en PDF søgbar")
+MSG_DONE = tr(
     "Færdig! Nu kan teksten markeres og læses op.\n\n"
     "Den nye PDF hedder:\n{name}\n\nDen ligger samme sted som den gamle."
 )
-MSG_ALREADY = "\n\nPDF'en hedder:\n{name}"
-MSG_WHAT_NOW = "\n\nVil du åbne den?"
+MSG_ALREADY = tr("\n\nPDF'en hedder:\n{name}")
+MSG_WHAT_NOW = tr("\n\nVil du åbne den?")
 # Hvad der skal ske bagefter
 OPEN_PDF = "pdf"
 OPEN_FOLDER = "mappe"
-MSG_NO_OCR = "Tekstgenkendelse (Tesseract) er ikke installeret på computeren."
-MSG_ERROR = "Det gik galt. Prøv igen, eller prøv en anden PDF."
+MSG_NO_OCR = tr("Tekstgenkendelse (Tesseract) er ikke installeret på computeren.")
+MSG_ERROR = tr("Det gik galt. Prøv igen, eller prøv en anden PDF.")
 
 
 class _Bridge(QObject):
@@ -52,14 +53,16 @@ class PdfOcrJob:
         self._bridge = _Bridge()
         self._bridge.progress.connect(self._on_progress)
         self._bridge.finished.connect(self._on_finished)
-        self.dialog = QProgressDialog(f"Finder teksten i {src.name} …", "Stop", 0, 0, parent)
+        self.dialog = QProgressDialog(
+            tr("Finder teksten i {name} …").format(name=src.name), tr("Stop"), 0, 0, parent
+        )
         self.dialog.setWindowTitle(TITLE)
         self.dialog.setMinimumDuration(0)
         self.dialog.setAutoClose(False)
         self.dialog.setAutoReset(False)
         self.dialog.setWindowModality(Qt.WindowModality.NonModal)
         self.dialog.canceled.connect(self._cancel.set)
-        self.result: object = "ikke færdig"
+        self.result: object = tr("ikke færdig")
         self.on_done = lambda: None  # kaldes, når eleven har lukket beskeden
 
     def start(self) -> None:
@@ -91,7 +94,11 @@ class PdfOcrJob:
     def _on_progress(self, done: int, total: int) -> None:
         self.dialog.setMaximum(total)
         self.dialog.setValue(done)
-        self.dialog.setLabelText(f"Finder teksten i {self.src.name} …\nSide {done} af {total}")
+        self.dialog.setLabelText(
+            tr("Finder teksten i {name} …\nSide {done} af {total}").format(
+                name=self.src.name, done=done, total=total
+            )
+        )
 
     def _on_finished(self, outcome: object) -> None:
         self.result = outcome
@@ -115,10 +122,10 @@ class PdfOcrJob:
         """Spørg, om PDF'en skal åbnes i PDF-læseren, om mappen skal åbnes, eller ingen af dem."""
         box = QMessageBox(QMessageBox.Icon.Information, TITLE, text + MSG_WHAT_NOW, parent=parent)
         choices = {
-            box.addButton("Åbn PDF'en", QMessageBox.ButtonRole.AcceptRole): OPEN_PDF,
-            box.addButton("Åbn mappen", QMessageBox.ButtonRole.ActionRole): OPEN_FOLDER,
+            box.addButton(tr("Åbn PDF'en"), QMessageBox.ButtonRole.AcceptRole): OPEN_PDF,
+            box.addButton(tr("Åbn mappen"), QMessageBox.ButtonRole.ActionRole): OPEN_FOLDER,
         }
-        box.addButton("Nej tak", QMessageBox.ButtonRole.RejectRole)
+        box.addButton(tr("Nej tak"), QMessageBox.ButtonRole.RejectRole)
         box.finished.connect(lambda _: self._finish(pdf, choices.get(box.clickedButton())))
         box.show()
         return box
@@ -133,6 +140,6 @@ class PdfOcrJob:
 
 def choose_pdf(parent: QWidget | None = None) -> Path | None:
     name, _ = QFileDialog.getOpenFileName(
-        parent, "Vælg den PDF, der skal gøres søgbar", str(Path.home()), "PDF (*.pdf)"
+        parent, tr("Vælg den PDF, der skal gøres søgbar"), str(Path.home()), tr("PDF (*.pdf)")
     )
     return Path(name) if name else None
