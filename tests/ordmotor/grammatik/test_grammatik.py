@@ -178,15 +178,15 @@ def test_word_classes_are_bundled() -> None:
         ("Jeg gav den til de.", "Jeg gav den til dem."),
         ("Han cyklede med de i parken.", "Han cyklede med dem i parken."),
         ("Dem kommer i dag.", "De kommer i dag."),
-        ("Dem der kommer sent venter længe.", "De der kommer sent venter længe."),
         ("De elsker indbyrdes.", "De elsker hinanden."),
         ("Jeg ikke kan svømme.", "Jeg kan ikke svømme."),
         ("I morgen jeg skal handle.", "I morgen skal jeg handle."),
         ("Måske jeg kommer i dag.", "Måske kommer jeg i dag."),
         ("Nu jeg skal hjem.", "Nu skal jeg hjem."),
-        ("Jeg er ude og gå en tur.", "Jeg er ude og går en tur."),
+        ("Jeg er ude og gå en tur.", "Jeg er ude at gå en tur."),
         ("Han sidder og læse en bog.", "Han sidder og læser en bog."),
         ("Vi ligger og se fjernsyn.", "Vi ligger og ser fjernsyn."),
+        ("Vi var henne og handle.", "Vi var henne at handle."),
     ],
 )
 def test_the_new_rules(text, fixed) -> None:
@@ -199,6 +199,14 @@ def test_the_new_rules(text, fixed) -> None:
         "Jeg køber og sælger biler.",  # "og" er et rigtigt bindeord
         "Jeg skal ude og gå en tur.",  # efter mådesudsagnsord står navneform
         "Jeg er glad og går en tur.",  # tillægsord mellem "er" og "og"
+        "Jeg er ude at gå en tur.",  # "være ude at" + navneform er rigtigt
+        "Dem der kommer for sent, får ingen kage.",  # "dem" er tilladt før "der"
+        "Hvis jeg ikke kommer, så ring.",  # ledsætning: "ikke" før udsagnsordet
+        "Jeg tror han ikke kommer.",  # ledsætning uden "at"
+        "Det er godt du ikke kom.",
+        "Nu jeg er her, kan vi spise.",  # "nu" = "nu hvor"
+        "Jeg spurgte hvad klokken var.",  # indirekte spørgsmål: komma kun med startkomma
+        "Jeg ved ikke hvor bussen holder.",
         "Jeg elsker at synge og gå.",  # to navneformer efter "at"
         "Vi ses og taler sammen.",  # "ses" tager ikke "at"
         "Jeg taler med de to drenge.",  # "de" er et kendeord foran et talord
