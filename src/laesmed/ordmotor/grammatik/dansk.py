@@ -129,6 +129,93 @@ ABBREVIATIONS = frozenset(
         "stk",
     ]
 )
+# Udsagnsord, der typisk følges af "at" + navneform ("prøve at lave", "glemme at sige").
+# Kun med dem må "og" tydes som en forkert skrevet "at" ("Vi prøver og hjælpe")
+AT_VERBS = frozenset(
+    [
+        "prøver",
+        "prøvede",
+        "prøv",
+        "forsøger",
+        "forsøgte",
+        "forsøg",
+        "glemmer",
+        "glemte",
+        "glem",
+        "husker",
+        "huskede",
+        "husk",
+        "håber",
+        "håbede",
+        "håb",
+        "elsker",
+        "elskede",
+        "hader",
+        "hadede",
+        "begynder",
+        "begyndte",
+        "fortsætter",
+        "fortsatte",
+        "vælger",
+        "valgte",
+        "vælg",
+        "tør",
+        "turde",
+        "gider",
+    ]
+)
+# Forholdsord, efter hvilke "de" er genstandsform ("Jeg taler med de" -> "dem")
+DE_PREPOSITIONS = frozenset(
+    [
+        "med",
+        "til",
+        "fra",
+        "hos",
+        "om",
+        "uden",
+        "imod",
+        "efter",
+        "over",
+        "under",
+        "for",
+        "gennem",
+        "langs",
+        "ved",
+        "på",
+        "i",
+        "af",
+        "bag",
+        "foran",
+        "bagved",
+        "hos",
+    ]
+)
+# Tidsord, der kan stå først i en sætning ("I morgen skal jeg …"). Med et grundled lige
+# efter er verbet ikke det andet led ("I morgen jeg skal …" -> "I morgen skal jeg …")
+TIME_ADVERBIALS = frozenset(
+    [
+        "nu",
+        "snart",
+        "bagefter",
+        "tit",
+        "ofte",
+        "altid",
+        "aldrig",
+        "måske",
+        "heldigvis",
+        "pludselig",
+        "sikkert",
+        "egentlig",
+        "normalt",
+        "desværre",
+        "tidligere",
+        "samtidig",
+        "straks",
+    ]
+)
+TIME_OF_DAY = frozenset(
+    ["morgen", "dag", "går", "aften", "weekenden", "vinter", "sommer", "natten", "året"]
+)
 SENTENCE_END = frozenset(".!?")
 
 
@@ -358,6 +445,7 @@ def capital_after_full_stop(doc: Text) -> Iterator[Correction]:
 
 def repeated_word(doc: Text) -> Iterator[Correction]:
     """ "det det" -> det. To ens ord efter hinanden (nogle gange er det rigtigt)."""
+    verbs = _verbs()
     tokens = doc.tokens
     text = doc.text
     for i in range(1, len(tokens)):
@@ -365,6 +453,20 @@ def repeated_word(doc: Text) -> Iterator[Correction]:
         if not (a.is_word and b.is_word) or a.lower != b.lower:
             continue
         if not text[a.end : b.start].isspace():
+            continue
+        # "Det det handler om, er tid": det andet "det" er et henførende stedord
+        nxt = tokens[i + 1] if i + 1 < len(tokens) else None
+        if (
+            b.lower == "det"
+            and nxt is not None
+            and nxt.is_word
+            and (
+                nxt.lower in SUBJECTS
+                or verbs.is_finite(nxt.lower)
+                or nxt.lower in MODALS
+                or nxt.lower in FINITE_SMALL
+            )
+        ):
             continue
         yield doc.correction(
             a.end, b.end, "", "dobbelt-ord", "Dobbelt ord", f'"{b.text}" står to gange.', False
@@ -684,10 +786,194 @@ def space_before_mark(doc: Text) -> Iterator[Correction]:
         )
 
 
+def at_after_verb(doc: Text) -> Iterator[Correction]:
+    """ "Vi prøver og hjælpe" -> prøver at hjælpe. "og" brugt som navneformens "at"."""
+    verbs = _verbs()
+    tokens = doc.tokens
+    for j, tok in enumerate(tokens):
+        if tok.lower != "og" or j == 0 or j + 1 >= len(tokens):
+            continue
+        prev, nxt = tokens[j - 1], tokens[j + 1]
+        if not prev.is_word or prev.text != prev.lower or prev.lower not in AT_VERBS:
+            continue
+        # Ordet efter skal kun kunne være en navneform ("hjælpe"), ikke nutid ("hjælper"):
+        # ellers er "og" et rigtigt bindeord ("Jeg køber og sælger biler")
+        if (
+            not nxt.is_word
+            or nxt.text != nxt.lower
+            or nxt.lower not in verbs.infinitive
+            or nxt.lower in verbs.present
+            or nxt.lower in verbs.past
+        ):
+            continue
+        yield doc.correction(
+            tok.start,
+            tok.end,
+            "at",
+            "at-og",
+            "at eller og",
+            f'Efter "{prev.lower}" skal der stå "at" + navneform, ikke "og".',
+            False,
+        )
+
+
+def de_og_dem(doc: Text) -> Iterator[Correction]:
+    """ "Jeg taler med de" -> dem, og "Dem kommer" -> "De kommer"."""
+    verbs = _verbs()
+    tokens = doc.tokens
+    for i, tok in enumerate(tokens):
+        prev = tokens[i - 1] if i > 0 else None
+        nxt = tokens[i + 1] if i + 1 < len(tokens) else None
+        if tok.lower == "de" and prev is not None and prev.is_word:
+            if prev.lower not in DE_PREPOSITIONS:
+                continue
+            # "til de kommer": ledsætning. "med de to", "med de store hunde": kendeord
+            if (
+                nxt is not None
+                and nxt.is_word
+                and (
+                    verbs.is_finite(nxt.lower)
+                    or nxt.lower in MODALS
+                    or nxt.lower in FINITE_SMALL
+                    or nxt.lower in ("der", "at")
+                    or wc.NUMERAL in wc.classes(nxt.lower)
+                    or wc.NOUN in wc.classes(nxt.lower)
+                    or wc.ADJECTIVE in wc.classes(nxt.lower)
+                )
+            ):
+                continue
+            yield doc.correction(
+                tok.start,
+                tok.end,
+                "dem",
+                "de-dem",
+                "de eller dem",
+                'Efter et forholdsord skal der stå "dem", ikke "de".',
+                False,
+            )
+        if tok.lower == "dem":
+            j = i + 1
+            if j < len(tokens) and tokens[j].lower == "der":  # "Dem der kommer sent"
+                j += 1
+            nxt = tokens[j] if j < len(tokens) else None
+            if (
+                nxt is not None
+                and nxt.is_word
+                and nxt.text == nxt.lower
+                and nxt.lower not in NOT_VERBS
+                and (nxt.lower in MODALS or nxt.lower in FINITE_SMALL or nxt.lower in verbs.present)
+            ):
+                yield doc.correction(
+                    tok.start,
+                    tok.end,
+                    _same_case(tok.text, "de"),
+                    "de-dem",
+                    "de eller dem",
+                    '"Dem" foran et udsagnsord skal være "de".',
+                    False,
+                )
+
+
+def indbyrdes_hinanden(doc: Text) -> Iterator[Correction]:
+    """ "De elsker indbyrdes" -> hinanden. "Indbyrdes" er et tillægsord, ikke et stedord."""
+    tokens = doc.tokens
+    for i, tok in enumerate(tokens):
+        if tok.lower != "indbyrdes":
+            continue
+        prev = tokens[i - 1] if i > 0 else None
+        if (
+            prev is None
+            or not prev.is_word
+            or prev.lower in ("med", "mellem", "imellem")
+            or not _is_finite(prev.lower)
+        ):
+            continue
+        yield doc.correction(
+            tok.start,
+            tok.end,
+            "hinanden",
+            "indbyrdes-hinanden",
+            "hinanden",
+            'Her skal der nok stå "hinanden" i stedet for "indbyrdes".',
+            False,
+        )
+
+
+def ikke_stilling(doc: Text) -> Iterator[Correction]:
+    """ "Jeg ikke kan svømme" -> "Jeg kan ikke svømme". "Ikke" efter verbet."""
+    verbs = _verbs()
+    tokens = doc.tokens
+    for i, tok in enumerate(tokens[:-1]):
+        if tok.lower != "ikke" or i == 0:
+            continue
+        prev, nxt = tokens[i - 1], tokens[i + 1]
+        if (
+            not prev.is_word
+            or prev.lower not in SUBJECTS
+            or prev.lower == "der"  # "der ikke kommer": rigtigt
+            or not nxt.is_word
+            or nxt.text != nxt.lower
+        ):
+            continue
+        if not (nxt.lower in MODALS or nxt.lower in FINITE_SMALL or verbs.is_finite(nxt.lower)):
+            continue
+        yield doc.correction(
+            tok.start,
+            nxt.end,
+            f"{nxt.text} ikke",
+            "ikke-stilling",
+            "Ordstilling",
+            'Ordene skal byttes om: udsagnsordet først og så "ikke".',
+            False,
+        )
+
+
+def verb_second(doc: Text) -> Iterator[Correction]:
+    """ "I morgen jeg skal handle" -> "I morgen skal jeg handle". Verbet er det andet led."""
+    verbs = _verbs()
+    for sentence in _sentences(doc.tokens):
+        if len(sentence) < 3:
+            continue
+        first = sentence[0]
+        if first.lower == "i" and len(sentence) > 2 and sentence[1].lower in TIME_OF_DAY:
+            i = 2
+        elif first.lower in TIME_ADVERBIALS:
+            i = 1
+        else:
+            continue
+        if i >= len(sentence) - 1:
+            continue
+        subj, verb = sentence[i], sentence[i + 1]
+        # "I morgen er det fredag": verbet er allerede det andet led
+        if (
+            not subj.is_word
+            or subj.lower not in SUBJECTS
+            or subj.lower == "der"  # "Der kommer en mand": rigtigt
+            or not (verb.is_word and verb.text == verb.lower)
+        ):
+            continue
+        if not (verb.lower in MODALS or verb.lower in FINITE_SMALL or verbs.is_finite(verb.lower)):
+            continue
+        yield doc.correction(
+            subj.start,
+            verb.end,
+            f"{verb.text} {subj.text}",
+            "verb-anden",
+            "Ordstilling",
+            "Verbet skal være det andet led: udsagnsordet først og så grundledet.",
+            False,
+        )
+
+
 RULES: list[Rule] = [
     present_after_modal,
     present_after_at,
     missing_present_r,
+    at_after_verb,
+    de_og_dem,
+    indbyrdes_hinanden,
+    ikke_stilling,
+    verb_second,
     comma_before_men,
     comma_after_subordinate,
     comma_before_question,
@@ -705,6 +991,8 @@ RULES: list[Rule] = [
 # De slags fejl, eleven kan slå til og fra i vinduet: {nøgle: (navn, regler)}
 CATEGORIES: dict[str, tuple[str, tuple[str, ...]]] = {
     "nutids-r": ("Nutids-r", ("nutids-r", "manglende-nutids-r")),
+    "småord": ("Små ord", ("at-og", "de-dem", "indbyrdes-hinanden")),
+    "ordstilling": ("Ordstilling", ("ikke-stilling", "verb-anden")),
     "komma": (
         "Komma",
         (

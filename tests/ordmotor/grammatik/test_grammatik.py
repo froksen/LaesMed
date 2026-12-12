@@ -35,6 +35,11 @@ def test_every_rule_finds_errors(score) -> None:
     rules = {
         "nutids-r",
         "manglende-nutids-r",
+        "at-og",
+        "de-dem",
+        "indbyrdes-hinanden",
+        "ikke-stilling",
+        "verb-anden",
         "komma-men",
         "komma-ledsætning",
         "komma-spørgsmål",
@@ -124,7 +129,15 @@ def test_kinds_of_errors_can_be_skipped() -> None:
     from laesmed.ordmotor.grammatik import categories
 
     keys = [key for key, _ in categories("da")]
-    assert keys == ["nutids-r", "komma", "stort-bogstav", "dobbelt-ord", "mellemrum"]
+    assert keys == [
+        "nutids-r",
+        "småord",
+        "ordstilling",
+        "komma",
+        "stort-bogstav",
+        "dobbelt-ord",
+        "mellemrum",
+    ]
     assert categories("en") == []
     text = "Jeg vil lærer det men jeg har har ikke tid . jeg går."
     assert {c.rule for c in check(text)} == {
@@ -154,6 +167,50 @@ def test_word_classes_are_bundled() -> None:
     assert wc.classes("Æbler") == wc.classes("æbler")
     assert wc.classes("xyzzy") == frozenset()
     assert wc.classes_path("da").is_file()
+
+
+@pytest.mark.parametrize(
+    ("text", "fixed"),
+    [
+        ("Vi prøver og hjælpe dem.", "Vi prøver at hjælpe dem."),
+        ("Han prøvede og lave mad.", "Han prøvede at lave mad."),
+        ("Jeg gav den til de.", "Jeg gav den til dem."),
+        ("Han cyklede med de i parken.", "Han cyklede med dem i parken."),
+        ("Dem kommer i dag.", "De kommer i dag."),
+        ("Dem der kommer sent venter længe.", "De der kommer sent venter længe."),
+        ("De elsker indbyrdes.", "De elsker hinanden."),
+        ("Jeg ikke kan svømme.", "Jeg kan ikke svømme."),
+        ("I morgen jeg skal handle.", "I morgen skal jeg handle."),
+        ("Måske jeg kommer i dag.", "Måske kommer jeg i dag."),
+        ("Nu jeg skal hjem.", "Nu skal jeg hjem."),
+    ],
+)
+def test_the_new_rules(text, fixed) -> None:
+    assert apply(text, check(text)) == fixed
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Jeg køber og sælger biler.",  # "og" er et rigtigt bindeord
+        "Vi ses og taler sammen.",  # "ses" tager ikke "at"
+        "Jeg taler med de to drenge.",  # "de" er et kendeord foran et talord
+        "Han spurgte om de kommer.",  # ledsætning: "de" er grundled
+        "Jeg glæder mig til de kommer.",
+        "Vi snakker med hinanden hver dag.",  # "hinanden" er rigtigt
+        "I morgen er det fredag.",  # verbet er allerede det andet led
+        "Jeg kan ikke svømme.",  # "ikke" står rigtigt
+        "Der kommer en mand.",  # "der" er ikke et grundled her
+        "Det det handler om, er tid.",  # det andet "det" er henførende
+    ],
+)
+def test_correct_sentences_are_not_touched(text) -> None:
+    assert apply(text, check(text)) == text
+
+
+def test_the_new_rules_are_suggestions() -> None:
+    text = "Vi prøver og hjælpe dem. Dem kommer i dag. Jeg ikke kan svømme."
+    assert all(not c.safe for c in check(text))
 
 
 @pytest.mark.parametrize(
