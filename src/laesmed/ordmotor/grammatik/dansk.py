@@ -481,7 +481,6 @@ FINITE_SMALL = frozenset(["er", "har", "var", "havde", "blev", "bliver", "får",
 
 def comma_before_question(doc: Text) -> Iterator[Correction]:
     """ "Hej med dig hvordan går det" -> dig, hvordan. Et spørgsmål begynder midt i teksten."""
-    verbs = _verbs()
     tokens = doc.tokens
     for j in range(1, len(tokens) - 1):
         tok, prev, nxt = tokens[j], tokens[j - 1], tokens[j + 1]
@@ -491,8 +490,7 @@ def comma_before_question(doc: Text) -> Iterator[Correction]:
             continue
         # Kun et direkte spørgsmål: spørgeordet og så udsagnsordet ("hvordan går det").
         # "Jeg ved ikke, hvordan det går" (spørgeord og så grundled) er ikke en ny sætning
-        word = nxt.lower
-        if word in MODALS or word in FINITE_SMALL or verbs.is_finite(word):
+        if _is_finite(nxt.lower):
             yield _insert_comma_before(
                 doc,
                 tokens,
@@ -510,11 +508,15 @@ INTERJECTIONS = frozenset(["ja", "nej", "jo", "okay", "ok", "hej", "tak", "nå"]
 
 def _is_finite(word: str) -> bool:
     """Et udsagnsord i nutid eller datid ("går", "kom", "badede")."""
-    if word in MODALS or word in FINITE_SMALL or _verbs().is_finite(word):
+    if word in MODALS or word in FINITE_SMALL:
         return True
+    found = wc.classes(word, "da")
+    if _verbs().is_finite(word):
+        # "bussen", "klokken" står i listen som datid af sjældne udsagnsord, men
+        # ordklasselisten ved, at de kun er navneord
+        return not found or wc.VERB in found
     # Ikke i listen over udsagnsordsformer, men ordet kan kun være et udsagnsord og har
     # endelsen for nutid eller datid ("badede", "cyklede")
-    found = wc.classes(word, "da")
     return found == {wc.VERB} and word.endswith(("ede", "te", "de", "er"))
 
 
@@ -817,9 +819,15 @@ def at_after_verb(doc: Text) -> Iterator[Correction]:
         )
 
 
+# "være" + stedsord + "at" + navneform: "Jeg er ude at gå en tur", "Vi var henne at handle"
+VAERE_FORMS = frozenset({"er", "var", "være", "været"})
+AT_PLACES = frozenset({"ude", "henne", "oppe", "nede", "ovre"})
+
+
 def nutid_after_og(doc: Text) -> Iterator[Correction]:
-    """ "Jeg er ude og gå en tur" -> "går". Udsagnsordet efter "og" står i nutid, når det
-    hører sammen med udsagnsordet foran ("er ude og går", "sidder og læser")."""
+    """ "Han sidder og læse" -> "læser". Udsagnsordet efter "og" står i nutid, når det
+    hører sammen med udsagnsordet foran ("sidder og læser", "ligger og ser").
+    Efter "være" + stedsord er det i stedet "at": "Jeg er ude og gå" -> "ude at gå"."""
     verbs = _verbs()
     tokens = doc.tokens
     for j, tok in enumerate(tokens):
@@ -830,6 +838,32 @@ def nutid_after_og(doc: Text) -> Iterator[Correction]:
         while k > 0 and tokens[k].is_word and wc.classes(tokens[k].lower, "da") == {wc.ADVERB}:
             k -= 1
         prev = tokens[k]
+        nxt = tokens[j + 1]
+        if (
+            prev.is_word
+            and prev.lower in VAERE_FORMS
+            and k < j - 1
+            and tokens[j - 1].lower in AT_PLACES
+        ):
+            # "Jeg er ude og gå en tur" -> "ude at gå"
+            if (
+                nxt.is_word
+                and nxt.text == nxt.lower
+                and nxt.lower in verbs.infinitive
+                and nxt.lower not in verbs.present
+                and nxt.lower not in verbs.past
+            ):
+                yield doc.correction(
+                    tok.start,
+                    tok.end,
+                    "at",
+                    "at-og",
+                    "at eller og",
+                    f'Efter "{prev.lower} {tokens[j - 1].lower}" skal der stå "at" + '
+                    'navneform, ikke "og".',
+                    False,
+                )
+            continue
         if (
             not prev.is_word
             or prev.text != prev.lower
@@ -838,7 +872,6 @@ def nutid_after_og(doc: Text) -> Iterator[Correction]:
             or prev.lower not in verbs.present
         ):
             continue
-        nxt = tokens[j + 1]
         # Ordet efter skal kun kunne være en navneform ("gå"), ikke nutid ("går")
         if (
             not nxt.is_word
@@ -898,10 +931,11 @@ def de_og_dem(doc: Text) -> Iterator[Correction]:
                 False,
             )
         if tok.lower == "dem":
-            j = i + 1
-            if j < len(tokens) and tokens[j].lower == "der":  # "Dem der kommer sent"
-                j += 1
-            nxt = tokens[j] if j < len(tokens) else None
+            nxt = tokens[i + 1] if i + 1 < len(tokens) else None
+            # "Dem der kommer for sent, får ingen kage": både "de" og "dem" er rigtigt
+            # foran en henførende ledsætning (Dansk Sprognævn)
+            if nxt is not None and nxt.lower in RELATIVE:
+                continue
             if (
                 nxt is not None
                 and nxt.is_word
@@ -953,6 +987,10 @@ def ikke_stilling(doc: Text) -> Iterator[Correction]:
         if tok.lower != "ikke" or i == 0:
             continue
         prev, nxt = tokens[i - 1], tokens[i + 1]
+        # Kun når grundledet står først i sætningen. I en ledsætning står "ikke" foran
+        # udsagnsordet: "Hvis jeg ikke kommer", "Jeg tror han ikke kommer".
+        if i >= 2 and tokens[i - 2].text not in SENTENCE_END:
+            continue
         if (
             not prev.is_word
             or prev.lower not in SUBJECTS
@@ -986,6 +1024,9 @@ def verb_second(doc: Text) -> Iterator[Correction]:
         elif first.lower in TIME_ADVERBIALS:
             i = 1
         else:
+            continue
+        # "Nu jeg er her, kan vi spise": "nu" indleder en ledsætning (= nu hvor)
+        if first.lower == "nu" and any(t.text == "," for t in sentence):
             continue
         if i >= len(sentence) - 1:
             continue
