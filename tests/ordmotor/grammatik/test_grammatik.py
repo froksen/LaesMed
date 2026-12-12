@@ -138,6 +138,7 @@ def test_kinds_of_errors_can_be_skipped() -> None:
         "stort-bogstav",
         "dobbelt-ord",
         "mellemrum",
+        "forvekslinger",
     ]
     assert categories("en") == []
     text = "Jeg vil lærer det men jeg har har ikke tid . jeg går."
@@ -152,6 +153,21 @@ def test_kinds_of_errors_can_be_skipped() -> None:
     assert [c.rule for c in only_r] == ["nutids-r"]
     no_comma = check(text, options=Options(skip=frozenset({"komma"})))
     assert "komma-men" not in {c.rule for c in no_comma}
+
+
+def test_mix_ups_are_off_by_default() -> None:
+    assert grammatik.off_by_default("da") == {"forvekslinger"}
+    assert grammatik.skipped("da") == {"forvekslinger"}
+    assert grammatik.skipped("da", ["komma"], ["forvekslinger"]) == {"komma"}
+    assert grammatik.skipped("en") == frozenset()
+
+
+def test_startkomma_after_also_and_or() -> None:
+    options = Options(startkomma=True)
+    text = "Det virker, også når det regner. Første gang eller når du vil."
+    assert check(text, options=options) == []
+    text = "Det virker også når det regner."
+    assert apply(text, check(text, options=options)) == "Det virker, også når det regner."
 
 
 def test_the_users_sentence_gets_a_comma() -> None:
@@ -187,6 +203,21 @@ def test_word_classes_are_bundled() -> None:
         ("Han sidder og læse en bog.", "Han sidder og læser en bog."),
         ("Vi ligger og se fjernsyn.", "Vi ligger og ser fjernsyn."),
         ("Vi var henne og handle.", "Vi var henne at handle."),
+        (
+            "Vi skal i biografen og i morgen skal vi svømme.",
+            "Vi skal i biografen, og i morgen skal vi svømme.",
+        ),
+        ("Jeg spiste og så gik jeg i seng.", "Jeg spiste, og så gik jeg i seng."),
+        ("Jeg ligger mig ned.", "Jeg lægger mig ned."),
+        ("Lig dig ned.", "Læg dig ned."),
+        ("Jeg ligger bogen på bordet.", "Jeg lægger bogen på bordet."),
+        ("Hun lå sin taske i skabet.", "Hun lagde sin taske i skabet."),
+        ("Han lægger og sover.", "Han ligger og sover."),
+        ("Jeg er hjem.", "Jeg er hjemme."),
+        ("Vi bliver hjem i dag.", "Vi bliver hjemme i dag."),
+        ("Han kommer hjemme klokken fem.", "Han kommer hjem klokken fem."),
+        ("Jeg er på vej hjemme.", "Jeg er på vej hjem."),
+        ("Husende er store.", "Husene er store."),
     ],
 )
 def test_the_new_rules(text, fixed) -> None:
@@ -205,7 +236,19 @@ def test_the_new_rules(text, fixed) -> None:
         "Jeg tror han ikke kommer.",  # ledsætning uden "at"
         "Det er godt du ikke kom.",
         "Nu jeg er her, kan vi spise.",  # "nu" = "nu hvor"
-        "Jeg spurgte hvad klokken var.",  # indirekte spørgsmål: komma kun med startkomma
+        "Jeg spurgte hvad klokken var.",
+        "Ingen af dem kræver noget.",  # "dem" efter et forholdsord
+        "Han kom og så tv.",
+        "Det ligger mig på sinde.",  # fast udtryk
+        "Jeg ligger ned.",
+        "Jeg ligger vågen i sengen.",
+        "Han ligger tit på sofaen.",
+        "Nu ligger den på bordet.",
+        "Han lægger bogen og går.",
+        "Det er hjem for fem familier.",  # navneordet "hjem"
+        "Han kommer hjemme hos os.",
+        "Løbene var hårde.",  # findes som navneord
+        "Jeg ligger min",  # indirekte spørgsmål: komma kun med startkomma
         "Jeg ved ikke hvor bussen holder.",
         "Jeg elsker at synge og gå.",  # to navneformer efter "at"
         "Vi ses og taler sammen.",  # "ses" tager ikke "at"

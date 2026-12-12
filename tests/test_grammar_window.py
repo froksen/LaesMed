@@ -48,8 +48,10 @@ def make_window(comma=COMMA_WITHOUT, mode=GRAMMAR_ONE, language="da", insert=Non
 def test_config_roundtrips() -> None:
     cfg = Config(grammar_enabled=False, grammar_mode=GRAMMAR_ALL, grammar_comma=COMMA_WITH)
     cfg.grammar_skip = ["dobbelt-ord", "mellemrum"]
+    cfg.grammar_chosen = ["forvekslinger"]
     back = Config.from_toml(cfg.to_toml())
     assert back.grammar_skip == ["dobbelt-ord", "mellemrum"]
+    assert back.grammar_chosen == ["forvekslinger"]
     assert (back.grammar_enabled, back.grammar_mode, back.grammar_comma) == (
         False,
         GRAMMAR_ALL,
@@ -58,6 +60,7 @@ def test_config_roundtrips() -> None:
     default = Config.from_toml("")
     assert default.grammar_enabled  # pennen er i knaplinjen som standard (brugerens ønske)
     assert default.grammar_skip == []  # alle slags fejl
+    assert default.grammar_chosen == []  # forvekslinger er slået fra
     assert default.grammar_mode == GRAMMAR_ONE  # standard: én ad gangen
     assert default.grammar_comma == COMMA_UNSET  # eleven vælger selv første gang
     bad = Config.from_toml('[ret_teksten]\nmaade = "x"\nkomma = "y"\n')
@@ -276,13 +279,26 @@ def test_check_boxes_choose_what_to_look_for(app) -> None:
         "stort-bogstav",
         "dobbelt-ord",
         "mellemrum",
+        "forvekslinger",
     }
-    assert all(b.isChecked() for b in w.kind_boxes.values())
+    # Alle undtagen forvekslinger, der er ny og slået fra, til eleven vælger den
+    assert [k for k, b in w.kind_boxes.items() if not b.isChecked()] == ["forvekslinger"]
     w.kind_boxes["komma"].setChecked(False)
     assert cfg.grammar_skip == ["komma"] and saved
     assert [c.rule for c in w.pending] == ["nutids-r"]  # tjekket igen uden komma
     w.kind_boxes["komma"].setChecked(True)
     assert len(w.pending) == 3
+
+
+def test_mix_ups_are_off_until_chosen(app) -> None:
+    w, cfg, saved = make_window()
+    w.open_text("Jeg er hjem.", from_selection=False)
+    assert w.pending == []
+    w.kind_boxes["forvekslinger"].setChecked(True)
+    assert cfg.grammar_chosen == ["forvekslinger"] and cfg.grammar_skip == [] and saved
+    assert [c.replacement for c in w.pending] == ["hjemme"]
+    w.kind_boxes["forvekslinger"].setChecked(False)
+    assert cfg.grammar_chosen == [] and w.pending == []
 
 
 def test_comma_drop_down(app) -> None:

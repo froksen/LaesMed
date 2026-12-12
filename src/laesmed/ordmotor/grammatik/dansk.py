@@ -127,6 +127,7 @@ ABBREVIATIONS = frozenset(
         "fr",
         "prof",
         "stk",
+        "pr",
     ]
 )
 # Udsagnsord, der typisk følges af "at" + navneform ("prøve at lave", "glemme at sige").
@@ -395,6 +396,12 @@ def comma_after_subordinate(doc: Text) -> Iterator[Correction]:
                 break
 
 
+# Ord, der hører til ledsætningen foran ledsætningsordet: "også når", "kun hvis"
+FOCUS_WORDS = frozenset(
+    ["også", "kun", "især", "bare", "netop", "selv", "lige", "endda", "specielt", "navnlig"]
+)
+
+
 def startkomma(doc: Text) -> Iterator[Correction]:
     """Kun med startkomma: "Jeg tror at han kommer" -> tror, at han."""
     if not doc.options.startkomma:
@@ -406,12 +413,28 @@ def startkomma(doc: Text) -> Iterator[Correction]:
         prev = tokens[j - 1]
         if not prev.is_word or prev.lower in AT_PREPOSITIONS or prev.lower in SUBORDINATORS:
             continue
+        # "første gang eller når …": to ledsætninger bundet sammen, intet komma imellem
+        if prev.lower in ("og", "eller", "men"):
+            continue
         nxt = tokens[j + 1].lower if j + 1 < len(tokens) else ""
         # kun "at" foran et grundled ("at han kommer"), ikke "at spise"
         if tok.lower == "at" and nxt not in SUBJECTS and nxt not in POSSESSIVES:
             continue
+        at = j
+        # "…, også når det regner": kommaet står før "også", ikke efter
+        if prev.lower in FOCUS_WORDS:
+            before = tokens[j - 2]
+            # allerede komma, eller "og kun mens …"
+            if not before.is_word or before.lower in ("og", "eller", "men"):
+                continue
+            at = j - 1
         yield _insert_comma_before(
-            doc, tokens, j, "startkomma", f'Med startkomma skal der komma før "{tok.lower}".', False
+            doc,
+            tokens,
+            at,
+            "startkomma",
+            f'Med startkomma skal der komma før "{tok.lower}".',
+            False,
         )
 
 
@@ -520,6 +543,36 @@ def _is_finite(word: str) -> bool:
     return found == {wc.VERB} and word.endswith(("ede", "te", "de", "er"))
 
 
+# Ord, der kan stå først i en helsætning efter "og", med udsagnsordet lige efter:
+# "og så gik vi", "og derfor kom han"
+CLAUSE_OPENERS = TIME_ADVERBIALS | frozenset(["så", "derfor", "derefter", "bagefter"])
+
+
+def _starts_main_clause(sentence: list[Token], k: int) -> bool:
+    """Begynder en helsætning ved sentence[k]? Grundled + udsagnsord ("han blev") eller
+    tidsord + udsagnsord + grundled ("i morgen skal vi", "så gik vi")."""
+
+    def finite(i: int) -> bool:
+        if i >= len(sentence):
+            return False
+        t = sentence[i]
+        return t.is_word and t.text == t.lower and _is_finite(t.lower)
+
+    def subject(i: int) -> bool:
+        # "i" er også et forholdsord ("skal i skole", "og i morgen")
+        return i < len(sentence) and sentence[i].lower in SUBJECTS and sentence[i].text != "i"
+
+    if subject(k) and finite(k + 1):
+        return True
+    if k + 1 < len(sentence) and sentence[k].lower == "i" and sentence[k + 1].lower in TIME_OF_DAY:
+        k += 2
+    elif k < len(sentence) and sentence[k].lower in CLAUSE_OPENERS:
+        k += 1
+    else:
+        return False
+    return finite(k) and subject(k + 1)
+
+
 def comma_between_main_clauses(doc: Text) -> Iterator[Correction]:
     """ "Jeg gik hjem og han blev" -> hjem, og. Komma mellem to helsætninger."""
     for sentence in _sentences(doc.tokens):
@@ -532,13 +585,11 @@ def comma_between_main_clauses(doc: Text) -> Iterator[Correction]:
                 continue
             if j == 0 or j + 2 >= len(sentence):
                 continue
-            prev, subject, verb = sentence[j - 1], sentence[j + 1], sentence[j + 2]
+            prev = sentence[j - 1]
             # "Peter og jeg går", "Det så vi": ordet før er selv et grundled
             if not prev.is_word or prev.lower in SUBJECTS or prev.text[0].isupper():
                 continue
-            if subject.lower not in SUBJECTS or subject.text == "i":  # "og i morgen"
-                continue
-            if not (verb.is_word and verb.text == verb.lower and _is_finite(verb.lower)):
+            if not _starts_main_clause(sentence, j + 1):
                 continue
             clause = sentence[clause_start:j]
             if clause and clause[0].lower in SUBORDINATORS:  # "Når jeg kommer og …"
@@ -931,6 +982,9 @@ def de_og_dem(doc: Text) -> Iterator[Correction]:
                 False,
             )
         if tok.lower == "dem":
+            # "Ingen af dem kræver": efter et forholdsord er "dem" rigtigt
+            if prev is not None and prev.lower in DE_PREPOSITIONS:
+                continue
             nxt = tokens[i + 1] if i + 1 < len(tokens) else None
             # "Dem der kommer for sent, får ingen kage": både "de" og "dem" er rigtigt
             # foran en henførende ledsætning (Dansk Sprognævn)
@@ -1052,6 +1106,177 @@ def verb_second(doc: Text) -> Iterator[Correction]:
         )
 
 
+# -- Forvekslinger: ligge/lægge, hjem/hjemme, -ene/-ende ----------------------------------
+# Kun forslag (aldrig automatisk). Kategorien er slået fra, til eleven vælger den.
+
+LIGGE_TO_LAEGGE = {
+    "ligge": "lægge",
+    "ligger": "lægger",
+    "lå": "lagde",
+    "ligget": "lagt",
+    "lig": "læg",
+}
+LAEGGE_TO_LIGGE = {"lægge": "ligge", "lægger": "ligger", "lagde": "lå", "lagt": "ligget"}
+REFLEXIVES = frozenset(["sig", "mig", "dig", "os", "jer"])
+OBJECTS = frozenset(["den", "det", "dem", "ham", "hende"])
+OWNERS = frozenset(
+    ["min", "mit", "mine", "din", "dit", "dine", "sin", "sit", "sine", "hans", "hendes"]
+)
+PLACE_WORDS = frozenset(
+    ["på", "i", "under", "ved", "hen", "ned", "ind", "op", "ud", "foran", "bag", "ovenpå"]
+)
+# "Det ligger mig på sinde": fast udtryk med "ligge"
+LIGGE_IDIOMS = frozenset(["sinde", "hjerte", "nært", "fjernt"])
+STAY_VERBS = frozenset(
+    ["er", "var", "være", "været", "bor", "boede", "bo", "boet", "bliver", "blev", "blive"]
+    + ["blevet", "sidder", "sad", "sidde", "siddet", "sover", "sov", "sove"]
+)
+COME_VERBS = frozenset(["kom", "kommer", "komme", "kommet"])
+PRONOUN_SUBJECTS = frozenset(["jeg", "du", "han", "hun", "vi", "i", "de", "man"])
+
+
+def _word(tokens: list[Token], i: int) -> str:
+    """Ordet på plads i med små bogstaver ("" uden for teksten eller ved et tegn)."""
+    if 0 <= i < len(tokens) and tokens[i].is_word:
+        return tokens[i].lower
+    return ""
+
+
+def _is_noun(tokens: list[Token], i: int) -> bool:
+    """Kan ordet på plads i kun være et navneord ("bogen", "taske")?"""
+    if not (0 <= i < len(tokens) and tokens[i].is_word and tokens[i].text == tokens[i].lower):
+        return False
+    return wc.classes(tokens[i].lower, "da") == {wc.NOUN}  # ikke "vågen", "tit"
+
+
+def _swap(doc: Text, tok: Token, new: str, rule: str, title: str, explanation: str) -> Correction:
+    return doc.correction(
+        tok.start, tok.end, _same_case(tok.text, new), rule, title, explanation, False
+    )
+
+
+def ligge_laegge(doc: Text) -> Iterator[Correction]:
+    """ "Jeg ligger mig ned" -> lægger. "Han lægger og sover" -> ligger.
+    "Jeg ligger bogen på bordet" -> lægger. Man ligger selv, men lægger noget."""
+    verbs = _verbs()
+    tokens = doc.tokens
+    for i, tok in enumerate(tokens):
+        word = tok.lower
+        if word in LIGGE_TO_LAEGGE:
+            nxt, after = _word(tokens, i + 1), _word(tokens, i + 2)
+            # "ligger mig ned", "lå sig på sofaen", men ikke "ligger mig på sinde"
+            reflexive = nxt in REFLEXIVES and not (
+                after in LIGGE_IDIOMS or (after == "på" and _word(tokens, i + 3) in LIGGE_IDIOMS)
+            )
+            # "Jeg ligger den på bordet", "Hun lå sin taske i skabet" (grundled lige før)
+            thing = _word(tokens, i - 1) in PRONOUN_SUBJECTS and (
+                (nxt in OBJECTS and after in PLACE_WORDS)
+                or (_is_noun(tokens, i + 1) and after in PLACE_WORDS)  # "ligger bogen på"
+                or (
+                    nxt in OWNERS
+                    and _is_noun(tokens, i + 2)
+                    and _word(tokens, i + 3) in PLACE_WORDS
+                )
+            )
+            if word == "lig" and not reflexive:  # "lig" er også et navneord
+                continue
+            if reflexive or thing:
+                yield _swap(
+                    doc,
+                    tok,
+                    LIGGE_TO_LAEGGE[word],
+                    "ligge-lægge",
+                    "ligge eller lægge",
+                    'Man "lægger" noget (eller sig selv) et sted, og så "ligger" det der.',
+                )
+        elif word in LAEGGE_TO_LIGGE:
+            # "Han lægger og sover": man ligger og gør noget
+            nxt = _word(tokens, i + 2)
+            if (
+                _word(tokens, i + 1) == "og"
+                and (verbs.is_finite(nxt) or nxt in verbs.infinitive)
+                and wc.VERB in wc.classes(nxt, "da")
+            ):
+                yield _swap(
+                    doc,
+                    tok,
+                    LAEGGE_TO_LIGGE[word],
+                    "ligge-lægge",
+                    "ligge eller lægge",
+                    'Man "ligger og" gør noget, fx "ligger og sover".',
+                )
+
+
+def hjem_hjemme(doc: Text) -> Iterator[Correction]:
+    """ "Jeg er hjem" -> hjemme. "Han kommer hjemme klokken fem" -> hjem.
+    "Hjem" er retningen (gå hjem), "hjemme" er stedet (være hjemme)."""
+    tokens = doc.tokens
+    for i, tok in enumerate(tokens):
+        if tok.text != tok.lower or tok.lower not in ("hjem", "hjemme"):
+            continue
+        # Udsagnsordet foran, med små ord imellem ("er ikke hjem", "er du hjem")
+        k = i - 1
+        while k > 0 and (
+            _word(tokens, k) in PRONOUN_SUBJECTS
+            or wc.classes(_word(tokens, k), "da") == {wc.ADVERB}
+        ):
+            k -= 1
+        verb = _word(tokens, k)
+        # Et grundled (jeg, du …) skal stå lige før eller lige efter udsagnsordet:
+        # "Det er hjem for fem familier" handler om et hjem
+        has_subject = (
+            _word(tokens, k - 1) in PRONOUN_SUBJECTS or _word(tokens, k + 1) in PRONOUN_SUBJECTS
+        )
+        nxt = _word(tokens, i + 1)
+        if tok.lower == "hjem" and verb in STAY_VERBS and has_subject and nxt != "til":
+            yield _swap(
+                doc,
+                tok,
+                "hjemme",
+                "hjem-hjemme",
+                "hjem eller hjemme",
+                'Man "er hjemme" (stedet), men "går hjem" (retningen).',
+            )
+        elif (
+            tok.lower == "hjemme"
+            and nxt not in ("hos", "fra")
+            and (
+                (verb in COME_VERBS and has_subject)
+                or (_word(tokens, i - 1) == "vej" and _word(tokens, i - 2) == "på")
+            )
+        ):
+            yield _swap(
+                doc,
+                tok,
+                "hjem",
+                "hjem-hjemme",
+                "hjem eller hjemme",
+                'Man "kommer hjem" (retningen), men "er hjemme" (stedet).',
+            )
+
+
+def ene_ende(doc: Text) -> Iterator[Correction]:
+    """ "husende" -> husene, "løbene" (findes) rettes ikke. Kun når ordet ikke findes,
+    men den anden form gør: "-ene" (husene) og "-ende" (løbende) lyder ens."""
+    for tok in doc.tokens:
+        word = tok.lower
+        if not tok.is_word or len(word) < 6 or wc.classes(word, "da"):
+            continue
+        if word.endswith("ende"):
+            other = word[:-4] + "ene"
+            if wc.NOUN not in wc.classes(other, "da"):
+                continue
+            explanation = 'Flere ting med "den/de": "-ene" (husene). "-ende" er fx "løbende".'
+        elif word.endswith("ene"):
+            other = word[:-3] + "ende"
+            if not wc.classes(other, "da") & {wc.VERB, wc.ADJECTIVE}:
+                continue
+            explanation = '"-ende" som i "løbende" og "smilende". "-ene" er fx "husene".'
+        else:
+            continue
+        yield _swap(doc, tok, other, "ene-ende", "-ene eller -ende", explanation)
+
+
 RULES: list[Rule] = [
     present_after_modal,
     present_after_at,
@@ -1074,6 +1299,9 @@ RULES: list[Rule] = [
     capital_after_full_stop,
     repeated_word,
     space_before_mark,
+    ligge_laegge,
+    hjem_hjemme,
+    ene_ende,
 ]
 
 # De slags fejl, eleven kan slå til og fra i vinduet: {nøgle: (navn, regler)}
@@ -1098,4 +1326,7 @@ CATEGORIES: dict[str, tuple[str, tuple[str, ...]]] = {
     "stort-bogstav": ("Stort bogstav", ("stort-bogstav",)),
     "dobbelt-ord": ("Ord to gange", ("dobbelt-ord",)),
     "mellemrum": ("Mellemrum", ("mellemrum",)),
+    "forvekslinger": ("Forvekslinger", ("ligge-lægge", "hjem-hjemme", "ene-ende")),
 }
+# Nye slags fejl er slået fra, til eleven vælger dem i vinduet
+OFF_BY_DEFAULT = frozenset(["forvekslinger"])

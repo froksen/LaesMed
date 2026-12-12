@@ -177,8 +177,9 @@ fjernes i indstillingerne på fanen **Knaplinjen**. Valgene står på fanen **Sk
   **Ret** eller **Lad være**
 - **Alle på én gang:** en liste med flueben. Klik på **Ret de valgte**
 - **Kig efter:** flueben øverst i vinduet vælger, hvilke slags fejl der kigges efter
-  (nutids-r, komma, stort bogstav, ord to gange og mellemrum), og om du skriver med
-  startkomma. Valgene huskes
+  (nutids-r, små ord, ordstilling, komma, stort bogstav, ord to gange, mellemrum og
+  forvekslinger), og om du skriver med startkomma. Valgene huskes. **Forvekslinger** er
+  slået fra, til du sætter flueben ved det
 - Bagefter: **Sæt ind i stedet for det markerede** eller **Kopiér**
 - Er der ikke markeret noget, eller hører teksten ikke til et program, kan den skrives
   eller sættes ind i vinduet (også med **Ret en tekst …** under ⋯)
@@ -189,6 +190,13 @@ fjernes i indstillingerne på fanen **Knaplinjen**. Valgene står på fanen **Sk
   sætninger (*Jeg gik hjem, og han blev*), i opremsninger (*æbler, pærer og bananer*),
   efter en ledsætning (*Når jeg kommer hjem, øver jeg* og *Den bog jeg læste, var god*)
   og før et nyt spørgsmål (*Hej med dig, hvordan går det?*)
+- Små ord og ordstilling: *Vi prøver **og** hjælpe* → at, *Jeg er ude **og** gå en tur* →
+  at, *Han sidder og **læse*** → læser, *Jeg taler med **de*** → dem og
+  *Jeg **ikke kan** svømme* → kan ikke
+- **Forvekslinger** (slå dem til med fluebenet): *ligge/lægge* (*Jeg **ligger** mig ned* →
+  lægger, *Han **lægger** og sover* → ligger), *hjem/hjemme* (*Jeg er **hjem*** → hjemme,
+  *Han kommer **hjemme*** → hjem) og *-ene/-ende* (***husende*** → husene). De er altid
+  forslag, som du selv bestemmer over
 - LæsMed kender ordklasserne (navneord, udsagnsord, tillægsord …) fra en ordliste, der
   følger med programmet (bygget fra Wiktionary)
 - Alt sker på computeren med LæsMeds egne regler. Intet sendes nogen steder hen
