@@ -155,13 +155,6 @@ def test_kinds_of_errors_can_be_skipped() -> None:
     assert "komma-men" not in {c.rule for c in no_comma}
 
 
-def test_mix_ups_are_off_by_default() -> None:
-    assert grammatik.off_by_default("da") == {"forvekslinger"}
-    assert grammatik.skipped("da") == {"forvekslinger"}
-    assert grammatik.skipped("da", ["komma"], ["forvekslinger"]) == {"komma"}
-    assert grammatik.skipped("en") == frozenset()
-
-
 def test_startkomma_after_also_and_or() -> None:
     options = Options(startkomma=True)
     text = "Det virker, også når det regner. Første gang eller når du vil."

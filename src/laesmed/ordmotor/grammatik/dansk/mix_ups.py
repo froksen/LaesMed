@@ -1,6 +1,6 @@
 """Forvekslinger: ligge/lægge, hjem/hjemme og -ene/-ende.
 
-Kun forslag (aldrig automatisk). Slået fra, til eleven vælger dem.
+Kun forslag (aldrig automatisk).
 """
 
 from __future__ import annotations
