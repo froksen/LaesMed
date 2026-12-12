@@ -473,11 +473,14 @@ def test_grammar_settings_save_and_apply_live(app, hooks) -> None:
     assert [d._tabs.tabText(i) for i in tabs] == ["Knaplinjen"]
     assert d._pages[3][1].isAncestorOf(d.grammar_options)
     d.grammar_comma.setCurrentIndex(d.grammar_comma.findData(COMMA_WITH))
+    assert not d.grammar_live.isChecked()  # ny funktion: slået fra som standard
+    d.grammar_live.setChecked(True)
     d.accept()
     saved = Config.from_toml((tmp / "config.toml").read_text())
     assert saved.grammar_enabled
     assert not hasattr(d, "grammar_all")  # måden vælges i vinduet Ret teksten
     assert saved.grammar_comma == COMMA_WITH
+    assert saved.grammar_live
     assert enabled == [True] and calls["restart"] == 0
 
 

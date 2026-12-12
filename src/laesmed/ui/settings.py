@@ -396,12 +396,20 @@ class SettingsDialog(QDialog):
         gcol.setContentsMargins(0, 4, 0, 0)
         gcol.addWidget(QLabel("Komma:"))
         gcol.addWidget(self.grammar_comma)
+        self.grammar_live = QCheckBox("Sig, om der er fejl,\nnår du sætter punktum")
+        self.grammar_live.setChecked(cfg.grammar_live)
+        self.grammar_live.setToolTip(
+            "Mens du skriver i vinduet Ret teksten: hver sætning tjekkes, når den får\n"
+            "punktum, og LæsMed siger, om der måske er en fejl i den (men ikke hvilken)."
+        )
+        gcol.addWidget(self.grammar_live)
         self.grammar_options.setEnabled(cfg.grammar_enabled)
         self.grammar.toggled.connect(self.grammar_options.setEnabled)
         # Selve knappen slås til og fra på fanen Knaplinjen sammen med de andre knapper
         self.grammar_row = SettingRow(
             "Ret teksten",
-            "Hvilket komma du skriver med.\nDet andet vælger du i vinduet Ret teksten.\n"
+            "Hvilket komma du skriver med, og om LæsMed\nskal tjekke hver sætning, du skriver.\n"
+            "Det andet vælger du i vinduet Ret teksten.\n"
             "Ret teksten slås til og fra på fanen Knaplinjen.",
             Picture("laesmed-ret"),
             extras=(self.grammar_options,),
@@ -721,6 +729,7 @@ class SettingsDialog(QDialog):
         cfg.view = VIEW_TRAY if self.view_tray.isChecked() else VIEW_TOOLBAR
         cfg.grammar_enabled = self.grammar.isChecked()
         cfg.grammar_comma = str(self.grammar_comma.currentData())
+        cfg.grammar_live = self.grammar_live.isChecked()
         return cfg
 
     def accept(self) -> None:  # noqa: D102

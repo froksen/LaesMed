@@ -60,7 +60,14 @@ EDITED = "Du har ændret teksten.\nKlik på Tjek igen."
 NO_ERRORS = "Jeg fandt ingen fejl."
 ALL_DONE = "Færdig! Der er ikke flere fejl."
 PLACEHOLDER = "Skriv eller indsæt teksten her, og klik på Tjek teksten."
-INSERT_DELAY_MS = 400  # så programmet, teksten kom fra, har fået fokus igen
+LIVE_ERRORS = "Der er måske en fejl i sætningen."
+LIVE_OK = "Jeg fandt ingen fejl i sætningen."
+SENTENCE_ENDS = ".!?"
+INSERT_DELAY_MS = 400
+NOT_CHECKED = -2  # teksten er ikke tjekket endnu
+EDITED_SINCE = (
+    -1
+)  # teksten er ændret siden sidste tjek  # så programmet, teksten kom fra, har fået fokus igen
 
 
 @dataclass
@@ -106,9 +113,10 @@ class GrammarWindow(QWidget):
         self._hooks = hooks
         self._pending: list[Correction] = []
         self._index = 0
-        self._found = 0
+        self._found = NOT_CHECKED  # fejl fundet ved sidste tjek (EDITED_SINCE: ændret siden)
         self._updating = False  # teksten ændres af vinduet selv (ikke af eleven)
         self._from_selection = False
+        self._live_message = ""  # svaret på den sidste sætning, der fik punktum
         self.setWindowTitle("LæsMed – ret teksten")
         font = self.font()
         font.setPointSizeF(font.pointSizeF() * 1.1)
@@ -276,6 +284,8 @@ class GrammarWindow(QWidget):
     def open_text(self, text: str, from_selection: bool) -> None:
         """Vis vinduet med en tekst (tom: eleven skriver eller indsætter selv)."""
         self._from_selection = from_selection and bool(text)
+        self._found = NOT_CHECKED
+        self._live_message = ""
         self._set_text(text)
         self._pending = []
         self.insert_button.setVisible(self._from_selection and self._hooks.insert is not None)
@@ -315,11 +325,9 @@ class GrammarWindow(QWidget):
 
     # -- tjek og ret ------------------------------------------------------------
     def check(self) -> None:
-        cfg = self._hooks.config
-        options = Options(startkomma=cfg.grammar_comma == COMMA_WITH, skip=self._skipped())
-        language = self._hooks.config.language
-        self._pending = grammatik.check(self.text, language, options)
+        self._pending = self._find(self.text)
         self._found = len(self._pending)
+        self._live_message = ""
         self._index = 0
         self._show_state()
 
@@ -395,8 +403,35 @@ class GrammarWindow(QWidget):
             return
         if self._pending:  # placeringerne passer ikke længere
             self._pending = []
-            self._found = -1
+            self._found = EDITED_SINCE
+        if self._hooks.config.grammar_live:
+            self._check_finished_sentence()
         self._show_state()
+
+    def _find(self, text: str) -> list[Correction]:
+        cfg = self._hooks.config
+        options = Options(startkomma=cfg.grammar_comma == COMMA_WITH, skip=self._skipped())
+        return grammatik.check(text, cfg.language, options)
+
+    def _check_finished_sentence(self) -> None:
+        """Har eleven lige sat punktum (eller ! eller ?)? Så tjekkes sætningen, og vinduet
+        siger, om der måske er fejl i den. Ikke hvilke: eleven tjekker selv bagefter."""
+        if not grammatik.is_supported(self._hooks.config.language):
+            return
+        cursor = QTextCursor(self.editor.document())
+        cursor.setPosition(self.editor.textCursor().position(), QTextCursor.MoveMode.KeepAnchor)
+        before = cursor.selectedText().replace("\u2029", "\n")  # Qt skriver afsnit som U+2029
+        end = len(before)
+        # Kun det tegn, der lige er skrevet, og ikke "..." eller "?!" (et tegn til)
+        if not before or before[-1] not in SENTENCE_ENDS or before[-2:-1] in tuple(SENTENCE_ENDS):
+            return
+        start = max(before.rfind(mark, 0, end - 1) for mark in SENTENCE_ENDS + "\n") + 1
+        if not before[start:end].strip(SENTENCE_ENDS + " \n"):
+            return
+        found = [c for c in self._find(self.text) if start <= c.start < end]
+        self._live_message = LIVE_ERRORS if found else LIVE_OK
+        if found and self._hooks.say is not None:
+            self._hooks.say(LIVE_ERRORS)
 
     def _skipped(self) -> frozenset[str]:
         cfg = self._hooks.config
@@ -442,11 +477,14 @@ class GrammarWindow(QWidget):
         self.all_panel.setVisible(supported and pending and not one)
         self.suggestion_note.setVisible(supported and pending)
         self.check_button.setEnabled(supported)
-        self.check_button.setText("Tjek igen" if self._found else "Tjek teksten")
+        checked = self._found not in (0, NOT_CHECKED)
+        self.check_button.setText("Tjek igen" if checked else "Tjek teksten")
         message = ""
         if not supported:
             message = ONLY_DANISH
-        elif self._found == -1:
+        elif self._live_message and not pending:
+            message = self._live_message
+        elif self._found == EDITED_SINCE:
             message = EDITED
         elif not pending and self._found > 0:
             message = ALL_DONE

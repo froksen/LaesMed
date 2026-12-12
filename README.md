@@ -180,6 +180,10 @@ fjernes i indstillingerne på fanen **Knaplinjen**. Valgene står på fanen **Sk
   (nutids-r, små ord, ordstilling, komma, stort bogstav, ord to gange, mellemrum og
   forvekslinger), og om du skriver med startkomma. Valgene huskes. **Forvekslinger** er
   slået fra, til du sætter flueben ved det
+- **Tjek ved punktum** (slå det til i indstillingerne på fanen **Skriv**): når du skriver
+  i vinduet og sætter punktum, spørgsmålstegn eller udråbstegn, tjekkes sætningen. Er der
+  måske en fejl, siger LæsMed det, men ikke hvilken, så du selv kan prøve at finde den.
+  Klik på **Tjek teksten** for at se fejlene
 - Bagefter: **Sæt ind i stedet for det markerede** eller **Kopiér**
 - Er der ikke markeret noget, eller hører teksten ikke til et program, kan den skrives
   eller sættes ind i vinduet (også med **Ret en tekst …** under ⋯)
