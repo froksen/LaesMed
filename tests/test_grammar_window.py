@@ -268,7 +268,15 @@ def test_menu_opens_an_empty_window(app, own_config_dir) -> None:
 def test_check_boxes_choose_what_to_look_for(app) -> None:
     w, cfg, saved = make_window()
     w.open_text(TEXT, from_selection=False)
-    assert set(w.kind_boxes) == {"nutids-r", "komma", "stort-bogstav", "dobbelt-ord", "mellemrum"}
+    assert set(w.kind_boxes) == {
+        "nutids-r",
+        "småord",
+        "ordstilling",
+        "komma",
+        "stort-bogstav",
+        "dobbelt-ord",
+        "mellemrum",
+    }
     assert all(b.isChecked() for b in w.kind_boxes.values())
     w.kind_boxes["komma"].setChecked(False)
     assert cfg.grammar_skip == ["komma"] and saved
