@@ -92,20 +92,6 @@ def categories(language: str = "da") -> list[tuple[str, str]]:
     return [(key, name) for key, (name, _rules) in module.CATEGORIES.items()]
 
 
-def skipped(language: str, skip: Iterable[str] = (), chosen: Iterable[str] = ()) -> frozenset[str]:
-    """De slags fejl, der ikke kigges efter: dem, eleven har fravalgt (`skip`), og dem,
-    der er slået fra som standard, og som eleven ikke har valgt (`chosen`)."""
-    module = _language(language)
-    off = getattr(module, "OFF_BY_DEFAULT", frozenset()) if module else frozenset()
-    return frozenset(skip) | (off - frozenset(chosen))
-
-
-def off_by_default(language: str = "da") -> frozenset[str]:
-    """Slags fejl, der er slået fra, til eleven vælger dem (nye regler)."""
-    module = _language(language)
-    return getattr(module, "OFF_BY_DEFAULT", frozenset()) if module else frozenset()
-
-
 def check(text: str, language: str = "da", options: Options | None = None) -> list[Correction]:
     """Rettelserne i teksten, i rækkefølge og uden overlap. Tom på et ukendt sprog."""
     module = _language(language)

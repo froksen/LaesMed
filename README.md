@@ -178,8 +178,7 @@ fjernes i indstillingerne på fanen **Knaplinjen**. Valgene står på fanen **Sk
 - **Alle på én gang:** en liste med flueben. Klik på **Ret de valgte**
 - **Kig efter:** flueben øverst i vinduet vælger, hvilke slags fejl der kigges efter
   (nutids-r, små ord, ordstilling, komma, stort bogstav, ord to gange, mellemrum og
-  forvekslinger), og om du skriver med startkomma. Valgene huskes. **Forvekslinger** er
-  slået fra, til du sætter flueben ved det
+  forvekslinger), og om du skriver med startkomma. Valgene huskes
 - **Tjek ved punktum** (slå det til i indstillingerne på fanen **Skriv**): når du skriver
   i vinduet og sætter punktum, spørgsmålstegn eller udråbstegn, tjekkes sætningen. Er der
   måske en fejl, siger LæsMed det, men ikke hvilken, så du selv kan prøve at finde den.
@@ -197,7 +196,7 @@ fjernes i indstillingerne på fanen **Knaplinjen**. Valgene står på fanen **Sk
 - Små ord og ordstilling: *Vi prøver **og** hjælpe* → at, *Jeg er ude **og** gå en tur* →
   at, *Han sidder og **læse*** → læser, *Jeg taler med **de*** → dem og
   *Jeg **ikke kan** svømme* → kan ikke
-- **Forvekslinger** (slå dem til med fluebenet): *ligge/lægge* (*Jeg **ligger** mig ned* →
+- **Forvekslinger:** *ligge/lægge* (*Jeg **ligger** mig ned* →
   lægger, *Han **lægger** og sover* → ligger), *hjem/hjemme* (*Jeg er **hjem*** → hjemme,
   *Han kommer **hjemme*** → hjem) og *-ene/-ende* (***husende*** → husene). De er altid
   forslag, som du selv bestemmer over

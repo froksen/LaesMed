@@ -95,6 +95,3 @@ CATEGORIES: dict[str, tuple[str, tuple[str, ...]]] = {
     "mellemrum": (tr("Mellemrum"), ("mellemrum",)),
     "forvekslinger": (tr("Forvekslinger"), ("ligge-lægge", "hjem-hjemme", "ene-ende")),
 }
-
-# Nye slags fejl er slået fra, til eleven vælger dem i vinduet
-OFF_BY_DEFAULT = frozenset(["forvekslinger"])

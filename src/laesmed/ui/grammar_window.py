@@ -182,7 +182,7 @@ class GrammarWindow(QWidget):
         grid.setContentsMargins(0, 0, 0, 0)
         grid.addWidget(QLabel(tr("Kig efter:")), 0, 0)
         self.kind_boxes: dict[str, QCheckBox] = {}
-        skip = self._skipped()
+        skip = set(self._hooks.config.grammar_skip)
         for i, (key, name) in enumerate(grammatik.categories("da")):
             box = QCheckBox(name)
             box.setChecked(key not in skip)
@@ -414,7 +414,9 @@ class GrammarWindow(QWidget):
 
     def _find(self, text: str) -> list[Correction]:
         cfg = self._hooks.config
-        options = Options(startkomma=cfg.grammar_comma == COMMA_WITH, skip=self._skipped())
+        options = Options(
+            startkomma=cfg.grammar_comma == COMMA_WITH, skip=frozenset(cfg.grammar_skip)
+        )
         return grammatik.check(text, cfg.language, options)
 
     def _check_finished_sentence(self) -> None:
@@ -437,18 +439,10 @@ class GrammarWindow(QWidget):
         if found and self._hooks.say is not None:
             self._hooks.say(LIVE_ERRORS)
 
-    def _skipped(self) -> frozenset[str]:
-        cfg = self._hooks.config
-        return grammatik.skipped(cfg.language, cfg.grammar_skip, cfg.grammar_chosen)
-
     def _kinds_changed(self) -> None:
-        # Slået fra som standard: gem det, der er valgt. Ellers: gem det, der er fravalgt
-        off = grammatik.off_by_default("da")
-        boxes = self.kind_boxes.items()
         self._hooks.config.grammar_skip = [
-            k for k, b in boxes if k not in off and not b.isChecked()
+            k for k, b in self.kind_boxes.items() if not b.isChecked()
         ]
-        self._hooks.config.grammar_chosen = [k for k, b in boxes if k in off and b.isChecked()]
         self._hooks.save_config(self._hooks.config)
         self._recheck()
 
