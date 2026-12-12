@@ -126,6 +126,8 @@ class Config:
     grammar_mode: str = GRAMMAR_ONE
     grammar_comma: str = COMMA_UNSET
     grammar_skip: list[str] = field(default_factory=list)  # slags fejl, der ikke kigges efter
+    # Slags fejl, der er slået fra som standard, men som eleven har valgt (fx forvekslinger)
+    grammar_chosen: list[str] = field(default_factory=list)
 
     # -- det, der faktisk er slået til, når brugen er valgt ---------------------
     @property
@@ -259,6 +261,8 @@ class Config:
         cfg.grammar_comma = comma if comma in COMMAS else COMMA_UNSET
         skip = grammar.get("fravalgt", [])
         cfg.grammar_skip = [str(k) for k in skip] if isinstance(skip, list) else []
+        chosen = grammar.get("tilvalgt", [])
+        cfg.grammar_chosen = [str(k) for k in chosen] if isinstance(chosen, list) else []
         language = str(raw.get("sprog", {}).get("valgt", cfg.language))
         cfg.language = language if language in LANGUAGES else DEFAULT_LANGUAGE
         return cfg
@@ -351,8 +355,10 @@ maade = {s(self.grammar_mode)}
 # Komma: "uden" (uden startkomma) eller "med" (med startkomma). Tom: spørg første gang
 komma = {s(self.grammar_comma)}
 # Slags fejl, der ikke kigges efter, fx ["dobbelt-ord", "mellemrum"]. Vælges i vinduet.
-# (nutids-r, komma, stort-bogstav, dobbelt-ord, mellemrum)
+# (nutids-r, småord, ordstilling, komma, stort-bogstav, dobbelt-ord, mellemrum)
 fravalgt = [{", ".join(s(k) for k in self.grammar_skip)}]
+# Slags fejl, der er slået fra fra starten, men som er valgt i vinduet, fx ["forvekslinger"]
+tilvalgt = [{", ".join(s(k) for k in self.grammar_chosen)}]
 
 [visning]
 # Hvor knapperne vises: "knaplinje" (en lille linje på skærmen, standard)
