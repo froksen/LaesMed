@@ -35,6 +35,7 @@ def test_every_rule_finds_errors(score) -> None:
     rules = {
         "nutids-r",
         "manglende-nutids-r",
+        "nutid-efter-og",
         "at-og",
         "de-dem",
         "indbyrdes-hinanden",
@@ -183,6 +184,9 @@ def test_word_classes_are_bundled() -> None:
         ("I morgen jeg skal handle.", "I morgen skal jeg handle."),
         ("Måske jeg kommer i dag.", "Måske kommer jeg i dag."),
         ("Nu jeg skal hjem.", "Nu skal jeg hjem."),
+        ("Jeg er ude og gå en tur.", "Jeg er ude og går en tur."),
+        ("Han sidder og læse en bog.", "Han sidder og læser en bog."),
+        ("Vi ligger og se fjernsyn.", "Vi ligger og ser fjernsyn."),
     ],
 )
 def test_the_new_rules(text, fixed) -> None:
@@ -193,6 +197,9 @@ def test_the_new_rules(text, fixed) -> None:
     "text",
     [
         "Jeg køber og sælger biler.",  # "og" er et rigtigt bindeord
+        "Jeg skal ude og gå en tur.",  # efter mådesudsagnsord står navneform
+        "Jeg er glad og går en tur.",  # tillægsord mellem "er" og "og"
+        "Jeg elsker at synge og gå.",  # to navneformer efter "at"
         "Vi ses og taler sammen.",  # "ses" tager ikke "at"
         "Jeg taler med de to drenge.",  # "de" er et kendeord foran et talord
         "Han spurgte om de kommer.",  # ledsætning: "de" er grundled
