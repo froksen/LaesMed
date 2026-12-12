@@ -59,6 +59,12 @@ cp -a %{stage}/. %{buildroot}/
 /usr/bin/gtk-update-icon-cache -q %{_datadir}/icons/hicolor &>/dev/null || :
 
 %changelog
+* Sat Dec 12 2026 Ole Frandsen - 0.5.2.0-1
+- Ret teksten finder flere fejl: og/at, de/dem, ordstilling, ligge/lægge, hjem/hjemme
+  og -ene/-ende, og den giver færre forkerte forslag
+- Ret teksten kan sige til, når der måske er en fejl i en sætning (slås til i indstillingerne)
+- Om LæsMed: rettede krediteringer og licenser
+
 * Fri Dec 11 2026 Ole Frandsen - 0.5.1.0-1
 - Hurtigere: knaplinjen vises hurtigere, beskeder siges med det samme, og diktering
   med gentagelser er op til 5 gange hurtigere

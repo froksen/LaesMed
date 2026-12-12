@@ -1,13 +1,13 @@
 # Butikstekst til Microsoft Store (dansk)
 
-Passer til **version 0.5.1.0** (MSIX-version 0.5.1.0).
+Passer til **version 0.5.2.0** (MSIX-version 0.5.2.0).
 
 ## Sådan opdaterer du Store-udgaven
 
 Det hele ligger på GitHub, så det kan gøres fra en hvilken som helst pc:
 
-1. **Hent pakken:** `LaesMed-0.5.1.0.msix` er artefaktet *LaesMed-MSIX* på kørslen af
-   workflowen *Windows-installer* for tagget `v0.5.1.0` (under *Actions*). Den ligger
+1. **Hent pakken:** `LaesMed-0.5.2.0.msix` er artefaktet *LaesMed-MSIX* på kørslen af
+   workflowen *Windows-installer* for tagget `v0.5.2.0` (under *Actions*). Den ligger
    ikke på den offentlige udgivelse.
 2. **Partner Center:** åbn LæsMed, og klik på **Opdater** (en ny indsendelse).
 3. **Packages:** upload `.msix`-filen. Fjern den gamle pakke fra listen, hvis Partner
@@ -15,8 +15,7 @@ Det hele ligger på GitHub, så det kan gøres fra en hvilken som helst pc:
 4. **Store listings → Dansk (Danmark):** kopiér felterne nedenfor ind. Grænserne for
    længde står i parentes. Det vigtigste at skifte er *Nyheder i denne version*.
 5. **Skærmbilleder:** de otte billeder i [`skaermbilleder/`](skaermbilleder) (1720x960)
-   er de samme som i 0.5.0.0 (billede 6 med indstillingerne er lavet om til de nye
-   faner). Erstat billede 6, hvis Partner Center stadig har det gamle.
+   er de samme som i 0.5.1.0, så de skal ikke skiftes.
 6. **Send til certificering.** Noterne til kontrollanterne står i [README](README.md).
 
 LæsMed skal kunne findes ved søgning i Store, ikke kun via et link. Det vælges under
@@ -70,14 +69,11 @@ Gratis dansk læse- og skrivehjælp. LæsMed læser tekst op, skriver det, du si
 
 ## Nyheder i denne version (højst 1.500 tegn)
 
-- Hurtigere: LæsMed starter hurtigere, og beskeder som "Markér noget tekst først" siges med det samme.
-- Diktering er meget hurtigere, når du gentager dig selv eller tøver.
-- Mikrofonknappen viser lydniveauet, mens du taler. Så kan du se, at mikrofonen hører dig.
-- Ny indstilling: diktering kan stoppe af sig selv, når du holder op med at tale. Så skal du kun klikke én gang.
-- Med "Genkend talen undervejs" bliver teksten skrevet ind, mens du taler.
-- Pause i oplæsningen: klik på Pause i vinduet med teksten, og fortsæt, hvor du var. Nyt tempo virker med det samme.
-- Indstillingerne har fået en fane til diktering, så de er lettere at overskue.
-- Der kan kun køre én LæsMed ad gangen. Er LæsMed installeret to gange, får du at vide, hvordan du fjerner den ene.
+- Ret teksten finder flere fejl: "og" i stedet for "at" ("Vi prøver og hjælpe"), de og dem, og ord i forkert rækkefølge ("I morgen jeg skal handle").
+- Ret teksten finder også ord, der tit bliver blandet sammen: ligge og lægge, hjem og hjemme, og endelserne -ene og -ende.
+- Færre forkerte forslag: flere rigtige sætninger får nu lov at være i fred.
+- Ny indstilling: LæsMed kan sige til, når der måske er en fejl i den sætning, du lige har skrevet i vinduet Ret teksten. Så kan du selv prøve at finde den først.
+- Om LæsMed nævner nu flere af de projekter, LæsMed bygger på.
 
 ## Produktfunktioner (højst 20, hver højst 200 tegn)
 
