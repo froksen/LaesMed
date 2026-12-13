@@ -1,6 +1,6 @@
 # Butikstekst til Microsoft Store (dansk)
 
-Passer til **version 0.5.2.0** (MSIX-version 0.5.2.0).
+Passer til **version 0.5.2.0** (MSIX-version 0.5.200.0, som er det nummer, Partner Center viser).
 
 ## Sådan opdaterer du Store-udgaven
 
